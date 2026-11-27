@@ -1,0 +1,37 @@
+# The terakoya's subjects, in the order they are taught.
+# `dir` is the folder under pages/ that holds the subject's pages.
+
+[[subject]]
+dir = "01-beads"
+kanji = "算盤"
+name = "beads"
+title = "Beads: how machines count"
+summary = "The soroban. One bead, then columns of beads, then what the beads can be made to mean."
+
+[[subject]]
+dir = "02-names"
+kanji = "名"
+name = "names"
+title = "Names: values and their kinds"
+summary = "Giving a value a name, and why the machine cares what kind of value it is."
+
+[[subject]]
+dir = "03-strokes"
+kanji = "筆"
+name = "strokes"
+title = "Strokes: the first programs"
+summary = "A line that does something, then lines in order, repeated, chosen, and named."
+
+[[subject]]
+dir = "04-shelves"
+kanji = "棚"
+name = "shelves"
+title = "Shelves: where values live"
+summary = "Memory, the stack of work in progress, and the heap beside it."
+
+[[subject]]
+dir = "05-desk"
+kanji = "机"
+name = "the desk"
+title = "The desk: the terminal itself"
+summary = "The prompt, files and folders, and programs that read and write."

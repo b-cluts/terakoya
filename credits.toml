@@ -1,0 +1,22 @@
+# Every image in assets/img/ needs an entry here, or the build fails.
+# The key is the id a page uses:   ::: figure core-plane
+
+[core-plane]
+file = "core-plane.jpg"
+title = "Core Memory Module"
+author = "Konstantin Lanzet"
+license = "CC BY-SA 3.0"
+license_url = "https://creativecommons.org/licenses/by-sa/3.0/"
+source = "https://commons.wikimedia.org/wiki/File:KL_CoreMemory.jpg"
+changes = "Scaled down from the original."
+alt = "A square circuit board about the size of a palm. Four woven patches of fine red and green wire sit in its middle, each patch dotted with hundreds of tiny dark rings."
+
+[core-macro]
+file = "core-macro.jpg"
+title = "Core Memory Module (Macro 1)"
+author = "Konstantin Lanzet"
+license = "CC BY-SA 3.0"
+license_url = "https://creativecommons.org/licenses/by-sa/3.0/"
+source = "https://commons.wikimedia.org/wiki/File:KL_CoreMemory_Macro.jpg"
+changes = "Scaled down from the original."
+alt = "A close view of one woven patch: a grid of straight wires with a small dark ring threaded at every crossing, and a thin red wire snaking diagonally through all of the rings."
