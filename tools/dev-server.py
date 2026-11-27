@@ -44,7 +44,7 @@ def limits():
     resource.setrlimit(resource.RLIMIT_CPU, (RUN_SECONDS + 1, RUN_SECONDS + 1))
 
 
-def run_rust(code: str) -> dict:
+def run_rust(code: str, stdin: str = "", build_only: bool = False) -> dict:
     with tempfile.TemporaryDirectory(prefix="terakoya-") as work:
         (Path(work) / "main.rs").write_text(code)
         env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")}
@@ -62,9 +62,12 @@ def run_rust(code: str) -> dict:
             return {"stage": "compile", "ok": False, "timed_out": True, "stdout": "", "stderr": ""}
         if built.returncode != 0:
             return {"stage": "compile", "ok": False, "timed_out": False, "stdout": "", "stderr": clip(built.stderr)}
+        if build_only:
+            return {"stage": "compile", "ok": True, "timed_out": False, "stdout": "", "stderr": clip(built.stderr)}
         try:
             ran = subprocess.run(
-                ["./program"], cwd=work, env={}, capture_output=True, timeout=RUN_SECONDS, preexec_fn=limits,
+                ["./program"], cwd=work, env={}, input=stdin.encode(), capture_output=True, timeout=RUN_SECONDS,
+                preexec_fn=limits,
             )
         except subprocess.TimeoutExpired as stopped:
             return {
@@ -104,13 +107,16 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.reply(413, {"error": "program too long"})
             request = json.loads(self.rfile.read(length))
             lang, code = request["lang"], request["code"]
+            stdin = request.get("stdin", "")
             if not isinstance(code, str) or len(code) > MAX_SOURCE:
                 raise ValueError("bad code")
+            if not isinstance(stdin, str) or len(stdin) > MAX_SOURCE:
+                raise ValueError("bad stdin")
         except (ValueError, KeyError, TypeError):
             return self.reply(400, {"error": "expected JSON with lang and code"})
         if lang != "rust":
             return self.reply(400, {"error": f"this server does not run {lang!r}"})
-        self.reply(200, run_rust(code))
+        self.reply(200, run_rust(code, stdin, request.get("build_only") is True))
 
     def log_message(self, fmt, *args):
         if self.command == "POST":

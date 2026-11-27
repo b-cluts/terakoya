@@ -1,0 +1,37 @@
+{
+ "files": {
+  "/home/student/poem.txt": "an old pond\na frog jumps in\nthe sound of water\n",
+  "/home/student/marks.txt": "70\n85\n9\n100\n42\n",
+  "/home/student/words.txt": "bead\nbyte\nbit\nstack\nheap\nbead\nname\nbit\nbead\n"
+ },
+ "goals": [
+  {
+   "say": "Put a line of your own into a new file, with echo and >",
+   "ran": "^\\s*echo\\s.*[^>]>\\s*\\S"
+  },
+  {
+   "say": "Add a second line to the same file, with >>",
+   "ran": ">>"
+  },
+  {
+   "say": "Count the lines of words.txt",
+   "ran": "wc",
+   "output": "^9\\b"
+  },
+  {
+   "say": "Show marks.txt sorted as numbers",
+   "output": "^9\\n42\\n70\\n85\\n100\\n$"
+  },
+  {
+   "say": "Find the highest mark, with one line that has a | in it",
+   "ran": "\\|",
+   "output": "^100\\n$"
+  },
+  {
+   "say": "Count how many times bead appears in words.txt, with a pipe",
+   "ran": "grep.*\\|",
+   "output": "^3\\b"
+  }
+ ],
+ "cwd": "/home/student"
+}

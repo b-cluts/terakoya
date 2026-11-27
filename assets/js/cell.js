@@ -16,8 +16,8 @@
 // compiles and runs it and sends back what it printed.
 
 const BRUSHES = {
-  python: { name: "Python", run: runPython },
-  rust: { name: "Rust", run: runRust },
+  python: { name: "Python", run: (code, io) => runPython(code, io) },
+  rust: { name: "Rust", run: (code, io) => runRust(code, io) },
 };
 
 const PYTHON_LIMIT_MS = 10_000;
@@ -38,7 +38,7 @@ function pythonWorker() {
       else if (data.type === "failed") reject(new Error(data.message));
       else if (data.type === "out") jobs.get(data.id)?.write(data.stream, data.text);
       else if (data.type === "done") {
-        jobs.get(data.id)?.finish(data.error);
+        jobs.get(data.id)?.finish(data.error, data.starved);
         jobs.delete(data.id);
       }
     });
@@ -48,7 +48,10 @@ function pythonWorker() {
   return py;
 }
 
-async function runPython(code, io) {
+// `options.name` is what the program is called in error messages, and
+// `options.stdin` is a list of lines for it to read. Resolves with
+// { starved }: true if the program asked for a line and there was none left.
+export async function runPython(code, io, options = {}) {
   const session = pythonWorker();
   io.status("Getting the Python brush ready. The first time takes a few seconds.");
   try {
@@ -60,10 +63,10 @@ async function runPython(code, io) {
         "(If you are building the site yourself: run tools/fetch-vendor.sh, then build again.)\n\n" +
         err.message,
     );
-    return;
+    return { starved: false };
   }
   io.status("Running.");
-  await new Promise((resolve) => {
+  return new Promise((resolve) => {
     const id = nextJob++;
     const timer = setTimeout(() => {
       // The program is still going. End the worker; the next run starts a new one.
@@ -73,30 +76,33 @@ async function runPython(code, io) {
         `Stopped after ${PYTHON_LIMIT_MS / 1000} seconds.\n` +
           "The program had not finished. It may be going round and round without end.",
       );
-      resolve();
+      resolve({ starved: false });
     }, PYTHON_LIMIT_MS);
     session.jobs.set(id, {
       write: io.write,
-      finish(error) {
+      finish(error, starved) {
         clearTimeout(timer);
-        if (error) io.write("stderr", error + "\n");
-        resolve();
+        // A program that ran out of input is not at fault if more can be asked for.
+        if (error && !(starved && options.ask)) io.write("stderr", error + "\n");
+        resolve({ starved: Boolean(starved) });
       },
     });
-    session.worker.postMessage({ id, code });
+    session.worker.postMessage({ id, code, name: options.name, stdin: options.stdin });
   });
 }
 
 // ------------------------------------------------------------------ Rust
 
-async function runRust(code, io) {
+// `options.stdin` is text for the program to read. `options.buildOnly`
+// compiles without running. Resolves with true if all went well.
+export async function runRust(code, io, options = {}) {
   io.status("Sending your program to be compiled.");
   let result;
   try {
     const response = await fetch(new URL("../../api/run", import.meta.url), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lang: "rust", code }),
+      body: JSON.stringify({ lang: "rust", code, stdin: options.stdin || "", build_only: Boolean(options.buildOnly) }),
       signal: AbortSignal.timeout(RUST_LIMIT_MS),
     });
     if (!response.ok) throw new Error(`the server answered ${response.status}`);
@@ -107,7 +113,7 @@ async function runRust(code, io) {
         "This copy of the school may be running without one.\n\n" +
         err.message,
     );
-    return;
+    return false;
   }
   if (result.stdout) io.write("stdout", result.stdout);
   if (result.stderr) io.write("stderr", result.stderr);
@@ -118,6 +124,7 @@ async function runRust(code, io) {
         : "Stopped: the program had not finished. It may be going round and round without end.",
     );
   }
+  return Boolean(result.ok);
 }
 
 // ------------------------------------------------------------------ the cell

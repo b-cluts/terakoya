@@ -1,0 +1,19 @@
+{
+ "files": {},
+ "goals": [
+  {
+   "say": "Have the desk print your name, with echo",
+   "ran": "^\\s*echo\\s+\\S"
+  },
+  {
+   "say": "Ask the desk who you are",
+   "ran": "^\\s*whoami\\s*$"
+  },
+  {
+   "say": "Type a word that is not a command, on purpose, and read the reply",
+   "output": "^$",
+   "ran": "^\\s*(?!echo|whoami|date|help|clear|pwd|ls|cd|cat|history|mkdir|touch|rm|cp|mv|wc|sort|grep|head|tail|edit|python3|rustc|rmdir)\\S+"
+  }
+ ],
+ "cwd": "/home/student"
+}

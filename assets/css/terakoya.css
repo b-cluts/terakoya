@@ -484,3 +484,92 @@ pre code { background: none; padding: 0; font-size: inherit; }
 }
 p.side-path { display: inline-block; margin: 0 0 0.6rem; }
 ol.copybook .side-path { margin-left: 0.4rem; }
+
+/* ------------------------------------------------------- the practice desk */
+
+.tera-desk {
+  --screen: #1f1c18;
+  --glow: #efe7d6;
+  --dim: #a89f8f;
+  --warn: #f0907f;
+  display: block;
+  margin: 1.5rem 0;
+  border: 2px solid var(--wood);
+  border-radius: 5px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.tera-desk .bar {
+  display: flex;
+  align-items: center;
+  padding: 0.3rem 0.5rem 0.3rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+}
+.tera-desk .title { margin-right: auto; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
+.tera-desk button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tera-desk button:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+.tera-desk .screen {
+  background: var(--screen);
+  color: var(--glow);
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  padding: 0.7rem 0.9rem;
+  height: 17rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) var(--screen);
+  cursor: text;
+}
+.tera-desk .scroll { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tera-desk .scroll .typed { color: var(--glow); }
+.tera-desk .scroll .err { color: var(--warn); }
+.tera-desk .scroll .note { color: var(--dim); font-style: italic; }
+.tera-desk .line { display: flex; white-space: pre; }
+.tera-desk .prompt { color: var(--dim); flex: none; }
+.tera-desk input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: none;
+  caret-color: var(--warn);
+}
+.tera-desk .screen:focus-within { box-shadow: inset 0 0 0 2px var(--seal); }
+.tera-desk .editor { padding: 0.7rem 0.9rem; border-top: 1px solid var(--rule); background: var(--paper-deep); }
+.tera-desk .editor[hidden] { display: none; }
+.tera-desk .editing { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--ink-soft); }
+.tera-desk textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  resize: vertical;
+}
+.tera-desk .buttons { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.tera-desk .save { background: var(--seal); border-color: var(--seal); color: var(--paper); font-weight: 600; }
+.tera-desk .goals { list-style: none; margin: 0; padding: 0.6rem 0.9rem 0.7rem; border-top: 1px solid var(--rule); font-size: 0.9rem; }
+.tera-desk .goals li { padding-left: 1.5rem; position: relative; margin: 0.15rem 0; }
+.tera-desk .goals li::before { content: "○"; position: absolute; left: 0.1rem; color: var(--ink-soft); }
+.tera-desk .goals li.met { color: var(--ink-soft); }
+.tera-desk .goals li.met::before { content: "●"; color: var(--seal); }
+.tera-desk.met .goals::after { content: "That is it."; display: block; margin-top: 0.4rem; font-style: italic; color: var(--seal); }

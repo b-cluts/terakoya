@@ -1,0 +1,30 @@
+{
+ "files": {
+  "/home/student/hello.py": "print(\"hello from a file\")\n",
+  "/home/student/double.py": "number = int(input())\nprint(number * 2)\n",
+  "/home/student/greet.py": "print(\"What is your name?\")\nname = input()\nprint(\"Good morning, \" + name)\n",
+  "/home/student/marks.txt": "70\n85\n9\n100\n42\n"
+ },
+ "goals": [
+  {
+   "say": "Run hello.py",
+   "ran": "python3\\s+hello\\.py",
+   "output": "hello from a file"
+  },
+  {
+   "say": "Run greet.py and answer its question",
+   "ran": "^\\s*python3\\s+greet\\.py\\s*$",
+   "output": "Good morning, \\S"
+  },
+  {
+   "say": "Pipe a number into double.py",
+   "ran": "\\|\\s*python3\\s+double\\.py",
+   "output": "^-?\\d+\\n$"
+  },
+  {
+   "say": "Send the output of hello.py into a file",
+   "ran": "python3\\s+hello\\.py\\s*>"
+  }
+ ],
+ "cwd": "/home/student"
+}

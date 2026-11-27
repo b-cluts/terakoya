@@ -85,6 +85,17 @@ step at a time, with the stack and heap drawn beside it. Each walk is a file
 in `assets/traces/`, in the format described at the top of
 `assets/js/trace.js`.
 
+`<tera-desk name="files"></tera-desk>` is the practice desk: a pretend
+terminal that lives in the page, with pretend files, the everyday commands,
+pipes and redirection, and a list of goals that tick off as the reader meets
+them. It is not a real shell and touches nothing outside the page. Each desk
+is set up from a file in `assets/desks/`, in the format described at the top
+of `assets/js/desk.js`. It runs Python files in the browser; `rustc` and
+compiled Rust programs go to `api/run`, like the Rust cells.
+
+A page whose front matter says `side_path = true` is marked as one the
+reader may walk past.
+
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes
 are documented at the top of `assets/js/soroban.js`.

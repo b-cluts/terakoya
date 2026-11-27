@@ -311,6 +311,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/soroban.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/letters.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/trace.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/desk.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}</header>\n\

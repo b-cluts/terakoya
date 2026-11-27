@@ -61,3 +61,13 @@ license_url = "https://creativecommons.org/licenses/by-sa/4.0"
 source = "https://commons.wikimedia.org/wiki/File:DDR_4_RAM_SO-DIMM_8GB_by_Samsung-top_front_PNr%C2%B00838.jpg"
 changes = "Scaled down from the original."
 alt = "A small green circuit board, wider than it is tall, with a white maker's label across its middle and a row of fine gold contacts along its lower edge."
+
+[vt100]
+file = "vt100.jpg"
+title = "DEC VT100 terminal"
+author = "Jason Scott"
+license = "CC BY 2.0"
+license_url = "https://creativecommons.org/licenses/by/2.0"
+source = "https://commons.wikimedia.org/wiki/File:DEC_VT100_terminal.jpg"
+changes = "Scaled down from the original."
+alt = "A cream-coloured terminal from the late 1970s: a small dark screen filled with columns of white text listing file names, above a separate black keyboard."

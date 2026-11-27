@@ -1,0 +1,28 @@
+{
+ "files": {
+  "/home/student/poem.txt": "an old pond\na frog jumps in\nthe sound of water\n",
+  "/home/student/draft.txt": "a first try\n",
+  "/home/student/rubbish.txt": "nothing worth keeping\n",
+  "/home/student/copybook/": null
+ },
+ "goals": [
+  {
+   "say": "Copy poem.txt into the copybook folder",
+   "exists": "/home/student/copybook/poem.txt",
+   "contains": [
+    "/home/student/poem.txt",
+    "frog"
+   ]
+  },
+  {
+   "say": "Rename draft.txt to page1.txt",
+   "exists": "/home/student/page1.txt",
+   "missing": "/home/student/draft.txt"
+  },
+  {
+   "say": "Remove rubbish.txt",
+   "missing": "/home/student/rubbish.txt"
+  }
+ ],
+ "cwd": "/home/student"
+}

@@ -1,0 +1,32 @@
+{
+ "files": {
+  "/home/student/poem.txt": "an old pond\na frog jumps in\nthe sound of water\n",
+  "/home/student/lessons/": null,
+  "/home/student/lessons/beads.txt": "one bead, two ways\n",
+  "/home/student/lessons/names.txt": "a name for a value\n"
+ },
+ "goals": [
+  {
+   "say": "Read poem.txt on the screen",
+   "ran": "^\\s*cat\\s+(\\S*/)?poem\\.txt"
+  },
+  {
+   "say": "Make a folder called copybook",
+   "exists": "/home/student/copybook/"
+  },
+  {
+   "say": "Go into it",
+   "cwd": "/home/student/copybook"
+  },
+  {
+   "say": "Make an empty file there called page1.txt",
+   "exists": "/home/student/copybook/page1.txt"
+  },
+  {
+   "say": "Come back home",
+   "cwd": "/home/student",
+   "exists": "/home/student/copybook/page1.txt"
+  }
+ ],
+ "cwd": "/home/student"
+}

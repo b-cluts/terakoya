@@ -279,6 +279,107 @@ def traces(b):
         b.go(page)
         check(f"{page}: every walk-through steps to its end", b.js_async(WALK), want)
 
+# The last page has listings and practice desks, and no cells.
+PYTHON["desk/your-program"] = []
+RUST["desk/your-program"] = []
+
+# Types each line at desk number `index` on the page, then reports what is
+# on its screen and which of its goals are met.
+DESK = """
+const [index, lines, done] = arguments;
+const wait = setInterval(async () => {
+  const desk = document.querySelectorAll('tera-desk')[index];
+  if (!desk || !desk.querySelector('input')) return;
+  clearInterval(wait);
+  for (const line of lines) await desk.enter(line);
+  done({ screen: desk.screen, met: desk.met });
+}, 100);
+"""
+
+# Starts a program that asks a question, answers it by typing, and reports.
+DESK_ASK = """
+const [index, line, answer, done] = arguments;
+const desk = document.querySelectorAll('tera-desk')[index];
+const input = desk.querySelector('input');
+const finished = desk.enter(line);
+const wait = setInterval(() => {
+  if (!desk.screen.includes('What is your name?')) return;
+  clearInterval(wait);
+  input.value = answer;
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  finished.then(() => done({ screen: desk.screen, met: desk.met }));
+}, 100);
+"""
+
+# Opens the desk's editor on a file, writes into it and saves.
+DESK_EDIT = """
+const [index, name, text, done] = arguments;
+const desk = document.querySelectorAll('tera-desk')[index];
+desk.enter('edit ' + name).then(() => {
+  desk.querySelector('textarea').value = text;
+  desk.querySelector('.save').click();
+  done(true);
+});
+"""
+
+
+def desk(b):
+    def at(index, *lines):
+        return b.js_async(DESK, index, list(lines))
+
+    def shows(*parts):
+        return lambda got: all(part in got["screen"] for part in parts)
+
+    def all_met(got):
+        return got["met"] and all(got["met"])
+
+    b.go("/desk/desk.html")
+    got = at(0, "echo Hana", "whoami", "hello")
+    check("desk: echo, whoami, and an unknown word", got, shows("Hana\n", "student\n", "hello: command not found"))
+    check("desk: first goals met", got, all_met)
+
+    b.go("/desk/files.html")
+    got = at(0, "pwd", "ls", "cat poem.txt", "cd lessons", "cat lessons/beads.txt", "cd ..",
+             "mkdir copybook", "cd copybook", "touch page1.txt", "cd", "ls copybook")
+    check("desk: looking and moving", got, shows(
+        "/home/student\n", "lessons/\npoem.txt\n", "a frog jumps in", "student@terakoya:~/lessons$ ",
+        "cat: lessons/beads.txt: No such file or directory", "page1.txt\n"))
+    check("desk: files goals met", got, all_met)
+    got = at(1, "cp poem.txt copybook", "mv draft.txt page1.txt", "rm rubbish.txt", "rm copybook", "ls", "ls copybook")
+    check("desk: copy, rename, remove", got, shows(
+        "rm: cannot remove 'copybook': Is a directory", "copybook/\npage1.txt\npoem.txt\n"))
+    check("desk: tidy goals met", got, all_met)
+
+    b.go("/desk/pipes.html")
+    got = at(0, "echo an old pond > mine.txt", "echo a frog jumps in >> mine.txt", "cat mine.txt",
+             "wc -l words.txt", "sort marks.txt", "sort -n marks.txt", "sort -n marks.txt | tail -n 1",
+             "grep bead words.txt | wc -l")
+    check("desk: redirection and pipes", got, shows(
+        "an old pond\na frog jumps in\n", "9 words.txt\n", "100\n42\n70\n85\n9\n", "9\n42\n70\n85\n100\n",
+        "tail -n 1\n100\n", "wc -l\n3\n"))
+    check("desk: pipes goals met", got, all_met)
+    got = at(0, "clear", "sort marks.txt > marks.txt", "wc -c marks.txt", "sort -n -r words.txt | head -2 | wc -w",
+             "cat nothing.txt", "echo 'two  spaces' | grep -c two", "cat < poem.txt | head -n 1")
+    check("desk: a file written while it is read is emptied", got, shows(
+        "0 marks.txt\n", "wc -w\n2\n", "cat: nothing.txt: No such file or directory", "-c two\n1\n", "an old pond\n"))
+
+    b.go("/desk/your-program.python.html")
+    got = at(0, "python3 hello.py", "echo Hana | python3 greet.py", "echo 21 | python3 double.py",
+             "python3 hello.py > out.txt", "cat out.txt", "echo 7 | python3 double.py | python3 double.py",
+             "python3 missing.py", "python3 double.py < marks.txt")
+    check("desk: python programs, piped", got, shows(
+        "hello from a file\n", "Good morning, Hana\n", "double.py\n42\n", "out.txt\nhello from a file\n",
+        "python3 double.py\n28\n", "python3: missing.py: No such file or directory", "marks.txt\n140\n"))
+    got = b.js_async(DESK_ASK, 0, "python3 greet.py", "Yuki")
+    check("desk: a program that asks is answered from the keyboard", got,
+          shows("What is your name?\nYuki\nGood morning, Yuki\n"))
+    check("desk: and its question is not printed twice", got["screen"].count("What is your name?"), 2)
+    check("desk: program goals met", got, all_met)
+    b.js_async(DESK_EDIT, 1, "triple.py", "number = int(input())\nprint(number * 3)")
+    got = at(1, "cat triple.py", "echo 7 | python3 double.py | python3 triple.py")
+    check("desk: a program written with edit runs in a pipe", got, shows("print(number * 3)\n", "triple.py\n42\n"))
+    check("desk: own-program goals met", got, all_met)
+
 
 def rust_runner():
     request = urllib.request.Request(BASE + "/api/run", data=b"{}", method="POST")
@@ -343,6 +444,7 @@ def main():
             else:
                 print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py)")
             traces(browser)
+            desk(browser)
             pager(browser)
         finally:
             browser.close()

@@ -1,0 +1,21 @@
+{
+ "files": {
+  "/home/student/hello.rs": "fn main() {\n    println!(\"hello from a file\");\n}\n",
+  "/home/student/double.rs": "fn main() {\n    let mut line = String::new();\n    std::io::stdin().read_line(&mut line).unwrap();\n    let number: i32 = line.trim().parse().unwrap();\n    println!(\"{}\", number * 2);\n}\n"
+ },
+ "goals": [
+  {
+   "say": "Write a program of your own in a new file, with edit",
+   "ran": "^\\s*edit\\s+\\S+\\.rs"
+  },
+  {
+   "say": "Compile it",
+   "ran": "rustc\\s+(?!hello\\.rs)\\S+\\.rs"
+  },
+  {
+   "say": "Run it",
+   "ran": "^\\s*\\./(?!hello\\b)\\S+"
+  }
+ ],
+ "cwd": "/home/student"
+}

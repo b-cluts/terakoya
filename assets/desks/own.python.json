@@ -1,0 +1,17 @@
+{
+ "files": {
+  "/home/student/hello.py": "print(\"hello from a file\")\n",
+  "/home/student/double.py": "number = int(input())\nprint(number * 2)\n"
+ },
+ "goals": [
+  {
+   "say": "Write a program of your own in a new file, with edit",
+   "ran": "^\\s*edit\\s+\\S+\\.py"
+  },
+  {
+   "say": "Run it",
+   "ran": "python3\\s+(?!hello\\.py)\\S+\\.py"
+  }
+ ],
+ "cwd": "/home/student"
+}

@@ -1,0 +1,28 @@
+{
+ "files": {
+  "/home/student/hello.rs": "fn main() {\n    println!(\"hello from a file\");\n}\n",
+  "/home/student/double.rs": "fn main() {\n    let mut line = String::new();\n    std::io::stdin().read_line(&mut line).unwrap();\n    let number: i32 = line.trim().parse().unwrap();\n    println!(\"{}\", number * 2);\n}\n",
+  "/home/student/marks.txt": "70\n85\n9\n100\n42\n"
+ },
+ "goals": [
+  {
+   "say": "Compile hello.rs",
+   "exists": "/home/student/hello"
+  },
+  {
+   "say": "Run the program it made",
+   "ran": "^\\s*\\./hello",
+   "output": "hello from a file"
+  },
+  {
+   "say": "Compile double.rs, and pipe a number into the program",
+   "ran": "\\|\\s*\\./double",
+   "output": "^-?\\d+\\n$"
+  },
+  {
+   "say": "Send the output of hello into a file",
+   "ran": "\\./hello\\s*>"
+  }
+ ],
+ "cwd": "/home/student"
+}
