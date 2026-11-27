@@ -38,6 +38,8 @@ struct Credit {
     source: String,
     alt: String,
     changes: Option<String>,
+    /// What to call it in the credit line. Defaults to "Photo".
+    kind: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -223,8 +225,8 @@ fn render_block(name: &str, arg: &str, text: &str, credits: &BTreeMap<String, Cr
                 .ok_or_else(|| format!("figure `{arg}` has no entry in credits.toml"))?;
             format!(
                 "<figure class=\"photo\"><img src=\"{root}assets/img/{}\" alt=\"{}\">\n\
-                 <figcaption>{}<p class=\"credit\">Photo: {}</p></figcaption></figure>\n",
-                esc(&c.file), esc(&c.alt), md(text), credit_line(c)
+                 <figcaption>{}<p class=\"credit\">{}: {}</p></figcaption></figure>\n",
+                esc(&c.file), esc(&c.alt), md(text), esc(c.kind.as_deref().unwrap_or("Photo")), credit_line(c)
             )
         }
         "tehon" => step("<span lang=\"ja\">手本</span> tehon · the model"),
@@ -244,10 +246,11 @@ fn shell(title: &str, root: &str, crumb: &str, main: &str) -> String {
          <title>{title}</title>\n\
          <link rel=\"stylesheet\" href=\"{root}assets/css/terakoya.css\">\n\
          <script type=\"module\" src=\"{root}assets/js/soroban.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/letters.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}</header>\n\
          <main>\n{main}</main>\n\
-         <footer class=\"site\"><a href=\"{root}credits.html\">photo credits</a></footer>\n\
+         <footer class=\"site\"><a href=\"{root}credits.html\">image credits</a></footer>\n\
          </body>\n</html>\n"
     )
 }
@@ -313,8 +316,8 @@ fn index_html(subjects: &[Subject], pages: &[Page]) -> String {
 
 fn credits_html(credits: &BTreeMap<String, Credit>) -> String {
     let mut main = String::from(
-        "<article class=\"page\">\n<h1>Photo credits</h1>\n\
-         <p class=\"lede\">Every photograph in the terakoya, who made it, and the licence it is shared under.</p>\n",
+        "<article class=\"page\">\n<h1>Image credits</h1>\n\
+         <p class=\"lede\">Every photograph and chart in the terakoya, who made it, and the terms it is shared under.</p>\n",
     );
     for c in credits.values() {
         main.push_str(&format!(
@@ -326,7 +329,7 @@ fn credits_html(credits: &BTreeMap<String, Credit>) -> String {
         ));
     }
     main.push_str("</article>\n");
-    shell("Photo credits · terakoya", "", "", &main)
+    shell("Image credits · terakoya", "", "", &main)
 }
 
 // ---------------------------------------------------------------- helpers

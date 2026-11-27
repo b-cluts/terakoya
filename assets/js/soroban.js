@@ -11,6 +11,8 @@
 //                     `hex` splits the frame into groups of four beads and
 //                     shows the hex digit beneath each group; with it,
 //                     `places4` labels each group's columns 8 4 2 1.
+//                     `char` shows the character the pattern stands for in
+//                     the ASCII table.
 //                     The bit pattern itself is always shown.
 //   start="0101"      the pattern to begin with (default all down)
 //   goal="1010"       a pattern to reach; the frame says so when it is met
@@ -29,6 +31,7 @@ class TeraSoroban extends HTMLElement {
   #digits = [];
   #hex = []; // one { node, from, to } per group of four, left to right
   #value = null;
+  #char = null;
   #note = null;
   #goal = null;
 
@@ -83,6 +86,10 @@ class TeraSoroban extends HTMLElement {
       this.#value = el("p", "value");
       this.append(this.#value);
     }
+    if (show.has("char")) {
+      this.#char = el("p", "char");
+      this.append(this.#char);
+    }
     this.#note = el("p", "note");
     this.#note.setAttribute("role", "status");
     this.append(this.#note);
@@ -134,10 +141,25 @@ class TeraSoroban extends HTMLElement {
       node.textContent = digit.toString(16).toUpperCase();
     }
     if (this.#value) this.#value.textContent = `= ${this.value}`;
+    if (this.#char) {
+      const name = asciiName(this.value);
+      this.#char.replaceChildren(
+        "as a character: ",
+        name.plain ? el("span", "plain", name.text) : el("span", "glyph", name.text),
+      );
+    }
     const met = this.#met();
     this.classList.toggle("met", met);
     this.#note.textContent = met ? "That is it." : "";
   }
+}
+
+// What a byte stands for in the ASCII table, in words a beginner can read.
+function asciiName(value) {
+  if (value === 32) return { text: "a space", plain: true };
+  if (value > 32 && value < 127) return { text: String.fromCharCode(value) };
+  if (value < 32 || value === 127) return { text: "a control code, not a letter", plain: true };
+  return { text: "nothing; the table stops at 127", plain: true };
 }
 
 function el(tag, className, text) {

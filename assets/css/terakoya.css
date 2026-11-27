@@ -258,3 +258,37 @@ tera-soroban .hex {
   line-height: 1.2;
   color: var(--seal);
 }
+tera-soroban .char { margin: 0.4rem 0 0; }
+tera-soroban .char .glyph {
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 1.6rem;
+  color: var(--seal);
+  padding: 0 0.3em;
+  vertical-align: -0.1em;
+}
+tera-soroban .char .plain { font-style: italic; color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- letters */
+
+tera-letters { display: block; margin: 1.25rem 0; }
+tera-letters label { display: block; font-size: 0.9rem; color: var(--ink-soft); margin-bottom: 0.3rem; }
+tera-letters input {
+  font: inherit;
+  font-size: 1.2rem;
+  width: 100%;
+  max-width: 18rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--wood);
+  border-radius: 4px;
+}
+tera-letters .scroll { overflow-x: auto; margin-top: 0.9rem; }
+tera-letters table { margin-bottom: 0.5rem; }
+tera-letters td.glyph { font-size: 1.2rem; color: var(--seal); text-align: center; }
+tera-letters td.mono {
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+tera-letters .empty { font-style: italic; color: var(--ink-soft); }
