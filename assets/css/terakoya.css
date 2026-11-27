@@ -227,3 +227,14 @@ nav.pager .dir {
   text-transform: uppercase;
   color: var(--ink-soft);
 }
+
+/* ---------------------------------------------------------------- tables */
+
+table {
+  border-collapse: collapse;
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+th, td { padding: 0.25rem 0.9rem; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; color: var(--ink-soft); border-bottom-color: var(--ink-soft); }
