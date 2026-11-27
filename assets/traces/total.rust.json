@@ -1,0 +1,277 @@
+{
+ "code": [
+  "fn total(n: i32) -> i32 {",
+  "    if n == 0 {",
+  "        return 0;",
+  "    }",
+  "    return n + total(n - 1);",
+  "}",
+  "",
+  "fn main() {",
+  "    println!(\"{}\", total(3));",
+  "}"
+ ],
+ "steps": [
+  {
+   "line": 9,
+   "say": "The program asks for `total(3)`: the sum of 1, 2 and 3.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "A shelf for `total`, with `n` at 3. That is not 0, so the machine comes to the last line. To finish it, it needs `total(2)`. This call must wait.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "A second shelf, with `n` at 2. It needs `total(1)`, and waits too.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "2"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "A third, with `n` at 1. It needs `total(0)`.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "2"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "1"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "A fourth, with `n` at 0. This time the question `n == 0` is `true`. This call needs no other call. It hands back 0 straight away. That is the case that stops.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "2"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "1"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "0"
+      ],
+      [
+       "hands back",
+       "0"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "The top shelf is gone, and the call beneath has its answer. 1 + 0 is 1, so it hands back 1.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "2"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "1"
+      ],
+      [
+       "hands back",
+       "1"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "The next one down wakes with that 1. 2 + 1 is 3.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ]
+     ]
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "hands back",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "And the first call, which has waited longest, finishes last. 3 + 3 is 6.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "total",
+     "names": [
+      [
+       "n",
+       "3"
+      ],
+      [
+       "hands back",
+       "6"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 9,
+   "say": "Every shelf is off. The answers were built on the way back down.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    }
+   ],
+   "out": [
+    "6"
+   ]
+  }
+ ]
+}

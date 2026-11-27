@@ -239,10 +239,15 @@ RUST.update({
     ],
 })
 
+PYTHON["shelves/recursion"] = ["6\n5050\n", None, "1101\n", "8\n", None]
+RUST["shelves/recursion"] = ["6\n5050\n", None, "1101\n", "8\n", None]
+
 # Each walk-through on these pages, and the number of steps it should have.
 TRACES = {
     "/shelves/stack.python.html": [6, 9],
     "/shelves/stack.rust.html": [7, 9],
+    "/shelves/recursion.python.html": [9, 7],
+    "/shelves/recursion.rust.html": [9, 7],
     "/shelves/heap.python.html": [6],
     "/shelves/heap.rust.html": [5],
     "/shelves/two-names.python.html": [5, 4],

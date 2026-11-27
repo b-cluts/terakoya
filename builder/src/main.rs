@@ -69,6 +69,9 @@ struct Subject {
 struct Front {
     title: String,
     summary: String,
+    /// A side path: a page the reader may walk past without losing the thread.
+    #[serde(default)]
+    side_path: bool,
 }
 
 struct Page {
@@ -383,8 +386,9 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
         }
         None => String::new(),
     };
+    let side = if page.front.side_path { "<p class=\"side-path\">a side path</p>\n" } else { "" };
     let main = format!(
-        "<article class=\"page\">\n<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n\
+        "<article class=\"page\">\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n\
          <nav class=\"pager\">{}{}</nav>\n",
         esc(&page.front.title),
         esc(&page.front.summary),
@@ -428,8 +432,9 @@ fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
                         .collect();
                     format!("{} <span class=\"brushes\">{}</span>", esc(&first.front.title), each.join(" · "))
                 };
+                let side = if first.front.side_path { " <span class=\"side-path\">a side path</span>" } else { "" };
                 main.push_str(&format!(
-                    "<li>{links}<span class=\"summary\">{}</span></li>\n",
+                    "<li>{links}{side}<span class=\"summary\">{}</span></li>\n",
                     esc(&first.front.summary)
                 ));
             }

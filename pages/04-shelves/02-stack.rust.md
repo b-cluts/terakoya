@@ -221,5 +221,8 @@ the top. People who have written programs for thirty years still do this.
   **stack overflow**.
 
 The stack is quick and tidy, and it has two limits. A shelf is a fixed size,
-and it does not outlast its call. The next page is about values that need
-more than that.
+and it does not outlast its call. [The heap](heap.rust.html) is about
+values that need more than that.
+
+Before it there is a side path: a page on using a function that calls itself
+to get real work done. It is worth walking, and nothing later depends on it.

@@ -470,3 +470,17 @@ pre code { background: none; padding: 0; font-size: inherit; }
 .tera-trace button:disabled { opacity: 0.4; cursor: default; }
 .tera-trace button:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
 .tera-trace .count { margin-left: auto; font-size: 0.8rem; color: var(--ink-soft); }
+
+/* -------------------------------------------------------------- side paths */
+
+.side-path {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--seal);
+  border: 1px solid var(--seal);
+  border-radius: 3px;
+  padding: 0.05rem 0.4rem;
+}
+p.side-path { display: inline-block; margin: 0 0 0.6rem; }
+ol.copybook .side-path { margin-left: 0.4rem; }
