@@ -8,6 +8,9 @@
 //   show="places value"
 //                     extra readouts. `places` labels each column with its
 //                     place value; `value` shows the number the pattern makes.
+//                     `hex` splits the frame into groups of four beads and
+//                     shows the hex digit beneath each group; with it,
+//                     `places4` labels each group's columns 8 4 2 1.
 //                     The bit pattern itself is always shown.
 //   start="0101"      the pattern to begin with (default all down)
 //   goal="1010"       a pattern to reach; the frame says so when it is met
@@ -24,6 +27,7 @@ class TeraSoroban extends HTMLElement {
   #bits = [];
   #rods = [];
   #digits = [];
+  #hex = []; // one { node, from, to } per group of four, left to right
   #value = null;
   #note = null;
   #goal = null;
@@ -43,10 +47,24 @@ class TeraSoroban extends HTMLElement {
     frame.setAttribute("role", "group");
     frame.setAttribute("aria-label", n === 1 ? "soroban with one bead" : `soroban with ${n} beads`);
 
+    const grouped = show.has("hex");
+    let holder = frame;
     for (let i = 0; i < n; i++) {
+      const fromRight = n - 1 - i;
+      if (grouped && (i === 0 || fromRight % 4 === 3)) {
+        // Groups of four are counted from the right, as place value is.
+        const nibble = el("div", "nibble");
+        holder = el("div", "columns");
+        const hex = el("span", "hex");
+        nibble.append(holder, hex);
+        frame.append(nibble);
+        this.#hex.push({ node: hex, from: i, to: i + (fromRight % 4) + 1 });
+      }
       const column = el("div", "column");
       if (show.has("places")) {
-        column.append(el("span", "place", String(2 ** (n - 1 - i))));
+        column.append(el("span", "place", String(2 ** fromRight)));
+      } else if (grouped && show.has("places4")) {
+        column.append(el("span", "place", String(2 ** (fromRight % 4))));
       }
       const rod = el("button", "rod");
       rod.type = "button";
@@ -55,7 +73,7 @@ class TeraSoroban extends HTMLElement {
       const digit = el("span", "digit");
       digit.setAttribute("aria-hidden", "true");
       column.append(rod, digit);
-      frame.append(column);
+      holder.append(column);
       this.#rods.push(rod);
       this.#digits.push(digit);
     }
@@ -111,6 +129,10 @@ class TeraSoroban extends HTMLElement {
       rod.setAttribute("aria-label", `${which}: ${bit ? "up, 1" : "down, 0"}`);
       this.#digits[i].textContent = String(bit);
     });
+    for (const { node, from, to } of this.#hex) {
+      const digit = parseInt(this.#bits.slice(from, to).join(""), 2);
+      node.textContent = digit.toString(16).toUpperCase();
+    }
     if (this.#value) this.#value.textContent = `= ${this.value}`;
     const met = this.#met();
     this.classList.toggle("met", met);

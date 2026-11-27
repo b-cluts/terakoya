@@ -238,3 +238,23 @@ table {
 }
 th, td { padding: 0.25rem 0.9rem; border-bottom: 1px solid var(--rule); }
 th { font-weight: 600; color: var(--ink-soft); border-bottom-color: var(--ink-soft); }
+
+/* soroban: groups of four with a hex digit beneath each */
+tera-soroban .nibble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+tera-soroban .nibble + .nibble {
+  margin-left: 0.6rem;
+  padding-left: 0.85rem;
+  border-left: 1px dashed var(--rule);
+}
+tera-soroban .nibble .columns { display: flex; gap: 0.25rem; }
+tera-soroban .hex {
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  color: var(--seal);
+}
