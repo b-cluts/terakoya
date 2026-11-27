@@ -5,16 +5,33 @@ bit is becomes someone who can knock on a dojo door. The design is in
 [Terakoya.md](Terakoya.md).
 
 The terakoya is a website. Lessons are written in markdown and built into
-static pages; the interactive devices (the soroban, and later the code cells)
-are small scripts with no outside dependencies, so the built site works with no
-network.
+static pages. The interactive devices (the soroban, the code cells) are small
+scripts, and everything they need is served from the site itself, so the built
+site works with no network.
 
 ## Build and read
 
+    tools/fetch-vendor.sh
     cargo run --release --manifest-path builder/Cargo.toml
-    python3 -m http.server -d dist 8000
+    python3 tools/dev-server.py
 
 Then open <http://localhost:8000>.
+
+The first line fetches Pyodide (Python compiled to WebAssembly, which runs the
+Python cells in the browser). It is pinned to one release and checked against
+a checksum, and it only needs running once. The second builds the site. The
+third serves it.
+
+`tools/dev-server.py` also compiles and runs the Rust cells, using the `rustc`
+on your machine. It runs whatever program it is sent, with only a time and
+memory limit, so it listens on your own machine alone and is for trying pages
+out. Real students get a locked-down pod instead. To read the site without
+it, any static file server will do (`python3 -m http.server -d dist 8000`);
+everything works except the Rust cells.
+
+`python3 tools/smoke.py` drives a real Firefox through the site and checks
+that the beads move and that every code cell prints what its page says it
+will. It needs `geckodriver` and a running server.
 
 ## Layout
 
@@ -24,6 +41,7 @@ Then open <http://localhost:8000>.
 | `assets/` | Styles, scripts and images, copied into the site as they are |
 | `credits.toml` | Author, licence and source for every image |
 | `builder/` | The Rust program that turns the above into `dist/` |
+| `tools/` | Fetching Pyodide, the development server, the browser test |
 
 ## Writing a page
 
@@ -44,6 +62,14 @@ markdown, a page can use these blocks:
     ::: tehon
     The master's model. Also: copy, vary, master.
     :::
+
+A fenced code block whose language is `python-cell` or `rust-cell` becomes a
+box the reader can edit and run. Leave it empty for the reader to fill. A
+plain `python` or `text` block stays a read-only listing.
+
+A page with code in it is written once per language ("brush"), as sibling
+files: `01-naming.python.md` and `01-naming.rust.md`. Both are built. Opening
+either one sets the reader's brush, and the pager follows it from then on.
 
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes

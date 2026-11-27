@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Drives a real browser through the site and checks that the devices work.
+
+Needs Firefox and geckodriver, and the development server already running:
+
+    python3 tools/dev-server.py &
+    python3 tools/smoke.py [http://localhost:8000]
+
+It clicks beads, types into the letters box, and runs every code cell on the
+"Names" pages in both brushes, checking what each one prints. Exit status is
+zero only if every check passes.
+"""
+
+import json
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://localhost:8000"
+DRIVER = "http://127.0.0.1:4444"
+failures = 0
+
+
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(DRIVER + path, data=data, method=method)
+    request.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return json.loads(response.read())["value"]
+
+
+class Browser:
+    def __init__(self):
+        self.session = call("POST", "/session", {
+            "capabilities": {"alwaysMatch": {"moz:firefoxOptions": {"args": ["-headless"]}}}
+        })["sessionId"]
+
+    def go(self, path):
+        call("POST", f"/session/{self.session}/url", {"url": BASE + path})
+
+    def js(self, script, *args):
+        return call("POST", f"/session/{self.session}/execute/sync", {"script": script, "args": list(args)})
+
+    def js_async(self, script, *args):
+        call("POST", f"/session/{self.session}/timeouts", {"script": 90000})
+        return call("POST", f"/session/{self.session}/execute/async", {"script": script, "args": list(args)})
+
+    def close(self):
+        call("DELETE", f"/session/{self.session}")
+
+
+def check(what, got, want):
+    global failures
+    ok = want(got) if callable(want) else got == want
+    if not ok:
+        failures += 1
+    print(f"{'ok  ' if ok else 'FAIL'} {what}" + ("" if ok else f"\n       got: {got!r}"))
+
+
+# Runs cell number `index` on the page and resolves with what it showed.
+RUN_CELL = """
+const [index, done] = arguments;
+const cell = document.querySelectorAll('.tera-cell')[index];
+const run = cell.querySelector('button.run');
+run.click();
+const timer = setInterval(() => {
+  if (run.disabled) return;
+  clearInterval(timer);
+  done({
+    out: cell.querySelector('.out').textContent,
+    status: cell.querySelector('.status').textContent,
+    failed: cell.classList.contains('failed'),
+  });
+}, 100);
+"""
+
+SET_CELL = """
+const [index, code] = arguments;
+const editor = document.querySelectorAll('.tera-cell')[index].querySelector('.editor');
+editor.value = code;
+editor.dispatchEvent(new Event('input'));
+"""
+
+
+def beads(b):
+    b.go("/beads/the-bit.html")
+    state = b.js("""
+        const s = document.querySelectorAll('tera-soroban')[1];
+        const rod = s.querySelector('.rod');
+        const before = [s.pattern, rod.getAttribute('aria-pressed'), s.classList.contains('met')];
+        rod.click();
+        return [before, [s.pattern, rod.getAttribute('aria-pressed'), s.classList.contains('met'),
+                         s.querySelector('.note').textContent]];
+    """)
+    check("a bead starts down and is not yet met", state[0], ["0", "false", False])
+    check("clicking it raises it and meets the goal", state[1], ["1", "true", True, "That is it."])
+
+    b.go("/beads/letters.html")
+    state = b.js("""
+        const s = document.querySelector('tera-soroban');
+        const read = () => [s.pattern, s.value, [...s.querySelectorAll('.hex')].map(n => n.textContent).join(''),
+                            s.querySelector('.char').textContent];
+        const before = read();
+        s.querySelectorAll('.rod')[6].click();   // the bead worth 2
+        return [before, read()];
+    """)
+    check("0x41 reads as 65 and A", state[0], ["01000001", 65, "41", "as a character: A"])
+    check("raising the 2 bead gives 0x43, 67, C", state[1], ["01000011", 67, "43", "as a character: C"])
+
+    rows = b.js("""
+        const box = document.querySelector('tera-letters');
+        const input = box.querySelector('input');
+        input.value = 'A寺';
+        input.dispatchEvent(new Event('input'));
+        return [...box.querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent));
+    """)
+    check("the letters box shows A as one byte", rows[0], ["A", "65", "41", "01000001"])
+    check("and a kanji as three", rows[1][2], "E5 AF BA")
+
+
+def cells(b, brush, expected):
+    for page, wants in expected.items():
+        b.go(f"/names/{page}.{brush}.html")
+        count = b.js("return document.querySelectorAll('.tera-cell').length")
+        check(f"{brush} {page}: has {len(wants)} cells", count, len(wants))
+        for index, want in enumerate(wants):
+            if want is None:
+                continue
+            result = b.js_async(RUN_CELL, index)
+            shown = result["out"] if not result["failed"] else "!" + result["out"]
+            check(f"{brush} {page}: cell {index + 1}", shown, want)
+
+
+def has(*parts):
+    """An error is expected, and its text must contain each part."""
+    return lambda got: got.startswith("!") and all(part in got for part in parts)
+
+
+PYTHON = {
+    "naming": ["12\n", "12\n", None, "12\n13\n", "13\n", "Hana\nname\n", None, "5\n"],
+    "kinds": [
+        "<class 'int'>\n<class 'str'>\n<class 'bool'>\n", "<class 'int'>\n<class 'str'>\n", "14\n77\n",
+        "65\nA\n", None, "True\nFalse\nTrue\n", "14\n77\n", None, "hahaha\n",
+    ],
+    "collide": [
+        has("TypeError: can only concatenate str", 'File "your page", line 2'), "13\n", "121\n",
+        has("TypeError", "line 3"), has("NameError: name 'agee' is not defined"),
+        has("SyntaxError: unterminated string literal"), None,
+    ],
+}
+
+RUST = {
+    "naming": ["12\n", "12\n", None, "12\n13\n", "13\n", "Hana\nname\n", None, "5\n"],
+    "kinds": ["12 Hana true\n", "65\nA\n", "65\n55\n", None, "true\nfalse\ntrue\n", None, "A\n"],
+    "collide": [
+        has("error[E0308]: mismatched types", "main.rs:2:20"), "12\n", "12\n", has("E0308", "main.rs:3"),
+        has("E0384", "help: consider making this binding mutable"),
+        has("literal out of range for `u8`", "0..=255"), has("E0425", "agee"), "4 beads\n",
+    ],
+}
+
+
+def rust_runner():
+    request = urllib.request.Request(BASE + "/api/run", data=b"{}", method="POST")
+    try:
+        urllib.request.urlopen(request, timeout=10)
+    except urllib.error.HTTPError as err:
+        return err.code == 400  # the runner answers a bad request; a plain file server does not
+    except OSError:
+        return False
+    return True
+
+
+def python_extras(b):
+    b.go("/names/naming.python.html")
+    b.js(SET_CELL, 0, "while True:\n    pass\n")
+    result = b.js_async(RUN_CELL, 0)
+    check("python: an endless program is stopped", result["out"], lambda out: "Stopped after" in out)
+    b.js(SET_CELL, 0, "print('still here')\n")
+    result = b.js_async(RUN_CELL, 0)
+    check("python: and the next run works", result["out"], "still here\n")
+    b.js(SET_CELL, 1, "x = 1\n")
+    result = b.js_async(RUN_CELL, 1)
+    check("python: a silent program says so", result["status"], "It ran, and printed nothing.")
+
+
+
+def rust_extras(b):
+    b.go("/names/naming.rust.html")
+    b.js(SET_CELL, 0, "fn main() {\n    loop {}\n}\n")
+    result = b.js_async(RUN_CELL, 0)
+    check("rust: an endless program is stopped", result["out"], lambda out: "Stopped" in out)
+
+
+
+def pager(b):
+    b.go("/names/naming.rust.html")
+    b.go("/beads/letters.html")
+    shown = b.js("""
+        return [...document.querySelectorAll('nav.pager a.next')]
+            .filter(a => getComputedStyle(a).display !== 'none').map(a => a.getAttribute('href'));
+    """)
+    check("after visiting a Rust page, the pager leads to Rust", shown, ["../names/naming.rust.html"])
+
+
+def main():
+    driver = subprocess.Popen(["geckodriver", "--port", "4444"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(50):
+            try:
+                call("GET", "/status")
+                break
+            except OSError:
+                time.sleep(0.2)
+        browser = Browser()
+        try:
+            beads(browser)
+            cells(browser, "python", PYTHON)
+            python_extras(browser)
+            if rust_runner():
+                cells(browser, "rust", RUST)
+                rust_extras(browser)
+            else:
+                print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py)")
+            pager(browser)
+        finally:
+            browser.close()
+    finally:
+        driver.terminate()
+    print(f"\n{failures} failure(s)" if failures else "\nall checks passed")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

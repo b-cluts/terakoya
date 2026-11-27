@@ -1,0 +1,52 @@
+// The Python brush: CPython, compiled to WebAssembly (Pyodide), running in a
+// worker so that a program which never ends cannot freeze the page. The page
+// stops a runaway program by ending this worker and starting a fresh one.
+//
+// In:   { id, code }
+// Out:  { type: "ready" }
+//       { type: "failed", message }            Pyodide could not be loaded
+//       { type: "out", id, stream, text }      stream is "stdout" or "stderr"
+//       { type: "done", id, error }            error is a traceback, or null
+
+let current = null;
+const emit = (stream) => (text) => {
+  if (current !== null) self.postMessage({ type: "out", id: current, stream, text: text + "\n" });
+};
+
+let pyodide = null;
+try {
+  const base = new URL("../vendor/pyodide/", import.meta.url).href;
+  const { loadPyodide } = await import(base + "pyodide.mjs");
+  pyodide = await loadPyodide({ indexURL: base, stdout: emit("stdout"), stderr: emit("stderr") });
+  self.postMessage({ type: "ready" });
+} catch (err) {
+  self.postMessage({ type: "failed", message: String(err && err.message ? err.message : err) });
+}
+
+self.onmessage = async ({ data }) => {
+  if (!pyodide) return;
+  const { id, code } = data;
+  current = id;
+  let error = null;
+  // Each run starts from nothing, so one cell never depends on another.
+  const globals = pyodide.globals.get("dict")();
+  try {
+    await pyodide.runPythonAsync(code, { globals, filename: "your page" });
+  } catch (err) {
+    error = tidy(String(err && err.message ? err.message : err));
+  } finally {
+    globals.destroy();
+  }
+  current = null;
+  self.postMessage({ type: "done", id, error });
+};
+
+// A Pyodide traceback begins with frames from Pyodide's own machinery. A
+// beginner should see only the part that is about their program.
+function tidy(traceback) {
+  const lines = traceback.trimEnd().split("\n");
+  const first = lines.findIndex((line) => line.includes('File "your page"'));
+  if (first === -1) return lines.join("\n");
+  const head = lines[0].startsWith("Traceback") ? [lines[0]] : [];
+  return [...head, ...lines.slice(first)].join("\n");
+}

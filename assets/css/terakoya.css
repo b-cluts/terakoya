@@ -292,3 +292,89 @@ tera-letters td.mono {
   white-space: nowrap;
 }
 tera-letters .empty { font-style: italic; color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- brushes */
+
+.brush { font-size: 0.85rem; color: var(--ink-soft); margin-top: -1.25rem; margin-bottom: 2rem; }
+ol.copybook .brushes { font-size: 0.9rem; margin-left: 0.4rem; }
+ol.copybook .brushes::before { content: "("; }
+ol.copybook .brushes::after { content: ")"; }
+/* A page without a brush links to both; show the one the reader last chose. */
+html[data-brush="python"] nav.pager [data-lang="rust"],
+html[data-brush="rust"] nav.pager [data-lang="python"] { display: none; }
+
+/* ---------------------------------------------------------------- code */
+
+pre {
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  background: var(--paper-deep);
+  padding: 0.75rem 1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  border-radius: 3px;
+}
+.step pre { background: var(--paper); }
+pre code { background: none; padding: 0; font-size: inherit; }
+
+.tera-cell {
+  margin: 1.25rem 0;
+  border: 2px solid var(--wood);
+  border-radius: 5px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.tera-cell .bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.8rem;
+}
+.tera-cell .lang { margin-right: auto; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
+.tera-cell button {
+  font: inherit;
+  padding: 0.2rem 0.8rem;
+  border-radius: 3px;
+  border: 1px solid var(--wood);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tera-cell button.run { background: var(--seal); border-color: var(--seal); color: var(--paper); font-weight: 600; }
+.tera-cell button:disabled { opacity: 0.5; cursor: progress; }
+.tera-cell .editor {
+  display: block;
+  width: 100%;
+  border: 0;
+  resize: vertical;
+  padding: 0.7rem 0.9rem;
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  tab-size: 4;
+  white-space: pre;
+  overflow-x: auto;
+}
+.tera-cell .editor:focus-visible { outline: 2px solid var(--seal); outline-offset: -2px; }
+.tera-cell .status {
+  margin: 0;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.tera-cell .status:not(:empty) { padding-top: 0.4rem; padding-bottom: 0.4rem; border-top: 1px solid var(--rule); }
+.tera-cell .out {
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper-deep);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tera-cell .out .stderr, .tera-cell .out .problem { color: var(--seal); }

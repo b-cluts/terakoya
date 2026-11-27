@@ -16,8 +16,12 @@
 //! :::
 //! ```
 //!
+//! A page that differs by programming language is written once per brush, as
+//! sibling files: `01-naming.python.md` and `01-naming.rust.md`. Both are
+//! built; the reader's chosen brush decides which one the pager leads to.
+//!
 //! The build fails if a figure has no entry in `credits.toml`, or if an image
-//! sits in `assets/img/` without one. A photo without a credit never ships.
+//! sits in `assets/img/` without one. An image without a credit never ships.
 
 use pulldown_cmark::{html, Options, Parser};
 use serde::Deserialize;
@@ -27,6 +31,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 type Res<T> = Result<T, String>;
+
+/// The brushes a page may be written for, with the names shown to readers.
+const BRUSHES: [(&str, &str); 2] = [("python", "Python"), ("rust", "Rust")];
 
 #[derive(Deserialize)]
 struct Credit {
@@ -63,11 +70,19 @@ struct Front {
 }
 
 struct Page {
-    subject: usize,
+    /// The brush this page is written for, or `None` if it has no code in it.
+    lang: Option<&'static str>,
     /// Path below `dist/`, e.g. `beads/the-bit.html`.
     href: String,
     front: Front,
     body: String,
+}
+
+/// One place in the reading order: a page, or the same page once per brush.
+struct Slot {
+    subject: usize,
+    key: String,
+    variants: Vec<usize>,
 }
 
 fn main() -> ExitCode {
@@ -90,7 +105,8 @@ fn build(root: &Path) -> Res<usize> {
     let subjects: SubjectsFile = read_toml(&root.join("pages/subjects.toml"))?;
     let subjects = subjects.subject;
 
-    let mut pages = Vec::new();
+    let mut pages: Vec<Page> = Vec::new();
+    let mut slots: Vec<Slot> = Vec::new();
     for (i, subject) in subjects.iter().enumerate() {
         let dir = root.join("pages").join(&subject.dir);
         let mut files: Vec<PathBuf> = match fs::read_dir(&dir) {
@@ -107,9 +123,37 @@ fn build(root: &Path) -> Res<usize> {
             let (front, body_src) = split_front(&src).map_err(|e| at(&file, e))?;
             let front: Front = toml::from_str(front).map_err(|e| at(&file, e))?;
             let body = render_body(body_src, &credits, "../").map_err(|e| at(&file, e))?;
-            let stem = file.file_stem().unwrap().to_string_lossy();
-            let href = format!("{}/{}.html", strip_order(&subject.dir), strip_order(&stem));
-            pages.push(Page { subject: i, href, front, body });
+
+            let stem = file.file_stem().unwrap().to_string_lossy().into_owned();
+            let (key, lang) = match stem.rsplit_once('.') {
+                Some((key, lang)) => {
+                    let known = BRUSHES.iter().find(|(id, _)| *id == lang).ok_or_else(|| {
+                        at(&file, format!("unknown brush `{lang}` in the file name"))
+                    })?;
+                    (key.to_string(), Some(known.0))
+                }
+                None => (stem.clone(), None),
+            };
+            let href = match lang {
+                Some(lang) => format!("{}/{}.{lang}.html", strip_order(&subject.dir), strip_order(&key)),
+                None => format!("{}/{}.html", strip_order(&subject.dir), strip_order(&key)),
+            };
+
+            let index = pages.len();
+            pages.push(Page { lang, href, front, body });
+            match slots.last_mut() {
+                Some(slot) if slot.subject == i && slot.key == key => slot.variants.push(index),
+                _ => slots.push(Slot { subject: i, key, variants: vec![index] }),
+            }
+        }
+    }
+    for slot in &slots {
+        let mixed = slot.variants.len() > 1 && slot.variants.iter().any(|&p| pages[p].lang.is_none());
+        if mixed {
+            return Err(format!(
+                "pages/{}/{}: written both with and without a brush; pick one",
+                subjects[slot.subject].dir, slot.key
+            ));
         }
     }
 
@@ -119,14 +163,15 @@ fn build(root: &Path) -> Res<usize> {
     }
     copy_dir(&root.join("assets"), &dist.join("assets"))?;
 
-    for (i, page) in pages.iter().enumerate() {
-        let subject = &subjects[page.subject];
-        let prev = i.checked_sub(1).map(|j| &pages[j]);
-        let next = pages.get(i + 1);
-        let html = page_html(page, subject, prev, next);
-        write(&dist.join(&page.href), &html)?;
+    for (s, slot) in slots.iter().enumerate() {
+        let prev = s.checked_sub(1).map(|j| &slots[j]);
+        let next = slots.get(s + 1);
+        for &p in &slot.variants {
+            let html = page_html(p, slot, &pages, &subjects[slot.subject], prev, next);
+            write(&dist.join(&pages[p].href), &html)?;
+        }
     }
-    write(&dist.join("index.html"), &index_html(&subjects, &pages))?;
+    write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages))?;
     write(&dist.join("credits.html"), &credits_html(&credits))?;
     Ok(pages.len())
 }
@@ -226,7 +271,11 @@ fn render_block(name: &str, arg: &str, text: &str, credits: &BTreeMap<String, Cr
             format!(
                 "<figure class=\"photo\"><img src=\"{root}assets/img/{}\" alt=\"{}\">\n\
                  <figcaption>{}<p class=\"credit\">{}: {}</p></figcaption></figure>\n",
-                esc(&c.file), esc(&c.alt), md(text), esc(c.kind.as_deref().unwrap_or("Photo")), credit_line(c)
+                esc(&c.file),
+                esc(&c.alt),
+                md(text),
+                esc(c.kind.as_deref().unwrap_or("Photo")),
+                credit_line(c)
             )
         }
         "tehon" => step("<span lang=\"ja\">手本</span> tehon · the model"),
@@ -239,14 +288,26 @@ fn render_block(name: &str, arg: &str, text: &str, credits: &BTreeMap<String, Cr
 
 // ---------------------------------------------------------------- templates
 
-fn shell(title: &str, root: &str, crumb: &str, main: &str) -> String {
+fn brush_name(lang: &str) -> &'static str {
+    BRUSHES.iter().find(|(id, _)| *id == lang).map(|(_, name)| *name).unwrap_or("")
+}
+
+/// `lang` is the brush of the page being written, if it has one. Opening such
+/// a page is how a reader chooses their brush; it is remembered for the pager.
+fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -> String {
+    let choose = match lang {
+        Some(lang) => format!("b=\"{lang}\";localStorage.setItem(\"brush\",b);"),
+        None => String::new(),
+    };
     format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
+        "<!doctype html>\n<html lang=\"en\" data-brush=\"python\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
          <title>{title}</title>\n\
+         <script>try{{var b=localStorage.getItem(\"brush\");{choose}if(b)document.documentElement.dataset.brush=b}}catch(e){{}}</script>\n\
          <link rel=\"stylesheet\" href=\"{root}assets/css/terakoya.css\">\n\
          <script type=\"module\" src=\"{root}assets/js/soroban.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/letters.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}</header>\n\
          <main>\n{main}</main>\n\
@@ -255,33 +316,69 @@ fn shell(title: &str, root: &str, crumb: &str, main: &str) -> String {
     )
 }
 
-fn page_html(page: &Page, subject: &Subject, prev: Option<&Page>, next: Option<&Page>) -> String {
-    let link = |p: Option<&Page>, class: &str, label: &str| match p {
-        Some(p) => format!(
-            "<a class=\"{class}\" href=\"../{}\"><span class=\"dir\">{label}</span> {}</a>",
-            p.href,
-            esc(&p.front.title)
-        ),
-        None => format!("<span class=\"{class}\"></span>"),
+/// The pager link(s) to a neighbouring slot. A reader on a Rust page is led
+/// to the Rust variant; a reader on a brushless page gets one link per brush
+/// and the stylesheet shows only the one for the brush they last chose.
+fn pager_links(to: Option<&Slot>, from: &Page, pages: &[Page], class: &str, label: &str) -> String {
+    let Some(slot) = to else {
+        return format!("<span class=\"{class}\"></span>");
     };
+    let same_brush = slot.variants.iter().find(|&&p| from.lang.is_some() && pages[p].lang == from.lang);
+    let targets: Vec<usize> = match same_brush {
+        Some(&p) => vec![p],
+        None => slot.variants.clone(),
+    };
+    let only = targets.len() == 1;
+    targets
+        .iter()
+        .map(|&p| {
+            let page = &pages[p];
+            let brush = match page.lang {
+                Some(lang) if !only => format!(" data-lang=\"{lang}\""),
+                _ => String::new(),
+            };
+            format!(
+                "<a class=\"{class}\"{brush} href=\"../{}\"><span class=\"dir\">{label}</span> {}</a>",
+                page.href,
+                esc(&page.front.title)
+            )
+        })
+        .collect()
+}
+
+fn page_html(p: usize, slot: &Slot, pages: &[Page], subject: &Subject, prev: Option<&Slot>, next: Option<&Slot>) -> String {
+    let page = &pages[p];
     let crumb = format!(
         "<span class=\"crumb\"><span lang=\"ja\">{}</span> {}</span>",
         esc(&subject.kanji),
         esc(&subject.name)
     );
+    let brushes = match page.lang {
+        Some(lang) => {
+            let others: String = slot
+                .variants
+                .iter()
+                .filter(|&&q| q != p)
+                .filter_map(|&q| pages[q].lang.map(|l| (q, l)))
+                .map(|(q, l)| format!(" · <a href=\"../{}\">switch to {}</a>", pages[q].href, brush_name(l)))
+                .collect();
+            format!("<p class=\"brush\">brush: <strong>{}</strong>{others}</p>\n", brush_name(lang))
+        }
+        None => String::new(),
+    };
     let main = format!(
-        "<article class=\"page\">\n<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{}</article>\n\
+        "<article class=\"page\">\n<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n\
          <nav class=\"pager\">{}{}</nav>\n",
         esc(&page.front.title),
         esc(&page.front.summary),
         page.body,
-        link(prev, "prev", "back"),
-        link(next, "next", "next page"),
+        pager_links(prev, page, pages, "prev", "back"),
+        pager_links(next, page, pages, "next", "next page"),
     );
-    shell(&format!("{} · terakoya", esc(&page.front.title)), "../", &crumb, &main)
+    shell(&format!("{} · terakoya", esc(&page.front.title)), "../", page.lang, &crumb, &main)
 }
 
-fn index_html(subjects: &[Subject], pages: &[Page]) -> String {
+fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     let mut main = String::from(
         "<article class=\"page\">\n<h1><span lang=\"ja\">寺子屋</span> the terakoya</h1>\n\
          <p class=\"lede\">Letters, numbers, and the first strokes. The school at the foot of the path.</p>\n",
@@ -293,17 +390,30 @@ fn index_html(subjects: &[Subject], pages: &[Page]) -> String {
             esc(&s.title),
             esc(&s.summary)
         ));
-        let mine: Vec<&Page> = pages.iter().filter(|p| p.subject == i).collect();
+        let mine: Vec<&Slot> = slots.iter().filter(|slot| slot.subject == i).collect();
         if mine.is_empty() {
             main.push_str("<p class=\"ahead\">pages not yet written</p>\n");
         } else {
             main.push_str("<ol class=\"copybook\">\n");
-            for p in mine {
+            for slot in mine {
+                let first = &pages[slot.variants[0]];
+                let links = if first.lang.is_none() {
+                    format!("<a href=\"{}\">{}</a>", first.href, esc(&first.front.title))
+                } else {
+                    // The title shown is the first variant's; variants share titles.
+                    let each: Vec<String> = slot
+                        .variants
+                        .iter()
+                        .map(|&p| {
+                            let lang = pages[p].lang.unwrap_or("");
+                            format!("<a href=\"{}\">{}</a>", pages[p].href, brush_name(lang))
+                        })
+                        .collect();
+                    format!("{} <span class=\"brushes\">{}</span>", esc(&first.front.title), each.join(" · "))
+                };
                 main.push_str(&format!(
-                    "<li><a href=\"{}\">{}</a><span class=\"summary\">{}</span></li>\n",
-                    p.href,
-                    esc(&p.front.title),
-                    esc(&p.front.summary)
+                    "<li>{links}<span class=\"summary\">{}</span></li>\n",
+                    esc(&first.front.summary)
                 ));
             }
             main.push_str("</ol>\n");
@@ -311,7 +421,7 @@ fn index_html(subjects: &[Subject], pages: &[Page]) -> String {
         main.push_str("</section>\n");
     }
     main.push_str("</article>\n");
-    shell("terakoya", "", "", &main)
+    shell("terakoya", "", None, "", &main)
 }
 
 fn credits_html(credits: &BTreeMap<String, Credit>) -> String {
@@ -329,7 +439,7 @@ fn credits_html(credits: &BTreeMap<String, Credit>) -> String {
         ));
     }
     main.push_str("</article>\n");
-    shell("Image credits · terakoya", "", "", &main)
+    shell("Image credits · terakoya", "", None, "", &main)
 }
 
 // ---------------------------------------------------------------- helpers
