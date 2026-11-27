@@ -1,0 +1,145 @@
+{
+ "code": [
+  "marks = [70, 85]",
+  "marks.append(90)",
+  "print(marks)",
+  "marks = [100]",
+  "print(marks)"
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "say": "The program is about to make a list. The heap is empty.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": []
+    }
+   ],
+   "heap": [],
+   "out": []
+  },
+  {
+   "line": 2,
+   "say": "The list was given room on the heap, in a box marked ① here. What sits on the shelf beside the name `marks` is not the list. It is a note of where the list is.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "marks",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[70, 85]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "`append` followed the note to the box and changed what is in it. The shelf has not changed at all: `marks` still says ①.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "marks",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[70, 85, 90]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 4,
+   "say": "The list is found through the name and shown.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "marks",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[70, 85, 90]"
+    }
+   ],
+   "out": [
+    "[70, 85, 90]"
+   ]
+  },
+  {
+   "line": 5,
+   "say": "A new list was made, in a new box, and the name `marks` was tied to that one instead. Nothing points to box ① any more. Python notices, and takes the room back to use again.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "marks",
+       "→ ②"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[70, 85, 90]",
+     "gone": true
+    },
+    {
+     "mark": "②",
+     "value": "[100]"
+    }
+   ],
+   "out": [
+    "[70, 85, 90]"
+   ]
+  },
+  {
+   "line": 0,
+   "say": "The program is over.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "marks",
+       "→ ②"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "②",
+     "value": "[100]"
+    }
+   ],
+   "out": [
+    "[70, 85, 90]",
+    "[100]"
+   ]
+  }
+ ]
+}

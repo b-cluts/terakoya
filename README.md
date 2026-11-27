@@ -76,6 +76,15 @@ A page with code in it is written once per language ("brush"), as sibling
 files: `01-naming.python.md` and `01-naming.rust.md`. Both are built. Opening
 either one sets the reader's brush, and the pager follows it from then on.
 
+Where the languages part ways, a page may be written for one brush only
+(`04-one-owner.rust.md` has no Python sibling). Readers holding the other
+brush are led past it.
+
+`<tera-trace name="call.python"></tera-trace>` is a program walked through a
+step at a time, with the stack and heap drawn beside it. Each walk is a file
+in `assets/traces/`, in the format described at the top of
+`assets/js/trace.js`.
+
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes
 are documented at the top of `assets/js/soroban.js`.

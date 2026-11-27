@@ -1,0 +1,204 @@
+{
+ "code": [
+  "fn is_small(byte: u8) -> bool {",
+  "    return byte >= 97 && byte <= 122;",
+  "}",
+  "",
+  "fn to_capital(byte: u8) -> u8 {",
+  "    if is_small(byte) {",
+  "        return byte - 32;",
+  "    }",
+  "    return byte;",
+  "}",
+  "",
+  "fn main() {",
+  "    let letter = to_capital(116);",
+  "    println!(\"{}\", letter as char);",
+  "}"
+ ],
+ "steps": [
+  {
+   "line": 13,
+   "say": "`main` begins. Its first statement calls `to_capital`, handing it 116, which is the code for a small t.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "A shelf for `to_capital` goes on the stack, with its parameter.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "to_capital",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 6,
+   "say": "The `if` needs an answer from `is_small`. So `to_capital` must wait, part of the way through line 6, while another function is called.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "to_capital",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 1,
+   "say": "A third shelf goes on top. Now there are two names called `byte`, on two different shelves. They are separate names. The machine only ever looks at the top shelf.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "to_capital",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    },
+    {
+     "fn": "is_small",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 2,
+   "say": "116 is between 97 and 122, so `is_small` hands back `true`.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "to_capital",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    },
+    {
+     "fn": "is_small",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 6,
+   "say": "The top shelf comes off. `to_capital` is on top again and carries on exactly where it stopped, in the middle of line 6, now holding the answer `true`.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "to_capital",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 7,
+   "say": "The answer was `true`, so the body of the `if` runs. 116 take away 32 is 84, and that is handed back.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "to_capital",
+     "names": [
+      [
+       "byte",
+       "116"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 13,
+   "say": "The shelf for `to_capital` comes off, and the statement on line 13 finishes. The shelves came off in the opposite order to the one they went on in.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "letter",
+       "84"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 14,
+   "say": "84 is the code for a capital T.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "letter",
+       "84"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "T"
+   ]
+  }
+ ]
+}

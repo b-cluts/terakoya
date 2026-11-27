@@ -51,3 +51,13 @@ license_url = "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
 source = "https://commons.wikimedia.org/wiki/File:Jacquard_loom_cards.jpg"
 changes = "Scaled down from the original, and shown cropped on the page."
 alt = "A long chain of pale cards laced together with string, hanging down the front of a wooden loom. Each card is punched with its own pattern of small round holes."
+
+[ram-module]
+file = "ram-module.jpg"
+title = "DDR 4 RAM SO-DIMM 8GB by Samsung, top front"
+author = "D-Kuru"
+license = "CC BY-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-sa/4.0"
+source = "https://commons.wikimedia.org/wiki/File:DDR_4_RAM_SO-DIMM_8GB_by_Samsung-top_front_PNr%C2%B00838.jpg"
+changes = "Scaled down from the original."
+alt = "A small green circuit board, wider than it is tall, with a white maker's label across its middle and a row of fine gold contacts along its lower edge."

@@ -1,0 +1,150 @@
+{
+ "code": [
+  "fn shout(text: &String) {",
+  "    println!(\"{}!\", text);",
+  "}",
+  "",
+  "fn main() {",
+  "    let name = String::from(\"Hana\");",
+  "    shout(&name);",
+  "    println!(\"{}\", name);",
+  "}"
+ ],
+ "steps": [
+  {
+   "line": 7,
+   "say": "`name` owns some text on the heap. The next statement calls `shout`, and hands it `&name`.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "name",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 1,
+   "say": "`shout` has its shelf. Its parameter `text` does not hold the text, and does not own it. It holds a note that says where to find `name`. That note is the loan.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "name",
+       "→ ①"
+      ]
+     ]
+    },
+    {
+     "fn": "shout",
+     "names": [
+      [
+       "text",
+       "→ name, in main"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 2,
+   "say": "To show the text, the machine follows the note to `name`, and `name`'s note to the box.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "name",
+       "→ ①"
+      ]
+     ]
+    },
+    {
+     "fn": "shout",
+     "names": [
+      [
+       "text",
+       "→ name, in main"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": [
+    "Hana!"
+   ]
+  },
+  {
+   "line": 8,
+   "say": "`shout`'s shelf comes off, and the loan ends with it. Nothing is given back, because `text` owned nothing. `name` is still the owner, and `main` can go on using it.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "name",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": [
+    "Hana!"
+   ]
+  },
+  {
+   "line": 9,
+   "say": "`name` is shown again. Then `main` ends, and the owner gives the box back.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "name",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": [
+    "Hana!",
+    "Hana"
+   ]
+  }
+ ]
+}

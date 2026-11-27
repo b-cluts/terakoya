@@ -18,7 +18,9 @@
 //!
 //! A page that differs by programming language is written once per brush, as
 //! sibling files: `01-naming.python.md` and `01-naming.rust.md`. Both are
-//! built; the reader's chosen brush decides which one the pager leads to.
+//! built; the reader's chosen brush decides which one the pager leads to. A
+//! page may also be written for one brush only, where the languages part
+//! ways; readers holding the other brush are led past it.
 //!
 //! The build fails if a figure has no entry in `credits.toml`, or if an image
 //! sits in `assets/img/` without one. An image without a credit never ships.
@@ -164,10 +166,8 @@ fn build(root: &Path) -> Res<usize> {
     copy_dir(&root.join("assets"), &dist.join("assets"))?;
 
     for (s, slot) in slots.iter().enumerate() {
-        let prev = s.checked_sub(1).map(|j| &slots[j]);
-        let next = slots.get(s + 1);
         for &p in &slot.variants {
-            let html = page_html(p, slot, &pages, &subjects[slot.subject], prev, next);
+            let html = page_html(p, s, &slots, &pages, &subjects[slot.subject]);
             write(&dist.join(&pages[p].href), &html)?;
         }
     }
@@ -307,6 +307,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <link rel=\"stylesheet\" href=\"{root}assets/css/terakoya.css\">\n\
          <script type=\"module\" src=\"{root}assets/js/soroban.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/letters.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/trace.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}</header>\n\
@@ -316,37 +317,53 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
     )
 }
 
-/// The pager link(s) to a neighbouring slot. A reader on a Rust page is led
-/// to the Rust variant; a reader on a brushless page gets one link per brush
-/// and the stylesheet shows only the one for the brush they last chose.
-fn pager_links(to: Option<&Slot>, from: &Page, pages: &[Page], class: &str, label: &str) -> String {
-    let Some(slot) = to else {
-        return format!("<span class=\"{class}\"></span>");
-    };
-    let same_brush = slot.variants.iter().find(|&&p| from.lang.is_some() && pages[p].lang == from.lang);
-    let targets: Vec<usize> = match same_brush {
-        Some(&p) => vec![p],
-        None => slot.variants.clone(),
-    };
-    let only = targets.len() == 1;
-    targets
-        .iter()
-        .map(|&p| {
-            let page = &pages[p];
-            let brush = match page.lang {
-                Some(lang) if !only => format!(" data-lang=\"{lang}\""),
-                _ => String::new(),
-            };
-            format!(
-                "<a class=\"{class}\"{brush} href=\"../{}\"><span class=\"dir\">{label}</span> {}</a>",
-                page.href,
-                esc(&page.front.title)
-            )
-        })
-        .collect()
+/// The nearest page before or after slot `s` that a reader holding `lang` can
+/// read: a page written for that brush, or one written for no brush at all.
+/// Slots that exist only for another brush are stepped over.
+fn neighbour(slots: &[Slot], pages: &[Page], s: usize, forward: bool, lang: &str) -> Option<usize> {
+    let fits = |slot: &Slot| slot.variants.iter().copied().find(|&p| pages[p].lang.is_none_or(|l| l == lang));
+    if forward {
+        slots[s + 1..].iter().find_map(fits)
+    } else {
+        slots[..s].iter().rev().find_map(fits)
+    }
 }
 
-fn page_html(p: usize, slot: &Slot, pages: &[Page], subject: &Subject, prev: Option<&Slot>, next: Option<&Slot>) -> String {
+/// The pager link(s) leading away from a page. A reader on a Rust page is led
+/// to the next page a Rust reader can read. A reader on a brushless page gets
+/// one link per brush where the brushes part ways, and the stylesheet shows
+/// only the one for the brush they last chose.
+fn pager_links(s: usize, forward: bool, from: &Page, slots: &[Slot], pages: &[Page]) -> String {
+    let (class, label) = if forward { ("next", "next page") } else { ("prev", "back") };
+    let link = |p: usize, brush: &str| {
+        format!(
+            "<a class=\"{class}\"{brush} href=\"../{}\"><span class=\"dir\">{label}</span> {}</a>",
+            pages[p].href,
+            esc(&pages[p].front.title)
+        )
+    };
+    let targets: Vec<(&str, Option<usize>)> = match from.lang {
+        Some(lang) => vec![(lang, neighbour(slots, pages, s, forward, lang))],
+        None => BRUSHES.iter().map(|(lang, _)| (*lang, neighbour(slots, pages, s, forward, lang))).collect(),
+    };
+    let agreed = targets.iter().all(|(_, p)| *p == targets[0].1);
+    let links: String = if agreed {
+        targets[0].1.map(|p| link(p, "")).unwrap_or_default()
+    } else {
+        targets
+            .iter()
+            .filter_map(|(lang, p)| p.map(|p| link(p, &format!(" data-lang=\"{lang}\""))))
+            .collect()
+    };
+    if links.is_empty() {
+        format!("<span class=\"{class}\"></span>")
+    } else {
+        links
+    }
+}
+
+fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subject) -> String {
+    let slot = &slots[s];
     let page = &pages[p];
     let crumb = format!(
         "<span class=\"crumb\"><span lang=\"ja\">{}</span> {}</span>",
@@ -372,8 +389,8 @@ fn page_html(p: usize, slot: &Slot, pages: &[Page], subject: &Subject, prev: Opt
         esc(&page.front.title),
         esc(&page.front.summary),
         page.body,
-        pager_links(prev, page, pages, "prev", "back"),
-        pager_links(next, page, pages, "next", "next page"),
+        pager_links(s, false, page, slots, pages),
+        pager_links(s, true, page, slots, pages),
     );
     shell(&format!("{} · terakoya", esc(&page.front.title)), "../", page.lang, &crumb, &main)
 }

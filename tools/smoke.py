@@ -211,6 +211,69 @@ RUST.update({
     ],
 })
 
+OUTER = "outer begins\ninner begins\ninner ends\nouter ends\n"
+COUNTDOWN = "3\n2\n1\ndone\n"
+
+PYTHON.update({
+    "shelves/stack": ["8\n", OUTER + "back in the program\n", COUNTDOWN, has("RecursionError"), COUNTDOWN],
+    "shelves/heap": ["[70, 85, 90]\n3\n70\n", "[1, 4, 9, 16, 25]\n", None, None, None],
+    "shelves/two-names": [
+        "5\n", "[1, 2, 3, 4]\n", "True True\nTrue False\n", "[1, 2, 3]\n[1, 2, 3, 4]\n", "[70, 85, 100]\n",
+        "[70, 85, 100]\n[70, 85, 100]\n", "[1, 2]\n", "[1, 2, 3]\n",
+    ],
+})
+
+RUST.update({
+    "shelves/stack": ["8\n", OUTER + "back in main\n", COUNTDOWN, has("overflowed its stack"), COUNTDOWN],
+    "shelves/heap": [
+        "[70, 85, 90]\n3\n70\n", "Hana\n4\n", "[1, 4, 9, 16, 25]\n", None, None,
+        has("panicked", "the len is 3 but the index is 3"),
+    ],
+    "shelves/one-owner": [
+        "5\n", has("E0382", "value moved here", "value borrowed here after move"), "Hana\nHanako\n",
+        has("E0382", "main.rs:8"), "Hana!\nHana\n", has("E0382"), "65 65\n", has("E0382"), "[1, 2, 3]\n",
+    ],
+    "shelves/lending": [
+        "Hana!\nHana\n", has("E0596", "&mut Vec<i32>"), "[70, 85, 100]\n", has("E0502"), "Hana!\nterakoya!\n",
+        None, "Hana Hana\n", has("E0499", "more than once at a time"),
+    ],
+})
+
+# Each walk-through on these pages, and the number of steps it should have.
+TRACES = {
+    "/shelves/stack.python.html": [6, 9],
+    "/shelves/stack.rust.html": [7, 9],
+    "/shelves/heap.python.html": [6],
+    "/shelves/heap.rust.html": [5],
+    "/shelves/two-names.python.html": [5, 4],
+    "/shelves/one-owner.rust.html": [5],
+    "/shelves/lending.rust.html": [5],
+}
+
+WALK = """
+const done = arguments[0];
+const wait = setInterval(() => {
+  const all = [...document.querySelectorAll('tera-trace')];
+  if (!all.every(t => t.querySelector('.forward') || t.textContent.includes('could not'))) return;
+  clearInterval(wait);
+  done(all.map(t => {
+    const forward = t.querySelector('.forward');
+    if (!forward) return -1;
+    let clicks = 0;
+    while (!forward.disabled && clicks < 100) { forward.click(); clicks += 1; }
+    const shelves = t.querySelectorAll('.frame').length;
+    t.querySelector('.restart').click();
+    return t.step === 0 && shelves >= 0 ? clicks + 1 : -2;
+  }));
+}, 100);
+"""
+
+
+def traces(b):
+    for page, want in TRACES.items():
+        b.go(page)
+        check(f"{page}: every walk-through steps to its end", b.js_async(WALK), want)
+
 
 def rust_runner():
     request = urllib.request.Request(BASE + "/api/run", data=b"{}", method="POST")
@@ -274,6 +337,7 @@ def main():
                 rust_extras(browser)
             else:
                 print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py)")
+            traces(browser)
             pager(browser)
         finally:
             browser.close()

@@ -1,0 +1,126 @@
+{
+ "code": [
+  "a = [1, 2, 3]",
+  "b = a.copy()",
+  "b.append(4)",
+  "print(a)",
+  "print(b)"
+ ],
+ "steps": [
+  {
+   "line": 2,
+   "say": "One list, in box ①, and `a` leads to it.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "`copy` made a second list with the same contents, in a box of its own. `b` leads to that one.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ],
+      [
+       "b",
+       "→ ②"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3]"
+    },
+    {
+     "mark": "②",
+     "value": "[1, 2, 3]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 4,
+   "say": "Only box ② was changed.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ],
+      [
+       "b",
+       "→ ②"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3]"
+    },
+    {
+     "mark": "②",
+     "value": "[1, 2, 3, 4]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 0,
+   "say": "Two names, two boxes. Each list is its own.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ],
+      [
+       "b",
+       "→ ②"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3]"
+    },
+    {
+     "mark": "②",
+     "value": "[1, 2, 3, 4]"
+    }
+   ],
+   "out": [
+    "[1, 2, 3]",
+    "[1, 2, 3, 4]"
+   ]
+  }
+ ]
+}

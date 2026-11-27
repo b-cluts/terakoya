@@ -1,0 +1,124 @@
+{
+ "code": [
+  "a = [1, 2, 3]",
+  "b = a",
+  "b.append(4)",
+  "print(a)"
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "say": "The program is about to make a list.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": []
+    }
+   ],
+   "heap": [],
+   "out": []
+  },
+  {
+   "line": 2,
+   "say": "One list, in box ①. The name `a` holds a note of where it is.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "`b = a` looked up what `a` holds, and what `a` holds is the note. So `b` was given the same note. No second list was made. There is one box, and two names that lead to it.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ],
+      [
+       "b",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 4,
+   "say": "`b.append(4)` followed `b`'s note and changed the box. Neither name on the shelf has changed.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ],
+      [
+       "b",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3, 4]"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 0,
+   "say": "`a` leads to the same box, so `a` shows the 4 as well.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ],
+      [
+       "b",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "[1, 2, 3, 4]"
+    }
+   ],
+   "out": [
+    "[1, 2, 3, 4]"
+   ]
+  }
+ ]
+}

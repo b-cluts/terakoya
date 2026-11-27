@@ -1,0 +1,106 @@
+{
+ "code": [
+  "fn main() {",
+  "    let mut marks = vec![70, 85];",
+  "    marks.push(90);",
+  "    println!(\"{:?}\", marks);",
+  "}"
+ ],
+ "steps": [
+  {
+   "line": 2,
+   "say": "`main` begins. Its first statement is about to make a list. The heap is empty.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    }
+   ],
+   "heap": [],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "The list was given room on the heap, in a box marked ① here. What sits on the shelf beside the name `marks` is not the list. It is a note of where the list is, and how long it is.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "marks",
+       "→ ①, 2 long"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "70, 85"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 4,
+   "say": "`push` followed the note to the box and added to what is in it. On the shelf, only the length has changed.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "marks",
+       "→ ①, 3 long"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "70, 85, 90"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "The list is found through the name and shown. Now `main` reaches its closing bracket.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "marks",
+       "→ ①, 3 long"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "70, 85, 90"
+    }
+   ],
+   "out": [
+    "[70, 85, 90]"
+   ]
+  },
+  {
+   "line": 0,
+   "say": "`main`'s shelf is taken off the stack. The name `marks` goes with it, and because `marks` owned box ①, the box is given back at the same moment. Nothing is left behind.",
+   "stack": [],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "70, 85, 90",
+     "gone": true
+    }
+   ],
+   "out": [
+    "[70, 85, 90]"
+   ]
+  }
+ ]
+}

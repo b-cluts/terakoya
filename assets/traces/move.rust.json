@@ -1,0 +1,116 @@
+{
+ "code": [
+  "fn main() {",
+  "    let a = String::from(\"Hana\");",
+  "    let b = a;",
+  "    println!(\"{}\", b);",
+  "}"
+ ],
+ "steps": [
+  {
+   "line": 2,
+   "say": "`main` begins, and is about to make some text on the heap.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    }
+   ],
+   "heap": [],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "The text is in box ①. The name `a` holds the note of where it is, and `a` is its owner.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "a",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 4,
+   "say": "`let b = a;` handed the note to `b`. The text itself did not move and was not copied. There is still one box. But `b` is the owner now, and `a` has been emptied. Rust will not let `a` be used again.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "a",
+       "→ ①",
+       "moved"
+      ],
+      [
+       "b",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "The text is found through `b` and shown.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "a",
+       "→ ①",
+       "moved"
+      ],
+      [
+       "b",
+       "→ ①"
+      ]
+     ]
+    }
+   ],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana"
+    }
+   ],
+   "out": [
+    "Hana"
+   ]
+  },
+  {
+   "line": 0,
+   "say": "`main`'s shelf comes off. `b` owned the box, so the box is given back, once. If `a` and `b` had both been owners, it would have been given back twice, and that is a serious fault in a program.",
+   "stack": [],
+   "heap": [
+    {
+     "mark": "①",
+     "value": "Hana",
+     "gone": true
+    }
+   ],
+   "out": [
+    "Hana"
+   ]
+  }
+ ]
+}

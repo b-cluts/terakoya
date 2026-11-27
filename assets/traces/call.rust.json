@@ -1,0 +1,136 @@
+{
+ "code": [
+  "fn double(n: i32) -> i32 {",
+  "    let result = n * 2;",
+  "    return result;",
+  "}",
+  "",
+  "fn main() {",
+  "    let answer = double(4);",
+  "    println!(\"{}\", answer);",
+  "}"
+ ],
+ "steps": [
+  {
+   "line": 7,
+   "say": "The machine begins by calling `main`, so the stack holds one shelf, for `main`, with nothing on it yet. The first statement needs `double(4)` worked out.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 1,
+   "say": "To work out `double(4)` the machine must go into the function. It puts a new shelf on top of the stack for this call, and sets the parameter `n` on it, holding 4.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "n",
+       "4"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 2,
+   "say": "`result` is a name made inside the function, so it goes on the function's shelf.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "n",
+       "4"
+      ],
+      [
+       "result",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "`return` hands the 8 back to the statement that called. The function has finished.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": []
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "n",
+       "4"
+      ],
+      [
+       "result",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 7,
+   "say": "The function's shelf is taken off the stack, and `n` and `result` go with it. Only the 8 survives, because it was handed back. The statement on line 7 can now finish: `answer` holds 8.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "answer",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 8,
+   "say": "`answer` is looked up on `main`'s shelf and shown.",
+   "stack": [
+    {
+     "fn": "main",
+     "names": [
+      [
+       "answer",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "8"
+   ]
+  },
+  {
+   "line": 9,
+   "say": "`main` reaches its closing bracket. Its shelf is taken off too, the stack is empty, and the program is over.",
+   "stack": [],
+   "out": [
+    "8"
+   ]
+  }
+ ]
+}

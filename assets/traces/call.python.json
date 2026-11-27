@@ -1,0 +1,125 @@
+{
+ "code": [
+  "def double(n):",
+  "    result = n * 2",
+  "    return result",
+  "",
+  "answer = double(4)",
+  "print(answer)"
+ ],
+ "steps": [
+  {
+   "line": 5,
+   "say": "The machine has read the `def` and learned the word `double`. Now it reaches line 5. The stack holds one shelf, for the program itself, with nothing on it yet.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": []
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 1,
+   "say": "To work out `double(4)` the machine must go into the function. It puts a new shelf on top of the stack for this call, and sets the parameter `n` on it, holding 4.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": []
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "n",
+       "4"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 2,
+   "say": "`result` is a name made inside the function, so it goes on the function's shelf.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": []
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "n",
+       "4"
+      ],
+      [
+       "result",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 3,
+   "say": "`return` hands the 8 back to the line that called. The function has finished.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": []
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "n",
+       "4"
+      ],
+      [
+       "result",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 5,
+   "say": "The function's shelf is taken off the stack, and `n` and `result` go with it. Only the 8 survives, because it was handed back. Line 5 can now finish: `answer` is tied to 8.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "answer",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": []
+  },
+  {
+   "line": 6,
+   "say": "`answer` is looked up on the program's shelf and shown.",
+   "stack": [
+    {
+     "fn": "the program",
+     "names": [
+      [
+       "answer",
+       "8"
+      ]
+     ]
+    }
+   ],
+   "out": [
+    "8"
+   ]
+  }
+ ]
+}
