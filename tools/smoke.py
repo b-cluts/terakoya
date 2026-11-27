@@ -7,7 +7,7 @@ Needs Firefox and geckodriver, and the development server already running:
     python3 tools/smoke.py [http://localhost:8000]
 
 It clicks beads, types into the letters box, and runs every code cell on the
-"Names" pages in both brushes, checking what each one prints. Exit status is
+pages that have them, in both brushes, checking what each one prints. Exit status is
 zero only if every check passes.
 """
 
@@ -122,7 +122,7 @@ def beads(b):
 
 def cells(b, brush, expected):
     for page, wants in expected.items():
-        b.go(f"/names/{page}.{brush}.html")
+        b.go(f"/{page}.{brush}.html")
         count = b.js("return document.querySelectorAll('.tera-cell').length")
         check(f"{brush} {page}: has {len(wants)} cells", count, len(wants))
         for index, want in enumerate(wants):
@@ -139,12 +139,12 @@ def has(*parts):
 
 
 PYTHON = {
-    "naming": ["12\n", "12\n", None, "12\n13\n", "13\n", "Hana\nname\n", None, "5\n"],
-    "kinds": [
+    "names/naming": ["12\n", "12\n", None, "12\n13\n", "13\n", "Hana\nname\n", None, "5\n"],
+    "names/kinds": [
         "<class 'int'>\n<class 'str'>\n<class 'bool'>\n", "<class 'int'>\n<class 'str'>\n", "14\n77\n",
         "65\nA\n", None, "True\nFalse\nTrue\n", "14\n77\n", None, "hahaha\n",
     ],
-    "collide": [
+    "names/collide": [
         has("TypeError: can only concatenate str", 'File "your page", line 2'), "13\n", "121\n",
         has("TypeError", "line 3"), has("NameError: name 'agee' is not defined"),
         has("SyntaxError: unterminated string literal"), None,
@@ -152,14 +152,64 @@ PYTHON = {
 }
 
 RUST = {
-    "naming": ["12\n", "12\n", None, "12\n13\n", "13\n", "Hana\nname\n", None, "5\n"],
-    "kinds": ["12 Hana true\n", "65\nA\n", "65\n55\n", None, "true\nfalse\ntrue\n", None, "A\n"],
-    "collide": [
+    "names/naming": ["12\n", "12\n", None, "12\n13\n", "13\n", "Hana\nname\n", None, "5\n"],
+    "names/kinds": ["12 Hana true\n", "65\nA\n", "65\n55\n", None, "true\nfalse\ntrue\n", None, "A\n"],
+    "names/collide": [
         has("error[E0308]: mismatched types", "main.rs:2:20"), "12\n", "12\n", has("E0308", "main.rs:3"),
         has("E0384", "help: consider making this binding mutable"),
         has("literal out of range for `u8`", "0..=255"), has("E0425", "agee"), "4 beads\n",
     ],
 }
+
+COUNT_0_4 = "0\n1\n2\n3\n4\n"
+STROKE = "stroke\n0\nstroke\n1\nstroke\n2\ndone\n"
+BEADS = "1\n2\n4\n8\n16\n32\n64\n128\n"
+ODD_EVEN = "1 odd\n2 even\n3 odd\n4 even\n5 odd\n6 even\n7 odd\n8 even\n"
+
+
+def binary(got):
+    return got.startswith("0 0000\n1 0001\n2 0010\n") and got.endswith("15 1111\n")
+
+
+def silent(got):
+    return got.strip() == ""
+
+
+PYTHON.update({
+    "strokes/in-order": [
+        "360\n", has("NameError: name 'price' is not defined", "line 1"), "150 360\n", "total: 360\n", None,
+        has("NameError", "change"),
+    ],
+    "strokes/again": [
+        COUNT_0_4, STROKE, "1\n2\n3\n4\n5\n", "55\n", BEADS, None, "1024\n",
+        has("Stopped after", "Only the first 1000 lines are shown"), None, binary,
+    ],
+    "strokes/sometimes": [
+        "too big for one byte\nchecked\n", "too big for one byte\n", ODD_EVEN, None, "good afternoon\n",
+        "J is a capital letter\n", has("SyntaxError", "=="), "good\n", None,
+    ],
+    "strokes/named": [
+        "8\n42\n", silent, "8\nNone\n", "12\n20\n", None, "T\nE\nR\nA\n!\n",
+        has("8\n", "NameError: name 'result' is not defined"), None, None,
+    ],
+})
+
+RUST.update({
+    "strokes/in-order": [
+        "360\n", has("E0425", "`price`", "`count`"), "150 360\n", "total: 360\n", None, has("E0425"),
+    ],
+    "strokes/again": [
+        COUNT_0_4, STROKE, "1\n2\n3\n4\n5\n", "55\n", BEADS, None, "1024\n", has("Stopped"), None, binary,
+    ],
+    "strokes/sometimes": [
+        "too big for one byte\nchecked\n", "too big for one byte\n", ODD_EVEN, None, "good afternoon\n",
+        "J is a capital letter\n", has("E0308", "=="), "good\n", None,
+    ],
+    "strokes/named": [
+        "8\n42\n", silent, has("E0308", "expected `i32`, found `()`"), "12\n20\n", None,
+        "T\nE\nR\nA\n!\n", has("E0425", "result"), "8\n", None, None,
+    ],
+})
 
 
 def rust_runner():

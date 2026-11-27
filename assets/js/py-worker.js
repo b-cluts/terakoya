@@ -8,9 +8,20 @@
 //       { type: "out", id, stream, text }      stream is "stdout" or "stderr"
 //       { type: "done", id, error }            error is a traceback, or null
 
+// A loop that prints without end would bury the page. Past this many lines
+// the rest is dropped; the program itself is stopped by the page's time limit.
+const MAX_LINES = 1000;
+
 let current = null;
+let lines = 0;
 const emit = (stream) => (text) => {
-  if (current !== null) self.postMessage({ type: "out", id: current, stream, text: text + "\n" });
+  if (current === null || lines > MAX_LINES) return;
+  lines += 1;
+  if (lines > MAX_LINES) {
+    text = `(It went on printing. Only the first ${MAX_LINES} lines are shown.)`;
+    stream = "stderr";
+  }
+  self.postMessage({ type: "out", id: current, stream, text: text + "\n" });
 };
 
 let pyodide = null;
@@ -27,6 +38,7 @@ self.onmessage = async ({ data }) => {
   if (!pyodide) return;
   const { id, code } = data;
   current = id;
+  lines = 0;
   let error = null;
   // Each run starts from nothing, so one cell never depends on another.
   const globals = pyodide.globals.get("dict")();

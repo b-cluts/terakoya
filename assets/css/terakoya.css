@@ -104,6 +104,8 @@ figure.photo img {
   border-radius: 2px;
 }
 figure.photo.small img { max-width: 16rem; }
+/* A tall photo shown through a wide window, so it does not fill the screen. */
+figure.fig-loom-cards img { aspect-ratio: 3 / 2; object-fit: cover; object-position: center 62%; }
 figcaption { font-size: 0.9rem; color: var(--ink-soft); margin-top: 0.6rem; }
 figcaption p { margin: 0 0 0.25rem; }
 figcaption .credit { font-size: 0.75rem; }

@@ -31,7 +31,12 @@ everything works except the Rust cells.
 
 `python3 tools/smoke.py` drives a real Firefox through the site and checks
 that the beads move and that every code cell prints what its page says it
-will. It needs `geckodriver` and a running server.
+will. It needs `geckodriver` and a running server. It skips the Rust cells
+when the server cannot run them.
+
+`python3 tools/check-rust.py` checks the Rust cells with no browser and no
+server: it compiles and runs each one with your `rustc` and compares the
+result with the same expectations.
 
 ## Layout
 

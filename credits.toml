@@ -41,3 +41,13 @@ license_url = "https://creativecommons.org/licenses/by-sa/3.0"
 source = "https://commons.wikimedia.org/wiki/File:ASR-33_at_CHM.agr.jpg"
 changes = "Scaled down from the original."
 alt = "A beige machine like a heavy typewriter, with round grey keys, a roll of yellowed paper on top, and a strip of paper tape running through a small reader on its left side."
+
+[loom-cards]
+file = "loom-cards.jpg"
+title = "Jacquard loom cards"
+author = "Robert-brook"
+license = "CC0 1.0"
+license_url = "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+source = "https://commons.wikimedia.org/wiki/File:Jacquard_loom_cards.jpg"
+changes = "Scaled down from the original, and shown cropped on the page."
+alt = "A long chain of pale cards laced together with string, hanging down the front of a wooden loom. Each card is punched with its own pattern of small round holes."

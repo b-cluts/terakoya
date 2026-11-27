@@ -269,7 +269,7 @@ fn render_block(name: &str, arg: &str, text: &str, credits: &BTreeMap<String, Cr
                 .get(arg)
                 .ok_or_else(|| format!("figure `{arg}` has no entry in credits.toml"))?;
             format!(
-                "<figure class=\"photo\"><img src=\"{root}assets/img/{}\" alt=\"{}\">\n\
+                "<figure class=\"photo fig-{arg}\"><img src=\"{root}assets/img/{}\" alt=\"{}\">\n\
                  <figcaption>{}<p class=\"credit\">{}: {}</p></figcaption></figure>\n",
                 esc(&c.file),
                 esc(&c.alt),
