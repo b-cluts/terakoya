@@ -1,6 +1,6 @@
-# The keeper: gives each signed-in student a runner pod of their own, in the
-# terakoya-students namespace, and removes it when they have been idle.
-# See keeper/.
+# The keeper: gives each signed-in student pods of their own (one for Rust,
+# one for the jj terminal), in the terakoya-students namespace, and removes
+# each when the student has been idle. See keeper/.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -44,9 +44,13 @@ spec:
             - {name: TERAKOYA_KEEPER_API, value: "127.0.0.1:8003"}
             - {name: TERAKOYA_KEEPER_NAMESPACE, value: terakoya-students}
             - {name: TERAKOYA_KEEPER_POD_FILE, value: /etc/keeper/student-pod.json}
-            # Students with a pod at one time. The next one is told every
+            # The pod for the jj path's terminal. Take this line out and
+            # there are no terminals.
+            - {name: TERAKOYA_KEEPER_JJ_POD_FILE, value: /etc/keeper/jj-pod.json}
+            # Pods at one time, of both kinds together; a student in the
+            # middle of both subjects has two. The next to ask is told every
             # desk is taken until somebody's pod is removed.
-            - {name: TERAKOYA_KEEPER_MAX_PODS, value: "20"}
+            - {name: TERAKOYA_KEEPER_MAX_PODS, value: "30"}
             # Seconds without running anything before a pod is removed.
             - {name: TERAKOYA_KEEPER_IDLE, value: "900"}
           volumeMounts:

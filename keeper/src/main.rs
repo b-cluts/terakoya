@@ -1,18 +1,26 @@
-//! The terakoya's keeper: it gives each student a runner pod of their own.
+//! The terakoya's keeper: it gives each student pods of their own.
 //!
-//! The site sends it every Rust program a student runs, with a header saying
+//! The site sends it what a student asks to have run, with a header saying
 //! which student (the site knows, from the sign-in door). The keeper:
 //!
 //! 1. starts a pod for that student if they have none, from a template;
-//! 2. passes the program to the runner in that pod and hands back its answer;
+//! 2. passes the request to the program in that pod and hands back its answer;
 //! 3. deletes the pod once the student has been idle for a while.
 //!
-//! One student's programs never run in another student's pod.
+//! One student's work never runs in another student's pod.
+//!
+//! There are two kinds of pod, and a student may have one of each:
 //!
 //! ```text
-//! POST /api/run    header X-Terakoya-Student: <who>, body as the runner takes it
-//! GET  /healthz    says "ok"
+//! rust   POST /api/run       a Rust program, for the runner (runner/)
+//! jj     /api/term/...       a terminal with jj in it (terminal/)
 //! ```
+//!
+//! Every request carries the header `X-Terakoya-Student: <who>`. A Rust
+//! program, or opening a terminal, starts the pod if need be. The other
+//! terminal requests only reach a pod that is already there, so a window
+//! left open in a browser does not bring a removed pod back, and does not
+//! count as the student being busy. `GET /healthz` says "ok".
 //!
 //! HOW IT TALKS TO THE CLUSTER. It speaks plain HTTP to `kubectl proxy`,
 //! which runs beside it in the same pod and holds the pod's credentials. So
@@ -34,7 +42,9 @@
 //! TERAKOYA_KEEPER_LISTEN     address to listen on               (127.0.0.1:8002)
 //! TERAKOYA_KEEPER_API        host:port of kubectl proxy         (127.0.0.1:8003)
 //! TERAKOYA_KEEPER_NAMESPACE  where students' pods live          (terakoya-students)
-//! TERAKOYA_KEEPER_POD_FILE   the pod template, as JSON          (student-pod.json)
+//! TERAKOYA_KEEPER_POD_FILE   the Rust pod's template, as JSON   (student-pod.json)
+//! TERAKOYA_KEEPER_JJ_POD_FILE  the jj pod's template; with none,
+//!                            there are no terminals             (none)
 //! TERAKOYA_KEEPER_MAX_PODS   most pods at once                  (20)
 //! TERAKOYA_KEEPER_IDLE       seconds idle before a pod is taken (900)
 //! TERAKOYA_KEEPER_PORT       the runner's port in each pod      (8001)
@@ -51,12 +61,15 @@ use std::time::{Duration, Instant};
 
 const MAX_BODY: usize = 160 * 1024;
 const MAX_ANSWER: usize = 4 * 1024 * 1024;
-const WORKERS: usize = 24;
+/// A terminal window waiting for output holds one for up to 20 s.
+const WORKERS: usize = 96;
 /// How long a new pod may take to answer before the student is told to try again.
 const POD_START: Duration = Duration::from_secs(60);
-/// The runner's own limits are 30 s to compile and 5 s to run.
-const RUN_PATIENCE: Duration = Duration::from_secs(60);
+/// The runner's own limits are 30 s to compile and 5 s to run, and a
+/// terminal window waits up to 20 s for output.
+const PATIENCE: Duration = Duration::from_secs(60);
 const LABEL: &str = "terakoya/student";
+const KIND: &str = "terakoya/kind";
 const WHO: &str = "terakoya/student-id";
 
 /// One request, and its status and body. HTTP/1.0 on purpose: the answer
@@ -96,10 +109,20 @@ trait Cluster: Send + Sync {
     /// The pod's address, once it has one. `Err(Gone)` if there is no such pod.
     fn address(&self, name: &str) -> Result<Option<String>, Trouble>;
     fn delete(&self, name: &str) -> Result<(), Trouble>;
-    /// Every student pod there is: `(name, student, being deleted)`.
-    fn list(&self) -> Result<Vec<(String, String, bool)>, Trouble>;
-    /// Sends a program to the runner at `address`.
-    fn run(&self, address: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String>;
+    /// Every student pod there is.
+    fn list(&self) -> Result<Vec<Found>, Trouble>;
+    /// Passes a request to the program in the pod at `address`.
+    fn send(&self, address: &str, method: &str, path: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String>;
+}
+
+/// A pod found in the cluster.
+#[derive(Clone)]
+struct Found {
+    name: String,
+    student: String,
+    kind: String,
+    /// Being deleted, or finished.
+    over: bool,
 }
 
 #[derive(Debug, PartialEq)]
@@ -169,7 +192,7 @@ impl Cluster for Kube {
         }
     }
 
-    fn list(&self) -> Result<Vec<(String, String, bool)>, Trouble> {
+    fn list(&self) -> Result<Vec<Found>, Trouble> {
         let (status, answer) = self.call("GET", &self.pods(&format!("?labelSelector={}", LABEL.replace('/', "%2F"))), b"")?;
         if status != 200 {
             return Err(refused("listing pods", status, &answer));
@@ -183,24 +206,30 @@ impl Cluster for Kube {
                         let meta = &pod["metadata"];
                         let over = !meta["deletionTimestamp"].is_null()
                             || matches!(pod["status"]["phase"].as_str(), Some("Failed" | "Succeeded"));
-                        Some((meta["name"].as_str()?.to_string(), meta["annotations"][WHO].as_str()?.to_string(), over))
+                        Some(Found {
+                            name: meta["name"].as_str()?.to_string(),
+                            student: meta["annotations"][WHO].as_str()?.to_string(),
+                            kind: meta["labels"][KIND].as_str().unwrap_or("rust").to_string(),
+                            over,
+                        })
                     })
                     .collect()
             })
             .unwrap_or_default())
     }
 
-    fn run(&self, address: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
-        http(address, "POST", "/api/run", body, RUN_PATIENCE)
+    fn send(&self, address: &str, method: &str, path: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
+        http(address, method, path, body, PATIENCE)
     }
 }
 
 /// A student's place: their pod, if it has been started.
 struct Place {
-    /// Held for the whole of a run, so a student's programs go one at a time
-    /// and the pod is never taken from under one.
+    /// Held while the pod is being started or replaced, not while it is
+    /// being used.
     pod: Mutex<Option<Pod>>,
-    /// Requests now waiting on or using this place.
+    /// Requests now using this place. While there are any, the pod is not
+    /// taken away.
     busy: AtomicUsize,
     last_used: Mutex<Instant>,
 }
@@ -214,7 +243,8 @@ struct Pod {
 
 struct Keeper {
     cluster: Box<dyn Cluster>,
-    template: Value,
+    /// The pod template for each kind there is.
+    templates: HashMap<String, Value>,
     max_pods: usize,
     idle: Duration,
     pod_start: Duration,
@@ -238,12 +268,14 @@ fn answer(status: u16, error: &str) -> (u16, Vec<u8>) {
 }
 
 impl Keeper {
-    /// The template, made out to one student.
-    fn pod_for(&self, student: &str) -> (String, Value) {
-        let name = format!("student-{}-{:x}-{:x}", tag(student), self.born, self.next.fetch_add(1, Ordering::Relaxed));
-        let mut pod = self.template.clone();
+    /// The template for a kind of pod, made out to one student.
+    fn pod_for(&self, kind: &str, student: &str) -> (String, Value) {
+        let name =
+            format!("{kind}-{}-{:x}-{:x}", tag(student), self.born, self.next.fetch_add(1, Ordering::Relaxed));
+        let mut pod = self.templates[kind].clone();
         pod["metadata"]["name"] = json!(name);
         pod["metadata"]["labels"][LABEL] = json!(tag(student));
+        pod["metadata"]["labels"][KIND] = json!(kind);
         pod["metadata"]["annotations"][WHO] = json!(student);
         if let Some(meta) = pod["metadata"].as_object_mut() {
             meta.remove("namespace"); // the keeper's own setting says where
@@ -251,20 +283,22 @@ impl Keeper {
         (name, pod)
     }
 
-    /// Takes over the pods an earlier keeper left. Two for one student
-    /// cannot both be kept; the extra is deleted.
+    /// Takes over the pods an earlier keeper left. Two of a kind for one
+    /// student cannot both be kept; the extra is deleted.
     fn adopt(&self) -> Result<usize, Trouble> {
         let mut places = self.places.lock().unwrap();
         let mut kept = 0;
-        for (name, student, over) in self.cluster.list()? {
-            if over || places.contains_key(&student) {
-                let _ = self.cluster.delete(&name);
+        for found in self.cluster.list()? {
+            let key = key(&found.kind, &found.student);
+            // Also gone: pods of a kind this keeper no longer hands out.
+            if found.over || places.contains_key(&key) || !self.templates.contains_key(&found.kind) {
+                let _ = self.cluster.delete(&found.name);
                 continue;
             }
             places.insert(
-                student,
+                key,
                 Arc::new(Place {
-                    pod: Mutex::new(Some(Pod { name, address: None })),
+                    pod: Mutex::new(Some(Pod { name: found.name, address: None })),
                     busy: AtomicUsize::new(0),
                     last_used: Mutex::new(Instant::now()),
                 }),
@@ -274,32 +308,36 @@ impl Keeper {
         Ok(kept)
     }
 
-    /// The student's place, made if they have none and there is room.
-    fn place(&self, student: &str) -> Option<Arc<Place>> {
+    /// The student's place for a kind of pod. If they have none, one is
+    /// made when `start` allows and there is room.
+    fn place(&self, kind: &str, student: &str, start: bool) -> Result<Arc<Place>, Trouble> {
         let mut places = self.places.lock().unwrap();
-        if let Some(place) = places.get(student) {
+        if let Some(place) = places.get(&key(kind, student)) {
             place.busy.fetch_add(1, Ordering::SeqCst);
-            return Some(place.clone());
+            return Ok(place.clone());
+        }
+        if !start {
+            return Err(Trouble::Gone);
         }
         if places.len() >= self.max_pods {
-            return None;
+            return Err(Trouble::Full);
         }
         let place = Arc::new(Place {
             pod: Mutex::new(None),
             busy: AtomicUsize::new(1),
             last_used: Mutex::new(Instant::now()),
         });
-        places.insert(student.to_string(), place.clone());
-        Some(place)
+        places.insert(key(kind, student), place.clone());
+        Ok(place)
     }
 
     /// Makes sure the student's pod is there and answering; its address.
-    fn ready(&self, student: &str, pod: &mut Option<Pod>) -> Result<String, Trouble> {
+    fn ready(&self, kind: &str, student: &str, pod: &mut Option<Pod>) -> Result<String, Trouble> {
         if let Some(Pod { address: Some(address), .. }) = pod {
             return Ok(address.clone());
         }
         if pod.is_none() {
-            let (name, made) = self.pod_for(student);
+            let (name, made) = self.pod_for(kind, student);
             self.cluster.create(&made)?;
             println!("started {name} for {student}");
             *pod = Some(Pod { name, address: None });
@@ -334,7 +372,12 @@ impl Keeper {
     }
 
     /// Lets go of a pod that has failed us, so the next try starts afresh.
-    fn discard(&self, pod: &mut Option<Pod>) {
+    /// Only if it is still the pod at `address`: another request may have
+    /// replaced it already.
+    fn discard(&self, pod: &mut Option<Pod>, address: Option<&str>) {
+        if address.is_some() && pod.as_ref().and_then(|p| p.address.as_deref()) != address {
+            return;
+        }
         if let Some(lost) = pod.take() {
             println!("letting go of {}", lost.name);
             if let Err(e) = self.cluster.delete(&lost.name) {
@@ -343,47 +386,63 @@ impl Keeper {
         }
     }
 
-    fn run(&self, student: &str, body: &[u8]) -> (u16, Vec<u8>) {
-        let Some(place) = self.place(student) else {
-            return answer(503, "every desk is taken just now");
+    /// Passes one request to the student's pod of this kind.
+    ///
+    /// `start`: may a pod be started for it? `counts`: is this the student
+    /// doing something, so that the pod should be kept a while longer?
+    fn pass(&self, kind: &str, student: &str, start: bool, counts: bool, method: &str, path: &str, body: &[u8]) -> (u16, Vec<u8>) {
+        let full = || answer(503, "every desk is taken just now");
+        let place = match self.place(kind, student, start) {
+            Ok(place) => place,
+            Err(Trouble::Full) => return full(),
+            Err(_) => return answer(410, "your desk has been put away"),
         };
-        let outcome = {
-            let mut pod = place.pod.lock().unwrap();
-            let mut last = answer(503, "your desk could not be made ready");
-            // Twice: a pod that has gone away since last time is replaced once.
-            for _ in 0..2 {
-                match self.ready(student, &mut pod) {
-                    Ok(address) => match self.cluster.run(&address, body) {
-                        Ok(found) => {
-                            last = found;
-                            break;
-                        }
-                        Err(e) => {
-                            eprintln!("terakoya-keeper: the runner for {student}: {e}");
-                            self.discard(&mut pod);
-                        }
-                    },
-                    Err(Trouble::Full) => {
-                        last = answer(503, "every desk is taken just now");
-                        break;
-                    }
-                    Err(Trouble::Gone) => {}
-                    Err(Trouble::Other(e)) => {
-                        eprintln!("terakoya-keeper: {e}");
-                        self.discard(&mut pod);
-                        break;
-                    }
+        let mut last = answer(503, "your desk could not be made ready");
+        // Twice: a pod that has gone away since last time is replaced once.
+        for _ in 0..2 {
+            // The lock is for getting the pod ready, and is let go before
+            // the pod is used: a terminal has several requests in the air.
+            let ready = {
+                let mut pod = place.pod.lock().unwrap();
+                if pod.is_none() && !start {
+                    last = answer(410, "your desk has been put away");
+                    break;
                 }
+                let ready = self.ready(kind, student, &mut pod);
+                if let Err(Trouble::Other(e)) = &ready {
+                    eprintln!("terakoya-keeper: {e}");
+                    self.discard(&mut pod, None);
+                }
+                ready
+            };
+            match ready {
+                Ok(address) => match self.cluster.send(&address, method, path, body) {
+                    Ok(found) => {
+                        last = found;
+                        break;
+                    }
+                    Err(e) => {
+                        eprintln!("terakoya-keeper: the {kind} pod for {student}: {e}");
+                        self.discard(&mut place.pod.lock().unwrap(), Some(&address));
+                    }
+                },
+                Err(Trouble::Full) => {
+                    last = full();
+                    break;
+                }
+                Err(Trouble::Gone) => {}
+                Err(Trouble::Other(_)) => break,
             }
+        }
+        if counts {
             *place.last_used.lock().unwrap() = Instant::now();
-            last
-        };
+        }
         place.busy.fetch_sub(1, Ordering::SeqCst);
         // A place with no pod holds a desk for nobody: give it back.
         self.places.lock().unwrap().retain(|_, p| {
             p.busy.load(Ordering::SeqCst) > 0 || p.pod.try_lock().map(|pod| pod.is_some()).unwrap_or(true)
         });
-        outcome
+        last
     }
 
     /// Takes away the pods of students who have been idle long enough.
@@ -398,11 +457,11 @@ impl Keeper {
                 .collect();
             // Out of the map while it is held: a student who returns this
             // instant gets a new place and a new pod, never this one.
-            idle.into_iter().filter_map(|student| places.remove(&student).map(|p| (student, p))).collect()
+            idle.into_iter().filter_map(|whose| places.remove(&whose).map(|p| (whose, p))).collect()
         };
         for (student, place) in &taken {
             if let Some(pod) = place.pod.lock().unwrap().take() {
-                println!("{student} has been idle: taking {}", pod.name);
+                println!("{} has been idle: taking {}", student.replace('\0', " of "), pod.name);
                 if let Err(e) = self.cluster.delete(&pod.name) {
                     eprintln!("terakoya-keeper: {e:?}");
                 }
@@ -411,19 +470,34 @@ impl Keeper {
         taken.len()
     }
 
+    /// `path` is the path with its query, as it is to be passed on.
     fn handle(&self, method: &str, path: &str, student: Option<&str>, body: &[u8]) -> (u16, Vec<u8>) {
-        match (method, path) {
-            ("GET", "/healthz") => (200, b"\"ok\"".to_vec()),
-            ("POST", "/api/run") => {
-                let ok = |s: &&str| !s.is_empty() && s.len() <= 100 && !s.chars().any(|c| c.is_control());
-                match student.map(str::trim).filter(ok) {
-                    Some(student) => self.run(student, body),
-                    None => answer(401, "nobody said whose program this is"),
-                }
-            }
-            _ => answer(404, "no such endpoint"),
+        let ok = |s: &&str| !s.is_empty() && s.len() <= 100 && !s.chars().any(|c| c.is_control());
+        let student = student.map(str::trim).filter(ok);
+        let bare = path.split('?').next().unwrap_or("");
+        let (kind, start, counts) = match (method, bare) {
+            ("GET", "/healthz") => return (200, b"\"ok\"".to_vec()),
+            ("POST", "/api/run") => ("rust", true, true),
+            ("POST", "/api/term/open") => ("jj", true, true),
+            // A window waiting for output is not the student doing anything.
+            ("GET", "/api/term/output") => ("jj", false, false),
+            ("POST", "/api/term/input" | "/api/term/resize" | "/api/term/check") => ("jj", false, bare != "/api/term/check"),
+            _ => return answer(404, "no such endpoint"),
+        };
+        if !self.templates.contains_key(kind) {
+            return answer(404, "no such endpoint");
+        }
+        match student {
+            Some(student) => self.pass(kind, student, start, counts, method, path, body),
+            None => answer(401, "nobody said whose this is"),
         }
     }
+}
+
+/// How a student's place of one kind is known. Neither part can hold the
+/// character between them.
+fn key(kind: &str, student: &str) -> String {
+    format!("{kind}\0{student}")
 }
 
 fn env(name: &str) -> Option<String> {
@@ -439,13 +513,20 @@ fn main() {
         eprintln!("terakoya-keeper: {why}");
         std::process::exit(1)
     };
-    let file = env("TERAKOYA_KEEPER_POD_FILE").unwrap_or_else(|| "student-pod.json".into());
-    let template: Value = std::fs::read_to_string(&file)
-        .map_err(|e| e.to_string())
-        .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
-        .unwrap_or_else(|e| fail(format!("{file}: {e}")));
-    if template["kind"] != "Pod" {
-        fail(format!("{file}: not a Pod"));
+    let template = |file: String| -> Value {
+        let pod: Value = std::fs::read_to_string(&file)
+            .map_err(|e| e.to_string())
+            .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
+            .unwrap_or_else(|e| fail(format!("{file}: {e}")));
+        if pod["kind"] != "Pod" {
+            fail(format!("{file}: not a Pod"));
+        }
+        pod
+    };
+    let mut templates = HashMap::new();
+    templates.insert("rust".to_string(), template(env("TERAKOYA_KEEPER_POD_FILE").unwrap_or_else(|| "student-pod.json".into())));
+    if let Some(file) = env("TERAKOYA_KEEPER_JJ_POD_FILE") {
+        templates.insert("jj".to_string(), template(file));
     }
     let listen = env("TERAKOYA_KEEPER_LISTEN").unwrap_or_else(|| "127.0.0.1:8002".into());
     let keeper = Arc::new(Keeper {
@@ -454,7 +535,7 @@ fn main() {
             namespace: env("TERAKOYA_KEEPER_NAMESPACE").unwrap_or_else(|| "terakoya-students".into()),
             port: number("TERAKOYA_KEEPER_PORT", 8001),
         }),
-        template,
+        templates,
         max_pods: number("TERAKOYA_KEEPER_MAX_PODS", 20),
         idle: Duration::from_secs(number("TERAKOYA_KEEPER_IDLE", 900)),
         pod_start: POD_START,
@@ -510,7 +591,7 @@ fn main() {
                             .iter()
                             .find(|h| h.field.equiv("X-Terakoya-Student"))
                             .map(|h| h.value.as_str().to_string());
-                        let path = request.url().split('?').next().unwrap_or("").to_string();
+                        let path = request.url().to_string();
                         keeper.handle(request.method().as_str(), &path, student.as_deref(), &body)
                     };
                     let kind = tiny_http::Header::from_bytes("Content-Type", "application/json").expect("plain header");
@@ -531,10 +612,10 @@ mod tests {
 
     /// A pretend cluster. Every pod it "starts" shares one real listening
     /// socket, so the keeper's check that a pod answers has something to
-    /// connect to. A run is answered with the name of the pod it reached.
+    /// connect to. A request is answered with the name of the pod it reached.
     struct Pretend {
         listener: TcpListener,
-        pods: Mutex<Vec<(String, String, bool)>>,
+        pods: Mutex<Vec<Found>>,
         room: usize,
         log: Mutex<Vec<String>>,
         /// Pod names whose runner has died.
@@ -552,7 +633,7 @@ mod tests {
             })
         }
         fn names(&self) -> Vec<String> {
-            self.pods.lock().unwrap().iter().map(|p| p.0.clone()).collect()
+            self.pods.lock().unwrap().iter().map(|p| p.name.clone()).collect()
         }
         fn log(&self) -> Vec<String> {
             self.log.lock().unwrap().clone()
@@ -566,14 +647,20 @@ mod tests {
                 return Err(Trouble::Full);
             }
             let name = pod["metadata"]["name"].as_str().unwrap().to_string();
-            assert!(pods.iter().all(|p| p.0 != name), "a pod name used twice");
+            assert!(pods.iter().all(|p| p.name != name), "a pod name used twice");
             self.log.lock().unwrap().push(format!("create {name}"));
-            pods.push((name, pod["metadata"]["annotations"][WHO].as_str().unwrap().to_string(), false));
+            pods.push(Found {
+                name,
+                student: pod["metadata"]["annotations"][WHO].as_str().unwrap().to_string(),
+                kind: pod["metadata"]["labels"][KIND].as_str().unwrap().to_string(),
+                over: false,
+            });
             Ok(())
         }
         fn address(&self, name: &str) -> Result<Option<String>, Trouble> {
-            if self.pods.lock().unwrap().iter().any(|p| p.0 == name) {
-                // The pod's name rides along as a path the pretend run reads.
+            if self.pods.lock().unwrap().iter().any(|p| p.name == name) {
+                // All pretend pods share one address, with the pod's name
+                // after it; connecting only looks at the part before.
                 Ok(Some(self.listener.local_addr().unwrap().to_string()))
             } else {
                 Err(Trouble::Gone)
@@ -581,28 +668,37 @@ mod tests {
         }
         fn delete(&self, name: &str) -> Result<(), Trouble> {
             self.log.lock().unwrap().push(format!("delete {name}"));
-            self.pods.lock().unwrap().retain(|p| p.0 != name);
+            self.pods.lock().unwrap().retain(|p| p.name != name);
             Ok(())
         }
-        fn list(&self) -> Result<Vec<(String, String, bool)>, Trouble> {
+        fn list(&self) -> Result<Vec<Found>, Trouble> {
             Ok(self.pods.lock().unwrap().clone())
         }
-        fn run(&self, _address: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
-            // Which pod was meant: the one belonging to the student in the body.
+        fn send(&self, _address: &str, method: &str, path: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
+            // Which pod was meant: the one of the right kind belonging to
+            // the student in the body.
             let student = String::from_utf8_lossy(body).to_string();
+            let kind = if path.starts_with("/api/term/") { "jj" } else { "rust" };
             let pods = self.pods.lock().unwrap();
-            let pod = pods.iter().find(|p| p.1 == student).ok_or("no pod for them")?;
-            if self.broken.lock().unwrap().contains(&pod.0) {
+            let pod = pods.iter().find(|p| p.student == student && p.kind == kind).ok_or("no pod for them")?;
+            if self.broken.lock().unwrap().contains(&pod.name) {
                 return Err("connection refused".into());
             }
-            Ok((200, format!("ran in {}", pod.0).into_bytes()))
+            self.log.lock().unwrap().push(format!("{method} {path} -> {}", pod.name));
+            Ok((200, format!("ran in {}", pod.name).into_bytes()))
         }
     }
 
     fn keeper(cluster: &Arc<Pretend>, max_pods: usize, idle: Duration) -> Keeper {
         Keeper {
             cluster: Box::new(cluster.clone()),
-            template: json!({"kind": "Pod", "metadata": {"namespace": "elsewhere", "labels": {"app": "student"}}, "spec": {}}),
+            templates: ["rust", "jj"]
+                .iter()
+                .map(|kind| {
+                    let pod = json!({"kind": "Pod", "metadata": {"namespace": "elsewhere", "labels": {"app": "student"}}, "spec": {}});
+                    (kind.to_string(), pod)
+                })
+                .collect(),
             max_pods,
             idle,
             pod_start: Duration::from_secs(2),
@@ -634,14 +730,15 @@ mod tests {
     fn the_pod_is_made_out_to_the_student() {
         let cluster = Pretend::new(10);
         let k = keeper(&cluster, 10, Duration::from_secs(600));
-        let (name, pod) = k.pod_for("hana@example.org");
-        assert!(name.starts_with("student-") && name.len() < 60);
+        let (name, pod) = k.pod_for("rust", "hana@example.org");
+        assert!(name.starts_with("rust-") && name.len() < 60);
         assert!(name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'), "{name}");
         assert_eq!(pod["metadata"]["annotations"][WHO], "hana@example.org");
         assert_eq!(pod["metadata"]["labels"][LABEL], tag("hana@example.org"));
         assert_eq!(pod["metadata"]["labels"]["app"], "student", "the template's own labels stay");
         assert!(pod["metadata"]["namespace"].is_null());
-        assert_ne!(k.pod_for("hana@example.org").0, name, "never the same name twice");
+        assert_eq!(pod["metadata"]["labels"][KIND], "rust");
+        assert_ne!(k.pod_for("rust", "hana@example.org").0, name, "never the same name twice");
         assert_ne!(tag("hana"), tag("hanA"));
     }
 
@@ -721,14 +818,83 @@ mod tests {
         let hana = run(&old, "hana").1;
         run(&old, "taro");
         // A stray second pod for hana, and one already on its way out.
-        cluster.pods.lock().unwrap().push(("student-stray".into(), "hana".into(), false));
-        cluster.pods.lock().unwrap().push(("student-leaving".into(), "yuki".into(), true));
+        let found = |name: &str, student: &str, kind: &str, over| Found {
+            name: name.into(),
+            student: student.into(),
+            kind: kind.into(),
+            over,
+        };
+        cluster.pods.lock().unwrap().push(found("rust-stray", "hana", "rust", false));
+        cluster.pods.lock().unwrap().push(found("rust-leaving", "yuki", "rust", true));
+        cluster.pods.lock().unwrap().push(found("old-kind-of-pod", "yuki", "cobol", false));
 
         let new = keeper(&cluster, 10, Duration::from_secs(600));
         assert_eq!(new.adopt().unwrap(), 2);
-        assert_eq!(cluster.names().len(), 2, "the stray and the leaving one are gone");
+        assert_eq!(cluster.names().len(), 2, "the stray, the leaving one and the unknown kind are gone");
         assert_eq!(run(&new, "hana").1, hana, "hana still has her pod");
         assert_eq!(cluster.log().iter().filter(|l| l.starts_with("create")).count(), 2, "none made anew");
+    }
+
+    fn term(k: &Keeper, method: &str, what: &str, student: &str) -> (u16, String) {
+        let (status, body) = k.handle(method, &format!("/api/term/{what}"), Some(student), student.as_bytes());
+        (status, String::from_utf8(body).unwrap())
+    }
+
+    #[test]
+    fn a_terminal_is_a_second_pod_of_another_kind() {
+        let cluster = Pretend::new(10);
+        let k = keeper(&cluster, 10, Duration::from_secs(600));
+        let rust = run(&k, "hana").1;
+        let (status, jj) = term(&k, "POST", "open", "hana");
+        assert_eq!(status, 200);
+        assert!(rust.contains("rust-") && jj.contains("jj-"), "{rust} {jj}");
+        assert_eq!(term(&k, "POST", "input", "hana").1, jj, "typing goes to the same pod");
+        assert_eq!(term(&k, "GET", "output?session=1&from=0", "hana").1, jj);
+        assert!(cluster.log().iter().any(|l| l.starts_with("GET /api/term/output?session=1&from=0 -> jj-")), "the query is passed on");
+        assert_eq!(cluster.names().len(), 2);
+        assert_eq!(term(&k, "GET", "nothing", "hana").0, 404);
+    }
+
+    #[test]
+    fn only_opening_a_terminal_starts_its_pod() {
+        let cluster = Pretend::new(10);
+        let k = keeper(&cluster, 10, Duration::from_secs(600));
+        assert_eq!(term(&k, "POST", "input", "hana").0, 410);
+        assert_eq!(term(&k, "GET", "output?session=1&from=0", "hana").0, 410);
+        assert_eq!(term(&k, "POST", "check", "hana").0, 410);
+        assert!(cluster.names().is_empty(), "nothing was started");
+        assert!(k.places.lock().unwrap().is_empty());
+        assert_eq!(term(&k, "POST", "open", "hana").0, 200);
+    }
+
+    #[test]
+    fn a_window_left_open_does_not_keep_the_pod() {
+        let cluster = Pretend::new(10);
+        let k = keeper(&cluster, 10, Duration::from_millis(120));
+        term(&k, "POST", "open", "hana");
+        std::thread::sleep(Duration::from_millis(70));
+        // Still waiting for output, and the page still looking at the state...
+        assert_eq!(term(&k, "GET", "output?session=1&from=0", "hana").0, 200);
+        assert_eq!(term(&k, "POST", "check", "hana").0, 200);
+        std::thread::sleep(Duration::from_millis(70));
+        // ...but nothing typed since it was opened.
+        assert_eq!(k.reap(), 1);
+        assert_eq!(term(&k, "GET", "output?session=1&from=0", "hana").0, 410, "and it is not brought back");
+        // Typing, on the other hand, does keep it.
+        term(&k, "POST", "open", "hana");
+        std::thread::sleep(Duration::from_millis(70));
+        term(&k, "POST", "input", "hana");
+        std::thread::sleep(Duration::from_millis(70));
+        assert_eq!(k.reap(), 0);
+    }
+
+    #[test]
+    fn with_no_template_for_them_there_are_no_terminals() {
+        let cluster = Pretend::new(10);
+        let mut k = keeper(&cluster, 10, Duration::from_secs(600));
+        k.templates.remove("jj");
+        assert_eq!(term(&k, "POST", "open", "hana").0, 404);
+        assert_eq!(run(&k, "hana").0, 200);
     }
 
     #[test]

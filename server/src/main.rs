@@ -63,7 +63,9 @@ const MAX_STUDENTS: usize = 5000;
 const MAX_NAME: usize = 40;
 
 /// Threads answering requests, and how many of them may wait on the runner.
-const WORKERS: usize = 16;
+/// There are many because each terminal window open in a browser holds one
+/// most of the time, waiting for its shell to say something.
+const WORKERS: usize = 96;
 const MAX_RUNNING: usize = 8;
 /// The runner's limits are 30 s to compile and 5 s to run.
 const RUNNER_PATIENCE: Duration = Duration::from_secs(60);
@@ -295,6 +297,7 @@ impl App {
             ("POST", "/api/copybook/events") => self.events(req),
             ("GET", "/api/copybook/letter") => self.letter(req),
             ("POST", "/api/run") if self.runner.is_some() => self.run(req),
+            ("GET" | "POST", p) if p.starts_with("/api/term/") && self.runner.is_some() => self.term(req),
             (_, p) if p.starts_with("/api/") => Resp::json(404, serde_json::json!({"error": "no such endpoint"})),
             ("GET", p) if p == "/shihan" || p.starts_with("/shihan/") => self.shihan(req),
             ("GET" | "HEAD", _) => self.file(req),
@@ -329,13 +332,41 @@ impl App {
             self.running.fetch_sub(1, Ordering::SeqCst);
             return busy("too many programs are being run just now");
         }
-        let answer = ask_runner(runner, student.as_deref(), &req.body);
+        let answer = ask_runner(runner, "POST", "/api/run", student.as_deref(), &req.body);
         self.running.fetch_sub(1, Ordering::SeqCst);
         match answer {
             Ok((status, body)) => Resp::new(status, "application/json", body),
             Err(e) => {
                 eprintln!("terakoya-server: the runner at {runner}: {e}");
                 busy("the runner did not answer")
+            }
+        }
+    }
+
+    /// Passes a request from the terminal window in a page on to the keeper,
+    /// which has it answered in the student's own pod. Only where a door
+    /// names the students: a terminal is a shell, and is given to nobody
+    /// whose name is not known.
+    fn term(&self, req: &Req) -> Resp {
+        let gone = || Resp::json(404, serde_json::json!({"error": "no such endpoint"}));
+        let (Some(runner), true) = (&self.runner, self.user_header.is_some()) else {
+            return gone();
+        };
+        let student = match self.student(req) {
+            Ok((id, _)) => id,
+            Err(resp) => return resp,
+        };
+        // Only what a path and a query are made of goes into the request.
+        let fits = |text: &str| text.len() <= 200 && text.chars().all(|c| c.is_ascii_alphanumeric() || "/_-=&.".contains(c));
+        if !fits(&req.path) || !fits(&req.query) {
+            return gone();
+        }
+        let path = if req.query.is_empty() { req.path.clone() } else { format!("{}?{}", req.path, req.query) };
+        match ask_runner(runner, &req.method, &path, Some(&student), &req.body) {
+            Ok((status, body)) => Resp::new(status, "application/json", body),
+            Err(e) => {
+                eprintln!("terakoya-server: the keeper at {runner}: {e}");
+                Resp::json(503, serde_json::json!({ "error": "the terminal could not be reached" }))
             }
         }
     }
@@ -763,11 +794,17 @@ fn when(at: &str) -> String {
     }
 }
 
-/// One POST to the runner's `/api/run`, and its status and body.
+/// One request to the runner (or the keeper), and its status and body.
 ///
 /// It speaks HTTP/1.0 on purpose: the answer then comes whole and the
 /// connection closes after it, so reading to the end is reading all of it.
-fn ask_runner(runner: &str, student: Option<&str>, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
+fn ask_runner(
+    runner: &str,
+    method: &str,
+    path: &str,
+    student: Option<&str>,
+    body: &[u8],
+) -> Result<(u16, Vec<u8>), String> {
     let address = runner.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("no such host")?;
     let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(5)).map_err(|e| e.to_string())?;
     // Longer than the runner's own limits, which are what should end a run.
@@ -776,7 +813,7 @@ fn ask_runner(runner: &str, student: Option<&str>, body: &[u8]) -> Result<(u16, 
     // The id has been through `student`, which leaves it no line breaks.
     let whose = student.map(|id| format!("X-Terakoya-Student: {id}\r\n")).unwrap_or_default();
     let head = format!(
-        "POST /api/run HTTP/1.0\r\nHost: {runner}\r\nContent-Type: application/json\r\n{whose}Content-Length: {}\r\n\r\n",
+        "{method} {path} HTTP/1.0\r\nHost: {runner}\r\nContent-Type: application/json\r\n{whose}Content-Length: {}\r\n\r\n",
         body.len()
     );
     stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body)).map_err(|e| e.to_string())?;
@@ -1220,6 +1257,37 @@ mod tests {
         let got = stand_in.join().unwrap();
         assert!(got.contains("\r\nX-Terakoya-Student: hana__X-Evil__1\r\n"), "{got}");
         assert!(!got.contains("taro"), "a name the browser sends is not passed on");
+    }
+
+    #[test]
+    fn terminal_requests_go_to_the_keeper_only_for_named_students() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let stand_in = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut got = Vec::new();
+            let mut buf = [0u8; 1024];
+            while !got.ends_with(b"\r\n\r\n") {
+                let n = stream.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+            }
+            write!(stream, "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\n{{}}").unwrap();
+            String::from_utf8(got).unwrap()
+        });
+        // With no door there are no terminals at all, runner or not.
+        let mut open = app(None);
+        open.runner = Some(address.clone());
+        assert_eq!(open.handle(&req("GET", "/api/term/output?session=1&from=0", &[], "")).status, 404);
+
+        let mut app = app(Some("x-forwarded-user"));
+        app.runner = Some(address);
+        assert_eq!(app.handle(&req("GET", "/api/term/output?session=1&from=0", &[], "")).status, 401);
+        let who = [("x-forwarded-user", "hana")];
+        assert_eq!(app.handle(&req("GET", "/api/term/output?from=0 HTTP/1.0\r\nX-Evil: 1", &who, "")).status, 404);
+        assert_eq!(app.handle(&req("GET", "/api/term/output?session=1&from=0", &who, "")).status, 200);
+        let got = stand_in.join().unwrap();
+        assert!(got.starts_with("GET /api/term/output?session=1&from=0 HTTP/1.0\r\n"), "{got}");
+        assert!(got.contains("\r\nX-Terakoya-Student: hana\r\n"), "{got}");
     }
 
     #[test]

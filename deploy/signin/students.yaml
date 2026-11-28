@@ -1,5 +1,6 @@
-# A namespace that holds nothing but students' pods, one each, started and
-# removed by the keeper. The pod itself is described in student-pod.json.
+# A namespace that holds nothing but students' pods, started and removed by
+# the keeper. The pods themselves are described in student-pod.json (Rust)
+# and jj-pod.json (the jj terminal).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -18,8 +19,8 @@ metadata:
   namespace: terakoya-students
 spec:
   hard:
-    pods: "24"
-    limits.memory: 24Gi
+    pods: "34"
+    limits.memory: 34Gi
 ---
 # Nothing in this namespace may be given more than a student's pod has, and
 # a pod that forgets to say gets these.
