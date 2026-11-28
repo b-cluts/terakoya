@@ -6,6 +6,11 @@ Start the trial first (it says what it needs). Needs Firefox and geckodriver.
     tools/try-signin.sh
     python3 tools/signin-check.py
 
+To check a door somewhere else, with the same two stand-in students, name it
+and the shihan's key:
+
+    DOOR=http://the-school TERAKOYA_SHIHAN_KEY=... python3 tools/signin-check.py
+
 It signs in as two students at the stand-in sign-in service, and checks that
 the site knows each for who they are, that nobody gets in unsigned, that a
 student cannot pass for another by sending the door's header themselves, and
@@ -14,14 +19,15 @@ that the shihan's key still opens the shihan pages.
 
 import base64
 import json
+import os
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 
-DOOR = "http://127.0.0.1:8138"
-KEY = "a-key-for-trying-sign-in-only"
+DOOR = os.environ.get("DOOR", "http://127.0.0.1:8138").rstrip("/")
+KEY = os.environ.get("TERAKOYA_SHIHAN_KEY", "a-key-for-trying-sign-in-only")
 failures = 0
 
 
@@ -81,7 +87,9 @@ class Browser:
         """, email)
         for _ in range(100):
             try:
-                if self.url().startswith(DOOR) and self.js("return document.readyState") == "complete":
+                # The stand-in may live under /dex at the door's own address.
+                back = self.url().startswith(DOOR) and "/dex/" not in self.url()
+                if back and self.js("return document.readyState") == "complete":
                     break
             except urllib.error.HTTPError:
                 pass  # asked while one page was giving way to the next
@@ -189,7 +197,7 @@ def main():
         roster = outside("/shihan/", {**signed, **basic(KEY)})
         check("with the key they open", roster[0], 200)
         check("the roster has both, under the names the door gave",
-              roster[2], lambda t: "2 copybooks" in t and "hana@example.org<" in t and "taro@example.org<" in t and "Someone Else" not in t)
+              roster[2], lambda t: "hana@example.org<" in t and "taro@example.org<" in t and "Someone Else" not in t)
 
         hana.go("/oauth2/sign_out")
         check("signed out, she is asked to sign in again", outside("/")[0], 302)

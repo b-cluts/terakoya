@@ -8,3 +8,4 @@ __pycache__/
 /editor/node_modules/
 /editor/out/
 /dist-image/
+/deploy/local/

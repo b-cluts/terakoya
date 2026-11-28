@@ -4,7 +4,7 @@
 #
 #   kubectl apply -k deploy/signin-stand-in
 #
-# Before that: put your own names in settings.env and dex.yaml (both say
+# Before that: put the school's name in settings.env and dex.yaml (both say
 # where), and make the secret (see ../README.md).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

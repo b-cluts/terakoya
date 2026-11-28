@@ -1,13 +1,29 @@
 # Putting the terakoya on a k3s cluster
 
 This is for a small k3s cluster on your own network, such as a pair of
-Raspberry Pi 5s. It assumes k3s is installed with what it brings by default
-(Traefik, local-path storage, its own network policy) and that `kubectl`
-talks to it.
+Raspberry Pi 5s. It assumes k3s with what it brings by default (Traefik,
+local-path storage, its own network policy).
 
-**None of this has been run on a cluster yet.** The images were built and
-run on a desk machine, and the manifests were checked against the Kubernetes
-schemas. The section at the end lists what is still unproven.
+All of it has been run on a one-Pi cluster (a Raspberry Pi 5, Debian 13,
+k3s v1.37), with and without the sign-in door, and the browser tests pass
+against it. The section at the end lists what is still unproven.
+
+## 0. A cluster, and kubectl
+
+On each Pi, Raspberry Pi OS needs one setting before k3s will start. If
+`cat /sys/fs/cgroup/cgroup.controllers` does not list `memory`, add
+` cgroup_memory=1 cgroup_enable=memory` to the end of the single line in
+`/boot/firmware/cmdline.txt` and reboot. Then, on the first Pi:
+
+    curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644
+
+To work from a desk machine that has `kubectl`, copy the cluster's access
+file from the Pi and point it at the Pi's address (the certificate is made
+out to the address, not to a `.local` name):
+
+    scp USER@THE-PI:/etc/rancher/k3s/k3s.yaml ~/.kube/config
+    sed -i 's/127.0.0.1/THE-PI-ADDRESS/' ~/.kube/config
+    chmod 600 ~/.kube/config
 
 ## What gets deployed
 
@@ -110,17 +126,17 @@ door, with a stand-in sign-in service, for trying it).
 
 The first starts the site, the door and the stand-in on this machine, using
 the same settings file the cluster uses. The second drives two browsers
-through it. This is the only way the door has been tested so far.
+through it.
 
 ### On the cluster, with the stand-in
 
 1. `tools/build-image.sh signin` fetches the door's and the stand-in's
    images for arm64 into `dist-image/`. Load them on each Pi as in step 2
    above.
-2. Choose two names your machines resolve to a Pi: one for the school and
-   one for the stand-in. Put them in `signin-stand-in/settings.env` and
-   `signin-stand-in/dex.yaml` (both say where), and the school's in
-   `k3s/ingress.yaml`.
+2. Put the school's name in `signin-stand-in/settings.env` and
+   `signin-stand-in/dex.yaml` (both say where) as well as in
+   `k3s/ingress.yaml`. The stand-in needs no name of its own; it answers
+   under `/dex` at the school's address.
 3. Make the door's secret. The first two values are the stand-in's own,
    written in `dex.yaml`; the third is a random key for sealing cookies.
 
@@ -131,6 +147,8 @@ through it. This is the only way the door has been tested so far.
 
 4. `kubectl apply -k deploy/signin-stand-in`, then open the school. Sign in
    as `hana@example.org` or `taro@example.org`, password `password`.
+5. To check it with two browsers:
+   `DOOR=http://YOUR-NAME TERAKOYA_SHIHAN_KEY=... python3 tools/signin-check.py`
 
 The stand-in's students and password are in a public file. It is for trying
 the door and must not be left guarding anything.
@@ -233,21 +251,18 @@ one for all.
 
 ## Not yet proven
 
-- Nothing has been applied to a real cluster. The network rules, the storage
-  and the ingress are written from how k3s is documented to behave.
-- The arm64 images have been built but never started on a Pi. The x86
-  images made from the same files run, and pass the browser tests. The two
-  arm64 programs were also run under an emulator, and the arm64 Rust
-  compiler compiled a program there, but did not link or run one.
-- "No network for the runner" is the cluster's doing, so it is untested
-  until there is a cluster. Test it there: a program that tries to connect
-  anywhere should fail.
-- How long a Pi 5 takes to compile a student's program is not measured. The
-  limit is 30 seconds; on a desk machine it takes a third of a second.
-- The sign-in door has been run on a desk machine only, against the
-  stand-in only. On the cluster it adds a rule that nothing but the door
-  may reach the site; if the site's pod then never becomes ready, that rule
-  is the first thing to suspect.
-- Loading an image named `localhost/...` with `k3s ctr images import` and
-  running it with `imagePullPolicy: IfNotPresent` is the usual way, but it
-  has not been tried here.
+- **A real GitLab.** The door has only met the stand-in. See "With GitLab"
+  above for what that leaves open.
+- **More than one Pi.** Everything ran on a single node. With two, the
+  ledger's volume ties the site to the Pi it first started on, and every Pi
+  needs each image loaded.
+- **https.** Everything ran over plain http.
+- **Load.** One browser at a time was tried. On a Pi 5 a student's program
+  compiles and runs in about a fifth of a second; what many students at
+  once do to that is not measured.
+
+Proven on the Pi, for the record: the arm64 images; storage, ingress and
+the network rules as written; that a student's program can reach neither
+the internet, nor the cluster, nor the site, nor look up a name; that a
+program copying itself without end is stopped; that with the door in place
+another pod in the cluster cannot reach the site at all.

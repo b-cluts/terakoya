@@ -5,8 +5,8 @@ metadata:
   name: dex
 data:
   dex.yaml: |
-    # CHANGE the two host names here to match settings.env.
-    issuer: http://signin.home.arpa/dex
+    # CHANGE the host name here (three places in this file) to the school's.
+    issuer: http://terakoya.home.arpa/dex
     storage: {type: memory}
     web: {http: 0.0.0.0:5556}
     oauth2: {skipApprovalScreen: true}
@@ -80,7 +80,8 @@ spec:
   ports:
     - {name: http, port: 5556, targetPort: http}
 ---
-# Browsers reach the stand-in by a name of its own. CHANGE THE HOST.
+# Browsers reach the stand-in under /dex at the school's own address.
+# CHANGE THE HOST to the school's.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -88,7 +89,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: signin.home.arpa
+    - host: terakoya.home.arpa
       http:
         paths:
           - path: /dex
