@@ -10,8 +10,9 @@
 //! 4. Says, from the ledger, whether a student's letter of introduction is
 //!    due: it is when every page on their brush's path is filled.
 //!
-//! It does NOT run programs. Rust cells need `api/run`, which is the pod
-//! runner's work and is not here yet; this server answers 404 for it.
+//! It does NOT run programs. Rust cells need `api/run`. If `TERAKOYA_RUNNER`
+//! names a runner (see runner/), this server passes those requests on to it
+//! and hands back what it says. Otherwise it answers 404 for them.
 //!
 //! Settings come from the environment:
 //!
@@ -23,6 +24,7 @@
 //! TERAKOYA_SHIHAN_KEY        the key itself, if there is no file
 //! TERAKOYA_USER_HEADER       a request header that names the student, set
 //!                            by whatever guards the door (optional)
+//! TERAKOYA_RUNNER            host:port of the Rust runner (optional)
 //! ```
 //!
 //! With no key set, the shihan pages are closed to everyone. They are never
@@ -44,14 +46,23 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const MAX_BODY: usize = 64 * 1024;
 const MAX_EVENTS: usize = 400;
 const MAX_STUDENTS: usize = 5000;
 const MAX_NAME: usize = 40;
+
+/// Threads answering requests, and how many of them may wait on the runner.
+const WORKERS: usize = 16;
+const MAX_RUNNING: usize = 8;
+/// The runner's limits are 30 s to compile and 5 s to run.
+const RUNNER_PATIENCE: Duration = Duration::from_secs(60);
+const MAX_ANSWER: usize = 1024 * 1024;
 
 // ------------------------------------------------------------------ the site
 
@@ -157,6 +168,8 @@ impl Book {
 struct Ledger {
     book: Book,
     file: Option<File>,
+    /// Where the file is, for handing the shihan a copy.
+    path: Option<PathBuf>,
 }
 
 impl Ledger {
@@ -179,7 +192,7 @@ impl Ledger {
             .append(true)
             .open(path)
             .map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(Ledger { book, file: Some(file) })
+        Ok(Ledger { book, file: Some(file), path: Some(path.to_path_buf()) })
     }
 
     /// Adds an entry if it is news. The line reaches the file before the
@@ -247,6 +260,10 @@ struct App {
     ledger: Mutex<Ledger>,
     key: Option<String>,
     user_header: Option<String>,
+    /// `host:port` of the Rust runner, if there is one.
+    runner: Option<String>,
+    /// How many programs are with the runner right now.
+    running: AtomicUsize,
 }
 
 #[derive(Deserialize)]
@@ -269,6 +286,7 @@ impl App {
             ("GET", "/api/copybook/whoami") => self.whoami(req),
             ("POST", "/api/copybook/events") => self.events(req),
             ("GET", "/api/copybook/letter") => self.letter(req),
+            ("POST", "/api/run") if self.runner.is_some() => self.run(req),
             (_, p) if p.starts_with("/api/") => Resp::json(404, serde_json::json!({"error": "no such endpoint"})),
             ("GET", p) if p == "/shihan" || p.starts_with("/shihan/") => self.shihan(req),
             ("GET" | "HEAD", _) => self.file(req),
@@ -278,6 +296,32 @@ impl App {
             resp.headers.push(("Cache-Control", "no-store".into()));
         }
         resp
+    }
+
+    // ---------------------------------------------------------- the runner
+
+    /// Passes a program on to the runner and hands back its answer. The
+    /// runner is never reachable from outside; this is its only door.
+    fn run(&self, req: &Req) -> Resp {
+        let busy = |why: &str| Resp::json(503, serde_json::json!({ "error": why }));
+        let Some(runner) = &self.runner else {
+            return Resp::json(404, serde_json::json!({"error": "no such endpoint"}));
+        };
+        // A slow compile holds one of this server's few threads. Keep enough
+        // of them free that pages are still handed out meanwhile.
+        if self.running.fetch_add(1, Ordering::SeqCst) >= MAX_RUNNING {
+            self.running.fetch_sub(1, Ordering::SeqCst);
+            return busy("too many programs are being run just now");
+        }
+        let answer = ask_runner(runner, &req.body);
+        self.running.fetch_sub(1, Ordering::SeqCst);
+        match answer {
+            Ok((status, body)) => Resp::new(status, "application/json", body),
+            Err(e) => {
+                eprintln!("terakoya-server: the runner at {runner}: {e}");
+                busy("the runner did not answer")
+            }
+        }
     }
 
     // -------------------------------------------------------------- static
@@ -464,6 +508,12 @@ impl App {
                     None => Resp::html(404, shell("No such copybook", "<p>The ledger has no copybook by that id.</p>")),
                 }
             }
+            // The ledger itself, to keep a copy of somewhere safe. Read while
+            // the ledger is held, so no line is caught half-written.
+            "/shihan/ledger.jsonl" => match ledger.path.as_ref().map(fs::read) {
+                Some(Ok(lines)) => Resp::new(200, "application/x-ndjson", lines),
+                _ => Resp::text(404, "not found\n"),
+            },
             _ => Resp::text(404, "not found\n"),
         }
     }
@@ -488,7 +538,9 @@ impl App {
         let mut main = format!(
             "<p class=\"lede\">Every copybook the ledger knows, most lately seen first.</p>\n\
              <p>{} in all. A count is of pages on that brush's path, the shared pages included. \
-             It is dimmed where the student has not opened a page in that brush.</p>\n",
+             It is dimmed where the student has not opened a page in that brush.</p>\n\
+             <p><a href=\"/shihan/ledger.jsonl\" download>Save a copy of the ledger</a>, \
+             to keep somewhere safe.</p>\n",
             match rows.len() {
                 0 => "No copybooks yet".to_string(),
                 1 => "One copybook".to_string(),
@@ -686,6 +738,32 @@ fn when(at: &str) -> String {
     }
 }
 
+/// One POST to the runner's `/api/run`, and its status and body.
+///
+/// It speaks HTTP/1.0 on purpose: the answer then comes whole and the
+/// connection closes after it, so reading to the end is reading all of it.
+fn ask_runner(runner: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
+    let address = runner.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("no such host")?;
+    let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(5)).map_err(|e| e.to_string())?;
+    // Longer than the runner's own limits, which are what should end a run.
+    stream.set_read_timeout(Some(RUNNER_PATIENCE)).map_err(|e| e.to_string())?;
+    stream.set_write_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
+    let head = format!(
+        "POST /api/run HTTP/1.0\r\nHost: {runner}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body)).map_err(|e| e.to_string())?;
+    let mut answer = Vec::new();
+    (&stream).take(MAX_ANSWER as u64).read_to_end(&mut answer).map_err(|e| e.to_string())?;
+    let split = answer.windows(4).position(|w| w == b"\r\n\r\n").ok_or("an answer with no end to its head")?;
+    let status = std::str::from_utf8(&answer[..split])
+        .ok()
+        .and_then(|head| head.split(' ').nth(1))
+        .and_then(|code| code.parse::<u16>().ok())
+        .ok_or("an answer with no status")?;
+    Ok((status, answer[split + 4..].to_vec()))
+}
+
 // ---------------------------------------------------------------------- main
 
 fn env(name: &str) -> Option<String> {
@@ -717,6 +795,8 @@ fn start() -> Result<(App, String), String> {
         ledger: Mutex::new(ledger),
         key,
         user_header: env("TERAKOYA_USER_HEADER").map(|h| h.to_ascii_lowercase()),
+        runner: env("TERAKOYA_RUNNER"),
+        running: AtomicUsize::new(0),
     };
     Ok((app, listen))
 }
@@ -741,8 +821,23 @@ fn main() {
         "the shihan pages are {}",
         if app.key.is_some() { "at /shihan/, behind the key" } else { "closed (no key set)" }
     );
+    match &app.runner {
+        Some(runner) => println!("Rust programs go to the runner at {runner}"),
+        None => println!("Rust programs are not run (no runner set)"),
+    }
     let app = Arc::new(app);
-    let workers: Vec<_> = (0..4)
+    // A cluster stops a pod with SIGTERM, and a program that is the only one
+    // in its container must ask for that signal or it is never delivered.
+    // Hold the ledger while leaving, so no line is cut off half-written.
+    let leaving = app.clone();
+    let asked = ctrlc::set_handler(move || {
+        let _held = leaving.ledger.lock();
+        std::process::exit(0);
+    });
+    if let Err(e) = asked {
+        eprintln!("terakoya-server: cannot listen for the signal to stop: {e}");
+    }
+    let workers: Vec<_> = (0..WORKERS)
         .map(|_| {
             let (server, app) = (server.clone(), app.clone());
             std::thread::spawn(move || {
@@ -817,9 +912,11 @@ mod tests {
                     page("shelves/recursion.rust", Some("rust"), true),
                 ],
             },
-            ledger: Mutex::new(Ledger { book: Book::default(), file: None }),
+            ledger: Mutex::new(Ledger { book: Book::default(), file: None, path: None }),
             key: Some(KEY.into()),
             user_header: user_header.map(String::from),
+            runner: None,
+            running: AtomicUsize::new(0),
         }
     }
 
@@ -988,6 +1085,13 @@ mod tests {
         assert!(ledger.book.students[ID].pages["beads/the-bit"].filled.is_some());
         assert!(!ledger.record(entry("page_filled")).unwrap());
         assert_eq!(fs::read_to_string(&path).unwrap().lines().count(), 2);
+
+        // The shihan may take a copy of it, and nobody else may.
+        let mut app = app(None);
+        app.ledger = Mutex::new(ledger);
+        let copy = app.handle(&req("GET", "/shihan/ledger.jsonl", &[("authorization", &basic(KEY))], ""));
+        assert_eq!((copy.status, copy.body), (200, fs::read(&path).unwrap()));
+        assert_eq!(app.handle(&req("GET", "/shihan/ledger.jsonl", &[], "")).status, 401);
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -997,6 +1101,48 @@ mod tests {
         assert_eq!(app.handle(&req("GET", "/../Cargo.toml", &[], "")).status, 404);
         assert_eq!(app.handle(&req("GET", "/.hidden", &[], "")).status, 404);
         assert_eq!(app.handle(&req("POST", "/api/run", &[], "{}")).status, 404);
+    }
+
+    #[test]
+    fn programs_are_passed_to_the_runner_and_its_answer_handed_back() {
+        // A stand-in runner: it answers one request, saying what it was sent.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let stand_in = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut got = Vec::new();
+            let mut buf = [0u8; 1024];
+            while !got.ends_with(b"}") {
+                let n = stream.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+            }
+            let body = r#"{"stage":"run","ok":true,"timed_out":false,"stdout":"7\n","stderr":""}"#;
+            write!(stream, "HTTP/1.0 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+            String::from_utf8(got).unwrap()
+        });
+        let mut app = app(None);
+        app.runner = Some(address);
+        let sent = r#"{"lang":"rust","code":"fn main() {}"}"#;
+        let resp = app.handle(&req("POST", "/api/run", &[], sent));
+        assert_eq!(resp.status, 200);
+        let answer: serde_json::Value = serde_json::from_slice(&resp.body).unwrap();
+        assert_eq!(answer["stdout"], "7\n");
+        let got = stand_in.join().unwrap();
+        assert!(got.starts_with("POST /api/run HTTP/1.0\r\n"), "{got}");
+        assert!(got.ends_with(sent), "{got}");
+        assert_eq!(app.running.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_runner_that_is_away_or_full_is_a_503() {
+        let mut app = app(None);
+        // Nothing listens here: the port was open a moment ago and is closed.
+        let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().to_string();
+        app.runner = Some(gone);
+        assert_eq!(app.handle(&req("POST", "/api/run", &[], "{}")).status, 503);
+        app.running.store(MAX_RUNNING, Ordering::SeqCst);
+        assert_eq!(app.handle(&req("POST", "/api/run", &[], "{}")).status, 503);
+        assert_eq!(app.running.load(Ordering::SeqCst), MAX_RUNNING);
     }
 
     #[test]

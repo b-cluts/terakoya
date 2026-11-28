@@ -1,0 +1,59 @@
+#!/bin/sh
+# Builds the terakoya's container images:
+#
+#   terakoya          the built site and its server     (Containerfile)
+#   terakoya-runner   the Rust compiler and the runner  (Containerfile.runner)
+#
+#   tools/build-image.sh                 both, for a Raspberry Pi (arm64)
+#   tools/build-image.sh site            only the first
+#   tools/build-image.sh runner          only the second
+#   ARCH=amd64 tools/build-image.sh      for an ordinary desk machine
+#
+# For each image it leaves two things behind:
+#
+#   an image in this machine's store   localhost/terakoya:VERSION-ARCH
+#   a file to carry to the cluster     dist-image/terakoya-VERSION-ARCH.tar
+#
+# deploy/README.md says how to get either one onto the cluster.
+#
+# Needs podman (or docker with buildx: CONTAINER=docker) and the network: it
+# fetches the Rust image and the crates. It needs no emulator, even when the
+# image is for another kind of machine (the Containerfile says why). Pyodide
+# must already be in assets/vendor/ (tools/fetch-vendor.sh).
+#
+# Other settings:
+#   PREFIX=registry.lan:5000   name the images for a registry of yours
+#   VERSION=0.2.0              the tag; defaults to the server's version
+set -eu
+
+CONTAINER="${CONTAINER:-podman}"
+ARCH="${ARCH:-arm64}"
+PREFIX="${PREFIX:-localhost}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="${VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/server/Cargo.toml" | head -n 1)}"
+
+build() {  # build NAME CONTAINERFILE
+    image="$PREFIX/$1:$VERSION-$ARCH"
+    file="$root/dist-image/$1-$VERSION-$ARCH.tar"
+    "$CONTAINER" build --platform "linux/$ARCH" -t "$image" -f "$root/$2" "$root"
+    mkdir -p "$root/dist-image"
+    rm -f "$file"
+    "$CONTAINER" save -o "$file" "$image"
+    echo
+    echo "image: $image"
+    echo "file:  ${file#"$root"/}  ($(du -h "$file" | cut -f1))"
+    echo
+}
+
+site() {
+    [ -f "$root/assets/vendor/pyodide/VERSION" ] \
+        || { echo "assets/vendor/pyodide is missing: run tools/fetch-vendor.sh first" >&2; exit 1; }
+    build terakoya Containerfile
+}
+
+case "${1:-both}" in
+    site) site ;;
+    runner) build terakoya-runner Containerfile.runner ;;
+    both) site; build terakoya-runner Containerfile.runner ;;
+    *) echo "usage: tools/build-image.sh [site|runner|both]" >&2; exit 2 ;;
+esac

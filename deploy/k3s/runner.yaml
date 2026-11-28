@@ -1,0 +1,81 @@
+# The runner: compiles and runs the Rust programs students write. See runner/.
+#
+# This pod runs strangers' code. Everything below that looks fussy is there
+# for that reason, and network.yaml cuts it off from everything but the site.
+#
+# For now all students share it. Each program has its own folder and its own
+# limits, but they run as one user in one pod; the top of runner/src/main.rs
+# says what follows from that. A pod per student would use this same image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runner
+  labels: {app: runner}
+spec:
+  # It keeps nothing, so there may be more than one, on more than one Pi.
+  # Every Pi that might run it must hold the image.
+  replicas: 1
+  selector:
+    matchLabels: {app: runner}
+  template:
+    metadata:
+      labels: {app: runner}
+    spec:
+      # Nothing to talk to the cluster with: no token, no service addresses.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # A number of its own. The process limit below counts everything run
+        # under this number on the whole Pi, so nothing else should share it.
+        runAsUser: 61234
+        runAsGroup: 61234
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: runner
+          image: terakoya-runner
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8001}
+          env:
+            - {name: TERAKOYA_RUNNER_LISTEN, value: "0.0.0.0:8001"}
+            - {name: TERAKOYA_RUNNER_WORK, value: /work}
+            # Programs compiled or run at the same moment. The rest wait.
+            - {name: TERAKOYA_RUNNER_SLOTS, value: "2"}
+            # Stops a program that starts copies of itself without end.
+            - {name: TERAKOYA_RUNNER_PROCESSES, value: "256"}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            # Each program may ask for 512 MiB; the compiler wants a few
+            # hundred more. A program that takes the pod over the limit is
+            # killed by the Pi, and the student sees a failed run.
+            limits: {cpu: "2", memory: 1536Mi}
+          # A plain connection, not a request: when every slot is busy with a
+          # slow compile, a request would wait and the pod would be killed
+          # for being slow rather than for being broken.
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 20
+      volumes:
+        # Emptied whenever the pod restarts. If programs fill it, the pod is
+        # thrown out and started afresh.
+        - name: work
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: runner
+spec:
+  selector: {app: runner}
+  ports:
+    - {name: http, port: 8001, targetPort: http}

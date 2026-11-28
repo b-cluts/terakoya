@@ -1,0 +1,16 @@
+# Where the copybook ledger lives. It is one small file, only ever added to.
+#
+# On k3s this is filled by the built-in local-path storage: a folder on the
+# disk of whichever Pi the site first starts on. From then on the site can
+# only run on that Pi, and the ledger is as safe as that Pi's disk. Deleting
+# this claim deletes the ledger. The shihan's roster page has a link that
+# saves a copy; ../README.md says how to put one back.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ledger
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Mi

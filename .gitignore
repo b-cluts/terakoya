@@ -2,7 +2,9 @@
 /builder/target/
 /assets/vendor/
 /server/target/
+/runner/target/
 /data/
 __pycache__/
 /editor/node_modules/
 /editor/out/
+/dist-image/

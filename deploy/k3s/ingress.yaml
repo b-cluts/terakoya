@@ -1,0 +1,27 @@
+# The door from your network to the site, through Traefik, which k3s runs
+# already.
+#
+# CHANGE THE HOST to a name that reaches your cluster from the students'
+# machines: one your router's name service gives out, or one put in each
+# machine's hosts file. Any of the Pis' addresses will do for it to point at.
+#
+# This is plain HTTP, and Traefik's own certificate if someone types https.
+# The shihan's key crosses the network each time the shihan pages are read,
+# so on any network you do not wholly trust, give this a certificate first
+# (a `tls:` section here and a secret holding the certificate).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: site
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: terakoya.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: site
+                port: {name: http}

@@ -1,0 +1,63 @@
+# The terakoya's image: the built site and the server that hands it out.
+#
+# Build it with tools/build-image.sh, which says how; deploy/README.md says
+# what to do with the result.
+#
+# The first stage runs on the machine doing the build, whatever it is, and
+# cross-compiles the server for the machine the image is for. Nothing is ever
+# run for the target inside the build, so a desk machine can make the arm64
+# image for a Raspberry Pi with no emulator. The same file builds on a Pi.
+
+# The official Rust image, pinned by digest (rust:1.100-alpine). To move to a
+# newer Rust, pull the tag you want and put its digest here.
+FROM --platform=$BUILDPLATFORM docker.io/library/rust@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 AS build
+
+# Filled in by the build: arm64 for a Pi, amd64 for a desk machine.
+ARG TARGETARCH
+
+WORKDIR /src
+
+# The server first, so that editing a page does not compile it again.
+COPY server server
+# musl makes a program that needs no outside libraries, so the last stage
+# holds nothing but the program. rust-lld, which comes with Rust, links for
+# any machine, so no cross compiler is installed.
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      arm64) target=aarch64-unknown-linux-musl ;; \
+      amd64) target=x86_64-unknown-linux-musl ;; \
+      *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    rustup target add "$target"; \
+    RUSTFLAGS="-C linker=rust-lld" \
+      cargo build --release --locked --manifest-path server/Cargo.toml --target "$target"; \
+    cp "server/target/$target/release/terakoya-server" /terakoya-server
+
+# The site. The builder runs here, on the build machine.
+COPY builder builder
+RUN cargo build --release --locked --manifest-path builder/Cargo.toml
+COPY credits.toml ./
+COPY assets assets
+COPY pages pages
+RUN test -f assets/vendor/pyodide/VERSION \
+      || { echo "assets/vendor/pyodide is missing: run tools/fetch-vendor.sh first" >&2; exit 1; }; \
+    builder/target/release/terakoya-builder . && mkdir /data
+
+
+FROM scratch
+
+COPY --from=build /terakoya-server /terakoya-server
+COPY --from=build /src/dist /site
+# An empty folder for the ledger, owned by the user below. Mount storage that
+# lasts over it: without that, the ledger dies with the container.
+COPY --from=build --chown=65532:65532 /data /data
+
+ENV TERAKOYA_LISTEN=0.0.0.0:8000 \
+    TERAKOYA_SITE=/site \
+    TERAKOYA_DATA=/data
+
+# Not root. There is no user list in the image, so it is a bare number.
+USER 65532:65532
+EXPOSE 8000
+VOLUME /data
+ENTRYPOINT ["/terakoya-server"]

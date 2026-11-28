@@ -25,7 +25,7 @@ third serves it.
 `tools/dev-server.py` also compiles and runs the Rust cells, using the `rustc`
 on your machine. It runs whatever program it is sent, with only a time and
 memory limit, so it listens on your own machine alone and is for trying pages
-out. Real students get a locked-down pod instead. To read the site without
+out. Real students get the runner in a locked-down pod instead (below). To read the site without
 it, any static file server will do (`python3 -m http.server -d dist 8000`);
 everything works except the Rust cells.
 
@@ -50,6 +50,9 @@ place" page and checks that the answer marked right is what really happens.
 | `credits.toml` | Author, licence and source for every image |
 | `builder/` | The Rust program that turns the above into `dist/` |
 | `server/` | The Rust program that serves `dist/` and keeps the ledger |
+| `runner/` | The Rust program that compiles and runs students' Rust |
+| `deploy/` | Putting it all on a k3s cluster |
+| `Containerfile`, `Containerfile.runner` | The two container images |
 | `editor/` | The source of the code editor's bundle, built only when it changes |
 | `master/` | The model's standing orders and its certification battery |
 | `tools/` | Fetching Pyodide, the development server, the tests |
@@ -130,7 +133,7 @@ are begun and filled, so that the shihan can see them.
 
 `server/` is the terakoya's own server. It hands out the built site, keeps
 the copybook ledger, and shows the ledger to the shihan. It does not run
-Rust programs; that is the pod runner's work, and is not written yet.
+Rust programs itself. If it is told where a runner is, it passes them on.
 
     cargo build --release --manifest-path server/Cargo.toml
     TERAKOYA_SHIHAN_KEY_FILE=/path/to/key server/target/release/terakoya-server
@@ -143,6 +146,7 @@ Rust programs; that is the pod runner's work, and is not written yet.
 | `TERAKOYA_SHIHAN_KEY_FILE` | file holding the shihan's key | none |
 | `TERAKOYA_SHIHAN_KEY` | the key itself, if there is no file | none |
 | `TERAKOYA_USER_HEADER` | request header naming the student | none |
+| `TERAKOYA_RUNNER` | `host:port` of the Rust runner | none |
 
 **The shihan pages** are at `/shihan/`: a roster of every copybook with its
 length in each brush, and a page per student showing each page as filled,
@@ -154,7 +158,8 @@ trust.
 
 **The ledger** is `ledger.jsonl`, one line per event, only ever added to:
 `named`, `page_begun`, `page_filled`. Keep it on storage that lasts. It
-holds page ids, times and names, and nothing a student wrote.
+holds page ids, times and names, and nothing a student wrote. The roster
+page has a link that saves a copy of it.
 
 **Who a student is.** By default a copybook is known by a random id made in
 the student's browser, and carries whatever name they write on the cover of
@@ -170,6 +175,30 @@ student's word and no more.
 `cargo test --manifest-path server/Cargo.toml` tests the server by itself.
 `tools/smoke.py` tests it through the browser when pointed at it, and reads
 the shihan pages too if `TERAKOYA_SHIHAN_KEY` is set to the server's key.
+
+## The runner
+
+`runner/` compiles and runs the Rust programs students write. It answers
+`POST /api/run`, the same request `tools/dev-server.py` answers, with limits
+on time, memory, file size and processes around each program.
+
+It runs strangers' code, and it counts on the container around it for the
+rest: no network, a read-only file system, a user who owns nothing. Do not
+start it on a machine you care about outside such a container. The top of
+`runner/src/main.rs` says exactly what it does and does not guard against.
+
+Students' browsers never reach it. The server passes programs on when
+`TERAKOYA_RUNNER` is set, and answers 404 for `api/run` when it is not.
+
+`cargo test --manifest-path runner/Cargo.toml` tests it with the `rustc` on
+your machine.
+
+## On a cluster
+
+`tools/build-image.sh` builds two container images, for arm64 unless told
+otherwise: the site with its server, and the runner with the Rust compiler.
+[deploy/README.md](deploy/README.md) takes them from there to a running
+k3s cluster, and says what has not been proven yet.
 
 ## The letter of introduction
 

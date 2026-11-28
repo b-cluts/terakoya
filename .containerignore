@@ -1,0 +1,13 @@
+# Kept out of what is sent to an image build.
+.jj
+.git
+dist
+data
+builder/target
+server/target
+runner/target
+editor
+master
+tools
+**/__pycache__
+dist-image

@@ -704,7 +704,7 @@ def main():
                 cells(browser, "rust", RUST)
                 rust_extras(browser)
             else:
-                print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py)")
+                print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py, or a server with a runner)")
             traces(browser)
             desk(browser)
             editor(browser)

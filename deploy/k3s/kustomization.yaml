@@ -1,0 +1,25 @@
+# Everything the terakoya needs on a k3s cluster, except the shihan's key,
+# which is a secret and is made by hand (see ../README.md).
+#
+#   kubectl apply -k deploy/k3s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: terakoya
+
+resources:
+  - namespace.yaml
+  - ledger.yaml
+  - site.yaml
+  - runner.yaml
+  - network.yaml
+  - ingress.yaml
+
+# Which images to run. These names are what tools/build-image.sh makes; if
+# you push to a registry instead, change newName to the name you pushed.
+images:
+  - name: terakoya
+    newName: localhost/terakoya
+    newTag: 0.1.0-arm64
+  - name: terakoya-runner
+    newName: localhost/terakoya-runner
+    newTag: 0.1.0-arm64

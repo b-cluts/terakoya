@@ -1,0 +1,54 @@
+# The runner's image: the Rust compiler, and the small program (runner/) that
+# compiles and runs what students write.
+#
+# Build it with tools/build-image.sh. Read the top of runner/src/main.rs
+# before running it anywhere: it runs strangers' programs, and it relies on
+# the container around it being locked down. deploy/k3s/ does that.
+#
+# As in the Containerfile beside this one, the first stage runs on the machine
+# doing the build and cross-compiles, so no emulator is needed. The last
+# stage is the official Rust image for the target machine with one file added,
+# and nothing is run inside it.
+
+# Both are the official Rust image, pinned by digest.
+#
+# BUILDER (rust:1.100-alpine) only compiles the runner itself.
+#
+# RUST (rust:1.100-slim, Debian) is what students' programs are built with
+# and run on. It is the Debian one on purpose: on Alpine a program that
+# overflows its stack dies without a word, and the page on the stack teaches
+# from the message it prints everywhere else. Keep its version the same as
+# the rustc the pages are checked with (tools/check-rust.py).
+ARG BUILDER=docker.io/library/rust@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33
+ARG RUST=docker.io/library/rust@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67
+
+FROM --platform=$BUILDPLATFORM $BUILDER AS build
+ARG TARGETARCH
+WORKDIR /src
+COPY runner runner
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      arm64) target=aarch64-unknown-linux-musl ;; \
+      amd64) target=x86_64-unknown-linux-musl ;; \
+      *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    rustup target add "$target"; \
+    RUSTFLAGS="-C linker=rust-lld" \
+      cargo build --release --locked --manifest-path runner/Cargo.toml --target "$target"; \
+    cp "runner/target/$target/release/terakoya-runner" /terakoya-runner
+
+
+FROM $RUST
+
+COPY --from=build /terakoya-runner /usr/local/bin/terakoya-runner
+
+# /work is where programs are built and run. Mount an empty, size-limited
+# volume over it; the rest of the container can then be read-only.
+ENV TERAKOYA_RUNNER_LISTEN=0.0.0.0:8001 \
+    TERAKOYA_RUNNER_WORK=/work
+
+# Not root, and a number nothing else is likely to use: the limit on how many
+# processes a program may start counts everything run by the same user.
+USER 61234:61234
+EXPOSE 8001
+ENTRYPOINT ["/usr/local/bin/terakoya-runner"]

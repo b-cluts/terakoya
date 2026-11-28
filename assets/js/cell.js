@@ -117,6 +117,11 @@ export async function runRust(code, io, options = {}) {
       body: JSON.stringify({ lang: "rust", code, stdin: options.stdin || "", build_only: Boolean(options.buildOnly) }),
       signal: AbortSignal.timeout(RUST_LIMIT_MS),
     });
+    if (response.status === 503) {
+      io.problem("The terakoya could not run your program just now: it is busy, or its runner is away.\nWait a moment and run it again.");
+      io.absent?.();
+      return false;
+    }
     if (!response.ok) throw new Error(`the server answered ${response.status}`);
     result = await response.json();
   } catch (err) {
