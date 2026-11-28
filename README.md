@@ -146,6 +146,7 @@ Rust programs itself. If it is told where a runner is, it passes them on.
 | `TERAKOYA_SHIHAN_KEY_FILE` | file holding the shihan's key | none |
 | `TERAKOYA_SHIHAN_KEY` | the key itself, if there is no file | none |
 | `TERAKOYA_USER_HEADER` | request header naming the student | none |
+| `TERAKOYA_NAME_HEADER` | headers giving the name to show for them | none |
 | `TERAKOYA_RUNNER` | `host:port` of the Rust runner | none |
 
 **The shihan pages** are at `/shihan/`: a roster of every copybook with its
@@ -167,6 +168,10 @@ the student's browser, and carries whatever name they write on the cover of
 the door and names the user in a request header, set `TERAKOYA_USER_HEADER`
 to that header's name and the server will use it, ignoring names sent by
 browsers. Only do so if nothing but that guard can set the header.
+`TERAKOYA_NAME_HEADER` may list further headers, with commas, that give a
+name to show for the student; the first one present is used. A sign-in door
+that does all this is in `deploy/signin`, and `tools/try-signin.sh` runs it
+on your own machine with a stand-in sign-in service.
 
 **What it proves.** Every line is what a browser reported. The server did
 not watch the work. Until checks run on the server, a filled page is the

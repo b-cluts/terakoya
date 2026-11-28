@@ -83,6 +83,89 @@ that the brush cannot be reached. Everything else works.
 **A new key.** Delete the secret, make it again as in step 3, and restart
 the site.
 
+## Signing in
+
+`deploy/k3s` lets anyone on the network in, and a copybook is whoever its
+browser says it is. `deploy/signin` puts a door in front: a proxy
+(oauth2-proxy) that sends every visitor to a sign-in service and tells the
+site who signed in. In the real deployment the sign-in service is GitLab.
+
+    browser -> Traefik -> door -> site
+                           \-> the sign-in service (GitLab)
+
+With the door in place, a student's copybook is kept under their sign-in
+identity and carries their name without their typing it. Nothing but the
+door can reach the site, so nobody can claim to be someone else. The shihan
+signs in like anyone, and then still needs the key for the shihan pages.
+
+Apply **one** of the three folders: `deploy/k3s` (no door),
+`deploy/signin` (the door, with GitLab), or `deploy/signin-stand-in` (the
+door, with a stand-in sign-in service, for trying it).
+
+### Trying it on a desk machine
+
+    ARCH=amd64 tools/build-image.sh site
+    tools/try-signin.sh
+    python3 tools/signin-check.py
+
+The first starts the site, the door and the stand-in on this machine, using
+the same settings file the cluster uses. The second drives two browsers
+through it. This is the only way the door has been tested so far.
+
+### On the cluster, with the stand-in
+
+1. `tools/build-image.sh signin` fetches the door's and the stand-in's
+   images for arm64 into `dist-image/`. Load them on each Pi as in step 2
+   above.
+2. Choose two names your machines resolve to a Pi: one for the school and
+   one for the stand-in. Put them in `signin-stand-in/settings.env` and
+   `signin-stand-in/dex.yaml` (both say where), and the school's in
+   `k3s/ingress.yaml`.
+3. Make the door's secret. The first two values are the stand-in's own,
+   written in `dex.yaml`; the third is a random key for sealing cookies.
+
+       kubectl -n terakoya create secret generic door \
+         --from-literal=client-id=terakoya \
+         --from-literal=client-secret=stand-in-client-secret \
+         --from-literal=cookie-secret="$(head -c 32 /dev/urandom | base64 | tr -d '\n' | tr '+/' '-_')"
+
+4. `kubectl apply -k deploy/signin-stand-in`, then open the school. Sign in
+   as `hana@example.org` or `taro@example.org`, password `password`.
+
+The stand-in's students and password are in a public file. It is for trying
+the door and must not be left guarding anything.
+
+### With GitLab
+
+1. In GitLab, register an application (an administrator can make one for
+   the whole instance). Give it the redirect URI
+   `https://YOUR-SCHOOL-NAME/oauth2/callback` and the scopes `openid`,
+   `profile` and `email`. GitLab shows an application id and a secret.
+2. In `signin/settings.env`, set the first three lines: GitLab's address,
+   the school's callback address, and whether the school is served over
+   https.
+3. Make the secret as above, with GitLab's application id as `client-id`
+   and its secret as `client-secret`.
+4. `kubectl apply -k deploy/signin`.
+
+Not yet known, because no GitLab could be reached from where this was
+written:
+
+- **Which name GitLab gives.** The site asks the door for the student's
+  user name and falls back to their email address, and failing both shows
+  GitLab's number for them. Look at the shihan's roster after the first
+  sign-in to see which arrived. If it is not the one you want, the setting
+  is `TERAKOYA_NAME_HEADER` in `signin/site-behind-the-door.yaml`. The
+  door also has a GitLab-specific mode (`OAUTH2_PROXY_PROVIDER=gitlab`)
+  that may serve better; it was not tried.
+- **Certificates.** If GitLab's certificate comes from an authority of your
+  own, the door must be given that authority's certificate
+  (`OAUTH2_PROXY_PROVIDER_CA_FILES`, and a volume holding the file), or it
+  will refuse to talk to GitLab.
+- **https for the school.** The door's cookie is what makes a browser a
+  student. It should only travel over https, so the school's ingress wants
+  a certificate before real use.
+
 ## The ledger
 
 The ledger is the only thing here that cannot be made again. On k3s the
@@ -136,11 +219,10 @@ What it needs:
   needs leave to create and delete pods in one namespace and nothing more.
 - A way to know which student a request comes from that a student cannot
   forge. The copybook id a browser makes up is not that. Ruled on
-  2026-11-28: in real deployment students sign in with **GitLab**. The
-  server does not need to speak to GitLab itself: a sign-in proxy in front
-  of the site does, and names the student in a request header, which the
-  server already accepts (`TERAKOYA_USER_HEADER`). The proxy and its wiring
-  into the ingress are not written yet.
+  2026-11-28: in real deployment students sign in with **GitLab**, inside
+  the airgap. The door for that is built ("Signing in", above) and tried
+  against a stand-in; it gives each request the identity a student's pod
+  would be chosen by.
 - A cap on how many pods may exist at once, and what a student sees when
   the Pis are full.
 - Network rules so that a student's pod can be reached only by the site and
@@ -162,6 +244,10 @@ one for all.
   anywhere should fail.
 - How long a Pi 5 takes to compile a student's program is not measured. The
   limit is 30 seconds; on a desk machine it takes a third of a second.
+- The sign-in door has been run on a desk machine only, against the
+  stand-in only. On the cluster it adds a rule that nothing but the door
+  may reach the site; if the site's pod then never becomes ready, that rule
+  is the first thing to suspect.
 - Loading an image named `localhost/...` with `k3s ctr images import` and
   running it with `imagePullPolicy: IfNotPresent` is the usual way, but it
   has not been tried here.

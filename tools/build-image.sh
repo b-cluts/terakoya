@@ -7,6 +7,8 @@
 #   tools/build-image.sh                 both, for a Raspberry Pi (arm64)
 #   tools/build-image.sh site            only the first
 #   tools/build-image.sh runner          only the second
+#   tools/build-image.sh signin          fetch the sign-in door's images
+#                                        (not built here; see deploy/README.md)
 #   ARCH=amd64 tools/build-image.sh      for an ordinary desk machine
 #
 # For each image it leaves two things behind:
@@ -63,9 +65,40 @@ runner() {
     echo "checked: the runner image holds the $want compiler"
 }
 
+# Other people's images, for the sign-in door: fetched as they are, named
+# for the manifests, and written to files to carry. Each is pinned by the
+# digest for one kind of machine, never by the digest that covers them all
+# (Containerfile.runner says what went wrong when that was done).
+fetch() {  # fetch NAME TAG SOURCE ARM64_DIGEST AMD64_DIGEST
+    case "$ARCH" in arm64) digest="$4" ;; amd64) digest="$5" ;; *) echo "no $1 for $ARCH" >&2; exit 1 ;; esac
+    image="$PREFIX/$1:$2-$ARCH"
+    file="$root/dist-image/$1-$2-$ARCH.tar"
+    "$CONTAINER" pull -q "$3@$digest" >/dev/null
+    "$CONTAINER" tag "$3@$digest" "$image"
+    got="$("$CONTAINER" image inspect "$image" --format '{{.Architecture}}')"
+    [ "$got" = "$ARCH" ] || { echo "$image is for $got, not $ARCH: do not use it" >&2; exit 1; }
+    mkdir -p "$root/dist-image"
+    rm -f "$file"
+    "$CONTAINER" save -o "$file" "$image"
+    echo "image: $image"
+    echo "file:  ${file#"$root"/}  ($(du -h "$file" | cut -f1))"
+    echo
+}
+
+signin() {
+    fetch oauth2-proxy v7.15.6 quay.io/oauth2-proxy/oauth2-proxy \
+        sha256:694eee97720cc1f211b3aaeff32e43ea5db9dd2826c00ef8f8fd2ea93ffddd12 \
+        sha256:01da265f8e371e6d3043b97829e171f3e4d53f9dc3817be15fb4fc29c92fe2a6
+    # The stand-in sign-in service, for trying the door without GitLab.
+    fetch dex v2.41.1 ghcr.io/dexidp/dex \
+        sha256:4ef1c507feb9cdb4c0c06c19823562b2ab4631659710ce4219a9c5261750a2de \
+        sha256:bdf1b97afc58a4b5696348d9f15f02654688a9620cf4ca510ff36fcbbf54a86e
+}
+
 case "${1:-both}" in
     site) site ;;
     runner) runner ;;
     both) site; runner ;;
-    *) echo "usage: tools/build-image.sh [site|runner|both]" >&2; exit 2 ;;
+    signin) signin ;;
+    *) echo "usage: tools/build-image.sh [site|runner|both|signin]" >&2; exit 2 ;;
 esac

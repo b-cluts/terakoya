@@ -1,0 +1,17 @@
+# The site takes its students' names from the door.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site
+spec:
+  template:
+    spec:
+      containers:
+        - name: site
+          env:
+            # Who the student is: the sign-in service's own id for them,
+            # which stays the same if they change their user name.
+            - {name: TERAKOYA_USER_HEADER, value: X-Forwarded-User}
+            # What to call them: their user name if the sign-in service
+            # gives one, else their address.
+            - {name: TERAKOYA_NAME_HEADER, value: "X-Forwarded-Preferred-Username,X-Forwarded-Email"}

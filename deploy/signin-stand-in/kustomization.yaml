@@ -1,0 +1,26 @@
+# deploy/signin with a stand-in sign-in service (Dex) where GitLab will be.
+# FOR TRYING THE DOOR ONLY: its two students and their password are written
+# in dex.yaml for all to read.
+#
+#   kubectl apply -k deploy/signin-stand-in
+#
+# Before that: put your own names in settings.env and dex.yaml (both say
+# where), and make the secret (see ../README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: terakoya
+
+resources:
+  - ../signin
+  - dex.yaml
+
+# Lay the stand-in's settings over the real ones.
+configMapGenerator:
+  - name: door
+    behavior: merge
+    envs: [settings.env]
+
+images:
+  - name: dex
+    newName: localhost/dex
+    newTag: v2.41.1-arm64

@@ -1,0 +1,61 @@
+# The door: oauth2-proxy. Every request passes through it. One without a
+# sign-in cookie is sent to the sign-in service; one with it is passed to
+# the site with headers saying who signed in.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: door
+  labels: {app: door}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: door}
+  template:
+    metadata:
+      labels: {app: door}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: door
+          image: oauth2-proxy
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 4180}
+          envFrom:
+            - configMapRef: {name: door}
+          env:
+            # Made by hand; the pod waits until the secret exists.
+            - name: OAUTH2_PROXY_CLIENT_ID
+              valueFrom: {secretKeyRef: {name: door, key: client-id}}
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: door, key: client-secret}}
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom: {secretKeyRef: {name: door, key: cookie-secret}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /ping, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /ping, port: http}
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: door
+spec:
+  selector: {app: door}
+  ports:
+    - {name: http, port: 80, targetPort: http}

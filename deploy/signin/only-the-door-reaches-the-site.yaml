@@ -1,0 +1,31 @@
+# The site believes the door's headers, so nothing but the door may reach
+# the site. Without this rule, any pod in the cluster could call the site
+# and name itself as any student.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: site
+spec:
+  podSelector:
+    matchLabels: {app: site}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: door}
+      ports:
+        - {protocol: TCP, port: 8000}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: runner}
+      ports:
+        - {protocol: TCP, port: 8001}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}

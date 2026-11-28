@@ -1,0 +1,99 @@
+# The stand-in sign-in service: Dex, with two made-up students.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dex
+data:
+  dex.yaml: |
+    # CHANGE the two host names here to match settings.env.
+    issuer: http://signin.home.arpa/dex
+    storage: {type: memory}
+    web: {http: 0.0.0.0:5556}
+    oauth2: {skipApprovalScreen: true}
+    staticClients:
+      - id: terakoya
+        name: the terakoya
+        # Use these two as client-id and client-secret in the door's secret.
+        secret: stand-in-client-secret
+        redirectURIs: ["http://terakoya.home.arpa/oauth2/callback"]
+    enablePasswordDB: true
+    # Two students. The password of each is: password
+    staticPasswords:
+      - email: hana@example.org
+        username: hana
+        userID: "1001"
+        hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+      - email: taro@example.org
+        username: taro
+        userID: "1002"
+        hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dex
+  labels: {app: dex}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: dex}
+  template:
+    metadata:
+      labels: {app: dex}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: dex
+          image: dex
+          imagePullPolicy: IfNotPresent
+          command: [dex, serve, /etc/dex/dex.yaml]
+          ports:
+            - {name: http, containerPort: 5556}
+          volumeMounts:
+            - {name: config, mountPath: /etc/dex, readOnly: true}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /dex/.well-known/openid-configuration, port: http}
+            periodSeconds: 10
+      volumes:
+        - name: config
+          configMap: {name: dex}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dex
+spec:
+  selector: {app: dex}
+  ports:
+    - {name: http, port: 5556, targetPort: http}
+---
+# Browsers reach the stand-in by a name of its own. CHANGE THE HOST.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dex
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: signin.home.arpa
+      http:
+        paths:
+          - path: /dex
+            pathType: Prefix
+            backend:
+              service:
+                name: dex
+                port: {name: http}

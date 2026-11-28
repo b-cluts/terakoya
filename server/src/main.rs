@@ -24,6 +24,9 @@
 //! TERAKOYA_SHIHAN_KEY        the key itself, if there is no file
 //! TERAKOYA_USER_HEADER       a request header that names the student, set
 //!                            by whatever guards the door (optional)
+//! TERAKOYA_NAME_HEADER       more headers from the same guard, giving the
+//!                            name to show for them: a list with commas,
+//!                            the first one present is used (optional)
 //! TERAKOYA_RUNNER            host:port of the Rust runner (optional)
 //! ```
 //!
@@ -260,6 +263,9 @@ struct App {
     ledger: Mutex<Ledger>,
     key: Option<String>,
     user_header: Option<String>,
+    /// More headers from the same door, giving the name to show for them.
+    /// The first that is present and not empty is used.
+    name_headers: Vec<String>,
     /// `host:port` of the Rust runner, if there is one.
     runner: Option<String>,
     /// How many programs are with the runner right now.
@@ -373,16 +379,23 @@ impl App {
         }
     }
 
+    /// The name the door gives a student it has named: what the name header
+    /// says, or failing that the id itself.
+    fn door_name(&self, req: &Req, id: &str) -> String {
+        self.name_headers
+            .iter()
+            .filter_map(|header| req.header(header))
+            .map(|name| name.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect::<String>().trim().to_string())
+            .find(|name| !name.is_empty())
+            .unwrap_or_else(|| id.chars().take(MAX_NAME).collect())
+    }
+
     fn whoami(&self, req: &Req) -> Resp {
         let fixed = self.user_header.is_some();
-        let known = self.student(req).ok().and_then(|(id, _)| {
-            let ledger = self.ledger.lock().unwrap();
-            ledger.book.students.get(&id).map(|s| (id.clone(), s.name.clone()))
-        });
-        let name = match (&known, fixed) {
-            (Some((id, _)), true) => Some(id.clone()),
-            (Some((_, name)), false) => name.clone(),
-            (None, _) => self.student(req).ok().filter(|(_, fixed)| *fixed).map(|(id, _)| id),
+        let name = match self.student(req) {
+            Ok((id, true)) => Some(self.door_name(req, &id)),
+            Ok((id, false)) => self.ledger.lock().unwrap().book.students.get(&id).and_then(|s| s.name.clone()),
+            Err(_) => None,
         };
         Resp::json(200, serde_json::json!({"ledger": true, "fixed": fixed, "name": name}))
     }
@@ -401,7 +414,9 @@ impl App {
         }
         let now = now_iso();
         let mut entries = Vec::new();
-        if let (Some(name), false) = (&report.name, fixed) {
+        // The name on the cover: the door's if it named them, else their own.
+        let cover = if fixed { Some(self.door_name(req, &student)) } else { report.name.clone() };
+        if let Some(name) = cover {
             let name: String = name.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
             let name = name.trim().to_string();
             if !name.is_empty() {
@@ -483,7 +498,7 @@ impl App {
         let ledger = self.ledger.lock().unwrap();
         let blank = Student::default();
         let student = ledger.book.students.get(&id).unwrap_or(&blank);
-        let name = if fixed { Some(id.clone()) } else { student.name.clone() };
+        let name = if fixed { Some(self.door_name(req, &id)) } else { student.name.clone() };
         Resp::json(200, serde_json::json!({"name": name, "letters": self.letters(student)}))
     }
 
@@ -795,6 +810,9 @@ fn start() -> Result<(App, String), String> {
         ledger: Mutex::new(ledger),
         key,
         user_header: env("TERAKOYA_USER_HEADER").map(|h| h.to_ascii_lowercase()),
+        name_headers: env("TERAKOYA_NAME_HEADER")
+            .map(|list| list.split(',').map(|h| h.trim().to_ascii_lowercase()).filter(|h| !h.is_empty()).collect())
+            .unwrap_or_default(),
         runner: env("TERAKOYA_RUNNER"),
         running: AtomicUsize::new(0),
     };
@@ -915,6 +933,7 @@ mod tests {
             ledger: Mutex::new(Ledger { book: Book::default(), file: None, path: None }),
             key: Some(KEY.into()),
             user_header: user_header.map(String::from),
+            name_headers: Vec::new(),
             runner: None,
             running: AtomicUsize::new(0),
         }
@@ -1053,12 +1072,42 @@ mod tests {
         let who = [("x-forwarded-user", "hana@example.org"), ("x-copybook-id", ID)];
         let body = r#"{"name":"Someone Else","events":[{"kind":"page_filled","page":"beads/the-bit"}]}"#;
         let resp = app.handle(&req("POST", "/api/copybook/events", &who, body));
-        assert_eq!(String::from_utf8(resp.body).unwrap(), r#"{"ok":true,"written":1}"#);
+        // Two lines: the name the door gave, and the page.
+        assert_eq!(String::from_utf8(resp.body).unwrap(), r#"{"ok":true,"written":2}"#);
         let roster = shihan(&app, "/shihan/");
         assert!(roster.contains("student?id=hana@example.org"));
         assert!(!roster.contains("Someone Else"), "a named door ignores names from the browser");
         assert_eq!(app.handle(&req("POST", "/api/copybook/events", &[("x-copybook-id", ID)], body)).status, 401);
         shihan(&app, "/shihan/student?id=hana%40example.org");
+    }
+
+    #[test]
+    fn the_door_can_give_a_name_to_show_beside_the_id() {
+        let mut app = app(Some("x-forwarded-user"));
+        app.name_headers = vec!["x-forwarded-preferred-username".into(), "x-forwarded-email".into()];
+        let who = [("x-forwarded-user", "4217"), ("x-forwarded-preferred-username", "hana")];
+        let body = r#"{"name":"Someone Else","events":[{"kind":"page_filled","page":"beads/the-bit"}]}"#;
+        app.handle(&req("POST", "/api/copybook/events", &who, body));
+        let roster = shihan(&app, "/shihan/");
+        assert!(roster.contains("student?id=4217") && roster.contains("hana"), "{roster}");
+        assert!(!roster.contains("Someone Else"));
+        let me: serde_json::Value =
+            serde_json::from_slice(&app.handle(&req("GET", "/api/copybook/whoami", &who, "")).body).unwrap();
+        assert_eq!((me["fixed"].as_bool(), me["name"].as_str()), (Some(true), Some("hana")));
+        let letter: serde_json::Value =
+            serde_json::from_slice(&app.handle(&req("GET", "/api/copybook/letter", &who, "")).body).unwrap();
+        assert_eq!(letter["name"], "hana");
+        // The second header serves when the first is missing or empty.
+        let by_email = [("x-forwarded-user", "4217"), ("x-forwarded-preferred-username", " "), ("x-forwarded-email", "hana@example.org")];
+        let second: serde_json::Value =
+            serde_json::from_slice(&app.handle(&req("GET", "/api/copybook/whoami", &by_email, "")).body).unwrap();
+        assert_eq!(second["name"], "hana@example.org");
+        // With no name given, the id stands in.
+        let bare: serde_json::Value = serde_json::from_slice(
+            &app.handle(&req("GET", "/api/copybook/whoami", &[("x-forwarded-user", "4217")], "")).body,
+        )
+        .unwrap();
+        assert_eq!(bare["name"], "4217");
     }
 
     #[test]
