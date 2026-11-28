@@ -76,9 +76,9 @@ You can split a change you are not standing in, too, with `-r` and its
 letters, exactly as on the other commands.
 
 If you run `jj split` and name no file at all, jj opens a chooser that
-fills the window, with a list of files to tick. It can split a single file
-between two changes, line by line. That is for another day. Press **q** to
-leave it, and nothing is changed.
+fills the window. It can split a single file between two changes, line by
+line, and it is the next page. If you land in it by accident, press **q**
+to leave, and nothing is changed.
 :::
 
 ::: master

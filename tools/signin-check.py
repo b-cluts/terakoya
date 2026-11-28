@@ -262,6 +262,19 @@ def walks(b):
         met = b.js_async(WAIT, "term.met.every(Boolean) && term.met")
         check(f"{desk.stem}: the walk meets every goal, in the pod", met or b.js("return document.querySelector('tera-term').met"),
               [True] * len(spec["goals"]))
+        if "keys" not in spec:
+            continue
+        # The page's own way, key by key, where it is not a row of commands.
+        b.go(f"/changes/{desk.stem}.html")
+        b.js_async(WAIT, "term.querySelector('.open')")
+        b.js("document.querySelector('tera-term .open').click()")
+        b.js_async(WAIT, "term.running && /\\$ $/.test(term.screenText)")
+        for key in spec["keys"]:
+            b.js("document.querySelector('tera-term').send(arguments[0])", key)
+            time.sleep(1.5 if len(key) > 1 or key == "c" else 0.6)
+        met = b.js_async(WAIT, "term.met.every(Boolean) && term.met")
+        check(f"{desk.stem}: done the page's way, key by key, it meets every goal too",
+              met or b.js("return document.querySelector('tera-term').met"), [True] * len(spec["goals"]))
 
 
 def whoami(b, headers=None):

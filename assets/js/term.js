@@ -32,7 +32,10 @@
 // page's task, for tools/check-terms.py, which sets the desk out with the
 // real jj, walks the walk, and makes sure every goal ends up met. Give
 // every desk one, with plain commands in place of anything done in an
-// editor. "also" may hold further walks (a list of lists): other ways a
+// editor. "keys" may hold the very keystrokes of doing it the page's way,
+// where that way cannot be written as commands (a chooser that fills the
+// screen); tools/signin-check.py types them at the real terminal. "also"
+// may hold further walks (a list of lists): other ways a
 // student might go through the page, each of which must end the same.
 //
 // Beside the terminal the element draws the repository's changes as jj has

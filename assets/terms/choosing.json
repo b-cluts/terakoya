@@ -1,0 +1,27 @@
+{
+ "setup": "set -e\njj git init . >/dev/null 2>&1\ngit init -q --bare \"$HOME/school.git\"\njj git remote add origin \"$HOME/school.git\" >/dev/null 2>&1\nprintf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt\njj describe -m 'the pond poem' >/dev/null 2>&1\njj new -m 'the crow poem' >/dev/null 2>&1\nprintf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt\njj bookmark create main -r @ >/dev/null 2>&1\njj git push --bookmark main >/dev/null 2>&1\nJJ_USER=Yuki JJ_EMAIL=yuki@terakoya.example jj new main -m 'the moon poem' >/dev/null 2>&1\nprintf 'the harvest moon\\nI stroll round the pond\\ntill the night is through\\n' > moon.txt\nJJ_USER=Yuki JJ_EMAIL=yuki@terakoya.example jj st >/dev/null 2>&1\njj new -m 'the snow poem' >/dev/null 2>&1\nprintf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt\njj new main -m 'a draft' >/dev/null 2>&1\nprintf 'not sure yet\\n' > draft.txt\njj new >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Show main and everything that led up to it: jj log -r '::main'",
+   "check": "grep -Eq '^ *jj +log +(-r|--revisions?) +.*::' ~/.bash_history"
+  },
+  {
+   "say": "Find changes by what they say or what they touch: description(...) or files(...)",
+   "check": "grep -Eq '^ *jj +log +(-r|--revisions?) +.*(description|files)\\(' ~/.bash_history"
+  },
+  {
+   "say": "Find the change that is not yours: author(...)",
+   "check": "grep -Eq '^ *jj +log +(-r|--revisions?) +.*author\\(' ~/.bash_history"
+  },
+  {
+   "say": "Join two questions into one, with & or | or ~",
+   "check": "grep -Eq '^ *jj +log +(-r|--revisions?) +.*[&|~]' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "jj log -r '::main'",
+  "jj log -r 'files(\"crow.txt\")'",
+  "jj log -r 'author(substring:\"Yuki\")'",
+  "jj log -r 'main:: & ~description(substring:\"poem\")'"
+ ]
+}

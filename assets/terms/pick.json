@@ -1,0 +1,30 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jmups in\\nthe sound of water\\n\\non a bare branch\\na crow has settled\\nautumn evening\\n' > poems.txt && jj describe -m 'two poems' >/dev/null 2>&1 && jj new -m 'two things at once' >/dev/null 2>&1 && sed -i 's/jmups/jumps/' poems.txt && printf '\\nthe first snow\\nthe leaves of the daffodil\\nbending together\\n' >> poems.txt && jj st >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Split the change in two: the mended spelling below, the new poem above",
+   "check": "jj file show --ignore-working-copy -r '@--' poems.txt | grep -q jmups && jj file show --ignore-working-copy -r '@-' poems.txt | grep -q jumps && ! jj file show --ignore-working-copy -r '@-' poems.txt | grep -q 'first snow' && jj file show --ignore-working-copy -r '@' poems.txt | grep -q 'first snow'"
+  },
+  {
+   "say": "Give each half a description of its own",
+   "check": "jj file show --ignore-working-copy -r '@-' poems.txt | grep -q jumps && ! jj file show --ignore-working-copy -r '@-' poems.txt | grep -q 'first snow' && ! jj log --ignore-working-copy --no-graph -r '(@ | @-) & (description(substring:\"two things\") | description(exact:\"\"))' -T '\"x\\n\"' | grep -q x"
+  }
+ ],
+ "walk": [
+  "jj file show -r @- poems.txt | sed 's/jmups/jumps/' > \"$TMPDIR/mended\" && cp \"$TMPDIR/mended\" poems.txt",
+  "jj describe -m 'mend the spelling'",
+  "jj new -m 'a third poem'",
+  "printf '\\nthe first snow\\nthe leaves of the daffodil\\nbending together\\n' >> poems.txt",
+  "jj st"
+ ],
+ "keys": [
+  "jj split\r",
+  "f",
+  "\u001b[B",
+  " ",
+  "c",
+  "\u0018",
+  "jj describe -r @- -m 'mend the spelling'\r",
+  "jj describe -m 'a third poem'\r"
+ ]
+}

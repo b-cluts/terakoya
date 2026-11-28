@@ -28,14 +28,16 @@ Ruled 2026-11-28, and built the same day: a subject that teaches jujutsu
 running the real jj (0.47.1), with git, nano and vim. How it is put together
 is in README.md and deploy/README.md.
 
-Twelve pages are written (`pages/06-changes/`): why keep history; the
+Fifteen pages are written (`pages/06-changes/`): why keep history; the
 change you are standing in; one change after another; looking back; going
-back; tidying; splitting a change; nothing is lost; bookmarks and sending;
-moving a change; when two changes disagree; someone else's work. Each
-page's task has been done at the real terminal on the Pi by the browser
-test, and against jj on a desk machine by `tools/check-terms.py`.
+back; tidying; splitting a change; splitting a file line by line; nothing
+is lost; bookmarks and sending; saying which changes; moving a change; when
+two changes disagree; someone else's work; when you and a classmate
+disagree. Each page's task has been done at the real terminal on the Pi by
+the browser test, and against jj on a desk machine by
+`tools/check-terms.py`.
 
-On the last page the student has a classmate, played by the desk: a script
+On the last two pages the student has a classmate, played by the desk: a script
 on the practice shelf that adds a change of its own when the student's push
 arrives. So fetching, a refused push and the fork that follows are all met
 for real, in the student's own pod.
@@ -51,10 +53,15 @@ Still open:
   about it. Both want deciding once the school is only ever served with
   pods.
 - **Where it stops.** Ruled: it need not stop at the jj dojo's door, since
-  the school teaches and the dojo has students prove. Candidates for more
-  pages: a little of the language for naming changes (revsets); splitting
-  one file between two changes with the chooser; `jj resolve` with a tool;
-  a classmate who alters the same line, so that fetching ends in a conflict.
+  the school teaches and the dojo has students prove. Left out on purpose:
+  `jj resolve` with a merge tool. Mending the markers by hand is taught, and
+  `jj resolve --list` is mentioned; the tools add little for a beginner at
+  a terminal, and the two built-in ones are named `:ours` and `:theirs` in
+  a way that is easy to get backwards.
+- **A fault in jj's chooser.** In the chooser of `jj split`, pressing `?`
+  for help makes jj 0.47.1 fall over in a window the size of the page's
+  terminal. The page tells students not to press it. Worth trying again
+  when jj is next moved to a newer version.
 - **The Alpine packages in the image are not pinned** (git, nano, vim,
   bash). jj is.
 

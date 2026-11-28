@@ -3,7 +3,7 @@ title = "Someone else's work"
 summary = "The shelf is shared. Fetching what a classmate pushed, and what to do when you forgot to."
 +++
 
-On the ninth page you pushed your work to a shelf. A shelf is worth having
+On the tenth page you pushed your work to a shelf. A shelf is worth having
 because **other people use it too**. They push their changes there, and you
 fetch them.
 
