@@ -21,6 +21,51 @@ matters are spelled out further in [deploy/README.md](deploy/README.md).
   Nothing calls a model, and the battery has not been run against one.
 - **Checks the server witnesses.** The ledger records what browsers report.
 
+## A path for learning jj
+
+Ruled 2026-11-28: a subject that teaches jujutsu (jj) in the school's own
+way, with a window to practise in beside the words.
+
+- **The real jj stands behind the window**, running in the student's own
+  pod, never a pretend one written for the page. The student types real
+  commands against a real small repository. The page draws the graph beside
+  the terminal from the repository's true state, and a page's goal is
+  checked against that state.
+- **An image of its own, lean and made for the purpose**: jj and what it
+  needs, and no compiler. A student would have this pod as well as, not
+  instead of, their Rust one, and the keeper would have to know both kinds.
+- **What it needs built:** that image; a way for a page to send commands to
+  the pod and read back the repository's state; "begin this page's
+  repository afresh"; the graph drawn in the page; the pages.
+
+A first ladder, each a page of model, copy and vary. To be argued page by
+page before any is written:
+
+1. Why keep history at all: snapshots, and no commands yet.
+2. The working copy is already a change: `jj st`, `jj log`.
+3. Saying what a change is, and starting the next: `jj describe`, `jj new`.
+4. Looking back: `jj show`, `jj diff`.
+5. Going back, and the graph growing a second line: `jj edit`, and
+   `jj new` on an older change.
+6. Tidying: `jj squash`, `jj abandon`.
+7. Nothing is lost: `jj undo` and the operation log.
+8. Bookmarks, and pushing to a practice remote.
+
+A side path: conflicts.
+
+Open:
+
+- **Where the jj dojo begins.** The path should stop at its door. The
+  estate's owner is to look.
+- **Which jj.** One version, pinned, and the same one the dojo uses if that
+  can be known: jj's commands and output still change between versions.
+- **Whether the image needs git as well.** Recent jj calls the `git`
+  program to push and fetch, which page 8 would need. To be checked against
+  the pinned version.
+- **How the student changes files** between commands. A page needs them to
+  edit something for jj to notice: a few plain commands in the pod, or an
+  editor box in the page that writes the file.
+
 ## Deployment
 
 - **GitLab sign-in**, inside the airgap. The door is built and tried against
