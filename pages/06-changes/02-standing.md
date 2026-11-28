@@ -3,19 +3,11 @@ title = "The change you are standing in"
 summary = "With jj you are always inside a change. Seeing it, adding to it, and saying what it is."
 +++
 
-When you write, you make mistakes, and you change your mind. So people who
-write programs keep every version of their work, not only the last. A tool
-that does this keeping is called **version control**, and the one this
-school teaches is called **jj** (the word is *jujutsu*, said in two letters).
+On the last page you read a history that someone else had made. Now you
+make one.
 
-jj keeps your work as a row of **changes**. A change is one step: "added the
-third line", "mended the spelling". Each change remembers what the files
-looked like when it was made, so any of them can be looked at again later.
-
-This page has a real terminal on it. It is not the pretend desk of the
-earlier pages: it runs on one of the school's machines, in a small room of
-your own, and jj is installed there. Nothing you do in it can harm anything.
-If it gets into a muddle, **Begin afresh** sets the desk out again as it was.
+The terminal on this page is the same real one. If it gets into a muddle,
+**Begin afresh** sets the desk out again as it was.
 
 ## You are always in a change
 

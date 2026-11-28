@@ -1,0 +1,18 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  -m 'a quieter ending' >/dev/null 2>&1 && sed -i 's/the sound of water/a small sound/' pond.txt && jj new 'description(substring:\"pond\")' -m 'a louder ending' >/dev/null 2>&1 && sed -i 's/the sound of water/SPLASH/' pond.txt && jj st >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Move the louder ending onto the quieter one, and meet the conflict",
+   "check": "jj log --ignore-working-copy --no-graph -r 'conflicts()' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Mend pond.txt so that it reads as you want, with no markers left",
+   "check": "test \"$(jj log --ignore-working-copy --no-graph -r 'heads(all())' -T '\"x\\n\"' | wc -l)\" -eq 1 && ! grep -q '^[<>%+\\\\]\\{7\\}' pond.txt && ! jj log --ignore-working-copy --no-graph -r 'conflicts()' -T '\"x\\n\"' | grep -q x"
+  }
+ ],
+ "walk": [
+  "jj rebase -s @ -o 'description(substring:\"quieter\")'",
+  "printf 'an old pond\\na frog jumps in\\nSPLASH, and then a small sound\\n' > pond.txt",
+  "jj st"
+ ]
+}

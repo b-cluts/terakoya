@@ -1,0 +1,17 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\n' > pond.txt && jj describe -m 'the first line' >/dev/null 2>&1 && jj new  -m 'the second line' >/dev/null 2>&1 && printf 'a frog jumps in\\n' >> pond.txt && jj new  -m 'the last line' >/dev/null 2>&1 && printf 'the sound of water\\n' >> pond.txt && jj new  >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Read the poem as it stands: cat pond.txt",
+   "check": "grep -Eq '^ *cat +pond\\.txt' ~/.bash_history"
+  },
+  {
+   "say": "Ask jj how it came to be: jj log",
+   "check": "grep -Eq '^ *jj +log' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "cat pond.txt",
+  "jj log"
+ ]
+}

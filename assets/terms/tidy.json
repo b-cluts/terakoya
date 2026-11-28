@@ -1,0 +1,17 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  -m 'scribbles' >/dev/null 2>&1 && printf 'not a poem at all\\n' > junk.txt && jj new  -m 'the crow poem' >/dev/null 2>&1 && printf 'on a bare branch\\na crow has setled\\nautumn evening\\n' > crow.txt && jj new  >/dev/null 2>&1 && sed -i 's/setled/settled/' crow.txt && jj st >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Fold the mending into the crow poem's change: jj squash",
+   "check": "jj file show --ignore-working-copy -r 'description(substring:\"crow\")' crow.txt | grep -q settled"
+  },
+  {
+   "say": "Throw the scribbles away: jj abandon, with that change's letters",
+   "check": "! jj log --ignore-working-copy --no-graph -r 'files(\"junk.txt\")' -T '\"x\\n\"' | grep -q x"
+  }
+ ],
+ "walk": [
+  "jj squash",
+  "jj abandon 'description(substring:\"scribbles\")'"
+ ]
+}

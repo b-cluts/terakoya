@@ -1,0 +1,25 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  -m 'the crow poem' >/dev/null 2>&1 && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && jj new  >/dev/null 2>&1 && git init -q --bare \"$HOME/school.git\" && jj git remote add origin \"$HOME/school.git\" >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Put a bookmark called main on the crow poem's change",
+   "check": "jj log --ignore-working-copy --no-graph -r main -T '\"x\\n\"' 2>/dev/null | grep -q x"
+  },
+  {
+   "say": "Send it to the school's shelf: jj git push",
+   "check": "git --git-dir=\"$HOME/school.git\" show main:crow.txt >/dev/null 2>&1"
+  },
+  {
+   "say": "Write snow.txt, describe it, move main up to it, and push again",
+   "check": "git --git-dir=\"$HOME/school.git\" show main:snow.txt >/dev/null 2>&1"
+  }
+ ],
+ "walk": [
+  "jj bookmark create main -r @-",
+  "jj git push --bookmark main",
+  "printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt",
+  "jj describe -m 'the snow poem'",
+  "jj bookmark move main --to @",
+  "jj git push"
+ ]
+}

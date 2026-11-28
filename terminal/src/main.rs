@@ -163,6 +163,11 @@ fn surroundings(command: &mut Command, work: &Path) {
         .env("TERM", "xterm-256color")
         .env("LANG", "C.UTF-8")
         .env("EDITOR", "nano")
+        // The shell writes each line it is given to a file as it goes, so
+        // that a page can tell what has been run (a goal such as "look at
+        // the log" leaves no other trace).
+        .env("HISTFILE", work.join("home").join(".bash_history"))
+        .env("PROMPT_COMMAND", "history -a")
         .env("PS1", "\\[\\e[2m\\]\\W\\[\\e[0m\\] $ ")
         // jj asks who you are before it will describe a change. A student
         // is not asked to configure anything before their first page.

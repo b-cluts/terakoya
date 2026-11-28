@@ -12,7 +12,8 @@
 //
 //   {
 //     "setup": "jj git init . && echo hello > page.txt",
-//     "goals": [ { "say": "Describe the change", "check": "jj log ... | grep -q ..." } ]
+//     "goals": [ { "say": "Describe the change", "check": "jj log ... | grep -q ..." } ],
+//     "walk":  [ "jj describe -m 'the last line'" ]
 //   }
 //
 // "setup" is a shell script run in an empty folder before the student's
@@ -22,6 +23,16 @@
 // jj `--ignore-working-copy` unless the check must see edits the student has
 // not yet shown to jj: without it the check itself makes jj take a snapshot,
 // which then appears in the student's operation log.
+//
+// The shell writes every line it is given to ~/.bash_history as it goes, so
+// a check can also ask what has been run:
+//   grep -Eq '^ *jj +log' ~/.bash_history
+//
+// "walk" is not used by the page. It is the commands of someone doing the
+// page's task, for tools/check-terms.py, which sets the desk out with the
+// real jj, walks the walk, and makes sure every goal ends up met. Give
+// every desk one, with plain commands in place of anything done in an
+// editor.
 //
 // Beside the terminal the element draws the repository's changes as jj has
 // them, redrawn whenever the terminal goes quiet.

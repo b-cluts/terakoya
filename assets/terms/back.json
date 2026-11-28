@@ -1,0 +1,28 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jmups in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  -m 'the crow poem' >/dev/null 2>&1 && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && jj new  -m 'the snow poem' >/dev/null 2>&1 && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt && jj new  >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Go back into the pond poem's change with jj edit",
+   "check": "jj log --ignore-working-copy --no-graph -r '@ & files(\"pond.txt\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Mend the slip there (jmups should be jumps), and let jj see it",
+   "check": "jj file show --ignore-working-copy -r 'files(\"pond.txt\")' pond.txt | grep -q 'a frog jumps in'"
+  },
+  {
+   "say": "Come back to the top: jj new on the snow poem's change",
+   "check": "jj file show --ignore-working-copy -r 'files(\"pond.txt\")' pond.txt | grep -q jumps && jj log --ignore-working-copy --no-graph -r '@- & files(\"snow.txt\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Start a side line: jj new on the crow poem's change",
+   "check": "test \"$(jj log --ignore-working-copy --no-graph -r 'heads(all())' -T '\"x\\n\"' | wc -l)\" -ge 2"
+  }
+ ],
+ "walk": [
+  "jj edit 'files(\"pond.txt\")'",
+  "sed -i 's/jmups/jumps/' pond.txt",
+  "jj st",
+  "jj new 'files(\"snow.txt\")'",
+  "jj new 'files(\"crow.txt\")'"
+ ]
+}

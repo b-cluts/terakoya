@@ -1,0 +1,24 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Write crow.txt, and describe the change",
+   "check": "jj log --ignore-working-copy --no-graph -r 'files(\"crow.txt\") & ~description(exact:\"\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Step on to a new change with jj new",
+   "check": "jj log --ignore-working-copy --no-graph -r 'files(\"crow.txt\") & ~description(exact:\"\") & ~@' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Write snow.txt in the new change, and describe that one too",
+   "check": "jj log --ignore-working-copy --no-graph -r 'files(\"snow.txt\") & ~description(exact:\"\") & ~files(\"crow.txt\")' -T '\"x\\n\"' | grep -q x"
+  }
+ ],
+ "walk": [
+  "printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt",
+  "jj describe -m 'the crow poem'",
+  "jj new",
+  "printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt",
+  "jj describe -m 'the snow poem'"
+ ]
+}

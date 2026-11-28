@@ -41,6 +41,11 @@ result with the same expectations.
 `python3 tools/check-placement.py` runs every program shown on the "Find your
 place" page and checks that the answer marked right is what really happens.
 
+`python3 tools/check-terms.py` checks the desks of the jj pages with the `jj`
+on your machine: it sets each one out, does the page's task, and makes sure
+every goal ends up met. The pages are written for jj 0.47.1, and it says
+which jj it ran.
+
 ## Layout
 
 | Path | What it holds |

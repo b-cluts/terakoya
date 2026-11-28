@@ -1,0 +1,16 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  -m 'the crow poem' >/dev/null 2>&1 && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && jj new  -m 'the snow poem' >/dev/null 2>&1 && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt && jj new 'description(substring:\"pond\")' -m 'the moon poem' >/dev/null 2>&1 && printf 'the harvest moon\\nI stroll round the pond\\ntill the night is through\\n' > moon.txt && jj st >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Move the moon poem's change onto the snow poem's: jj rebase",
+   "check": "jj log --ignore-working-copy --no-graph -r '@- & files(\"snow.txt\")' -T '\"x\\n\"' | grep -q x && jj log --ignore-working-copy --no-graph -r '@ & files(\"moon.txt\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "One line again, with all four poems in it",
+   "check": "test \"$(jj log --ignore-working-copy --no-graph -r 'heads(all())' -T '\"x\\n\"' | wc -l)\" -eq 1 && test \"$(ls *.txt | wc -l)\" -eq 4"
+  }
+ ],
+ "walk": [
+  "jj rebase -s @ -o 'files(\"snow.txt\")'"
+ ]
+}

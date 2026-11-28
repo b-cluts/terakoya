@@ -26,6 +26,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+from pathlib import Path
 import urllib.request
 
 DOOR = os.environ.get("DOOR", "http://127.0.0.1:8138").rstrip("/")
@@ -239,6 +240,30 @@ def terminal(b):
           b.js_async(WAIT, "term.running && term.changes.length === 3 && term.changes[0].empty && term.changes[0].description === ''"), True)
 
 
+def walks(b):
+    """Every jj page's task, done at the real terminal in the pod: the walk
+    each desk gives (tools/check-terms.py checks the same walks against the
+    jj on this machine)."""
+    desks = sorted((Path(__file__).resolve().parent.parent / "assets/terms").glob("*.json"))
+    for desk in desks:
+        spec = json.loads(desk.read_text())
+        b.go(f"/changes/{desk.stem}.html")
+        b.js_async(WAIT, "term.querySelector('.open')")
+        b.js("document.querySelector('tera-term .open').click()")
+        if b.js_async(WAIT, "term.running && /\\$ $/.test(term.screenText)") is not True:
+            check(f"{desk.stem}: the terminal opens", False, True)
+            continue
+        for step in spec["walk"]:
+            b.js("document.querySelector('tera-term').send(arguments[0])", step + "\r")
+            # The pager, if the answer was long: leave it.
+            time.sleep(0.6)
+            b.js("document.querySelector('tera-term').send('q\\u0008')")
+            time.sleep(0.4)
+        met = b.js_async(WAIT, "term.met.every(Boolean) && term.met")
+        check(f"{desk.stem}: the walk meets every goal, in the pod", met or b.js("return document.querySelector('tera-term').met"),
+              [True] * len(spec["goals"]))
+
+
 def whoami(b, headers=None):
     got = b.fetch("/api/copybook/whoami", headers)
     return json.loads(got["text"]) if got["status"] == 200 else got
@@ -292,6 +317,8 @@ def main():
 
         pods(hana, taro)
         terminal(hana)
+        if hana.js("return !!document.querySelector('tera-term') && document.querySelector('tera-term').running"):
+            walks(hana)
         hana.go("/")
 
         # Asked from outside the browser, carrying its cookie: a browser

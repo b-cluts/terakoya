@@ -1,0 +1,22 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new  -m 'the crow poem' >/dev/null 2>&1 && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && jj new  -m 'the snow poem' >/dev/null 2>&1 && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt && jj new  >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Throw away the crow poem's change, as if by mistake: jj abandon",
+   "check": "grep -Eq '^ *jj +abandon' ~/.bash_history"
+  },
+  {
+   "say": "Take it back: jj undo",
+   "check": "grep -Eq '^ *jj +undo' ~/.bash_history && jj log --ignore-working-copy --no-graph -r 'files(\"crow.txt\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Read the list of everything you have done: jj op log",
+   "check": "grep -Eq '^ *jj +(op|operation) +log' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "jj abandon 'files(\"crow.txt\")'",
+  "jj undo",
+  "jj op log"
+ ]
+}

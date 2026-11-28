@@ -1,17 +1,22 @@
 {
-  "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\n' > poem.txt && jj describe -m 'the first two lines' >/dev/null 2>&1 && jj new >/dev/null 2>&1",
-  "goals": [
-    {
-      "say": "Add the third line to poem.txt",
-      "check": "test \"$(wc -l < poem.txt)\" -ge 3"
-    },
-    {
-      "say": "Let jj see it: run jj st",
-      "check": "jj diff --ignore-working-copy --name-only -r @ | grep -qx poem.txt"
-    },
-    {
-      "say": "Say what the change is, with jj describe",
-      "check": "test -n \"$(jj log --ignore-working-copy --no-graph -r @ -T description)\""
-    }
-  ]
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\n' > poem.txt && jj describe -m 'the first two lines' >/dev/null 2>&1 && jj new >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Add the third line to poem.txt",
+   "check": "test \"$(wc -l < poem.txt)\" -ge 3"
+  },
+  {
+   "say": "Let jj see it: run jj st",
+   "check": "jj diff --ignore-working-copy --name-only -r @ | grep -qx poem.txt"
+  },
+  {
+   "say": "Say what the change is, with jj describe",
+   "check": "test -n \"$(jj log --ignore-working-copy --no-graph -r @ -T description)\""
+  }
+ ],
+ "walk": [
+  "printf 'the sound of water\\n' >> poem.txt",
+  "jj st",
+  "jj describe -m 'the last line'"
+ ]
 }
