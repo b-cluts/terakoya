@@ -51,9 +51,21 @@ site() {
     build terakoya Containerfile
 }
 
+# The image's label is not proof of what is inside it: look for the
+# compiler's own folder, which is named for the machine it runs on.
+runner() {
+    build terakoya-runner Containerfile.runner
+    case "$ARCH" in arm64) want=aarch64 ;; amd64) want=x86_64 ;; *) want="$ARCH" ;; esac
+    held="$("$CONTAINER" create --platform "linux/$ARCH" "$PREFIX/terakoya-runner:$VERSION-$ARCH")"
+    found="$("$CONTAINER" export "$held" | tar -tf - | grep -c "rustup/toolchains/[^/]*$want[^/]*/bin/rustc$" || true)"
+    "$CONTAINER" rm "$held" >/dev/null
+    [ "$found" = 1 ] || { echo "the runner image does not hold a Rust compiler for $want: do not use it" >&2; exit 1; }
+    echo "checked: the runner image holds the $want compiler"
+}
+
 case "${1:-both}" in
     site) site ;;
-    runner) build terakoya-runner Containerfile.runner ;;
-    both) site; build terakoya-runner Containerfile.runner ;;
+    runner) runner ;;
+    both) site; runner ;;
     *) echo "usage: tools/build-image.sh [site|runner|both]" >&2; exit 2 ;;
 esac

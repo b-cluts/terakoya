@@ -131,8 +131,8 @@ not enough for strangers on the internet.
   and the ingress are written from how k3s is documented to behave.
 - The arm64 images have been built but never started on a Pi. The x86
   images made from the same files run, and pass the browser tests. The two
-  arm64 programs were also run under an emulator; the arm64 Rust compiler
-  was not.
+  arm64 programs were also run under an emulator, and the arm64 Rust
+  compiler compiled a program there, but did not link or run one.
 - "No network for the runner" is the cluster's doing, so it is untested
   until there is a cluster. Test it there: a program that tries to connect
   anywhere should fail.
