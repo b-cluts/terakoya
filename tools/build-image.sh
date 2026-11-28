@@ -3,10 +3,12 @@
 #
 #   terakoya          the built site and its server     (Containerfile)
 #   terakoya-runner   the Rust compiler and the runner  (Containerfile.runner)
+#   terakoya-jj       jj, git, a shell and editors      (Containerfile.jj)
 #
-#   tools/build-image.sh                 both, for a Raspberry Pi (arm64)
+#   tools/build-image.sh                 the first two, for a Raspberry Pi (arm64)
 #   tools/build-image.sh site            only the first
 #   tools/build-image.sh runner          only the second
+#   tools/build-image.sh jj              only the third
 #   tools/build-image.sh signin          fetch the sign-in door's images
 #                                        (not built here; see deploy/README.md)
 #   ARCH=amd64 tools/build-image.sh      for an ordinary desk machine
@@ -103,6 +105,7 @@ case "${1:-both}" in
     site) site ;;
     runner) runner ;;
     both) site; runner ;;
+    jj) build terakoya-jj Containerfile.jj ;;
     signin) signin ;;
-    *) echo "usage: tools/build-image.sh [site|runner|both|signin]" >&2; exit 2 ;;
+    *) echo "usage: tools/build-image.sh [site|runner|both|jj|signin]" >&2; exit 2 ;;
 esac

@@ -1,0 +1,80 @@
+# The image for a student's jj practice pod: a small Linux with jj, git, a
+# shell and two editors, and the program (terminal/) that holds the shell
+# for the terminal window in the page. No compiler.
+#
+# Build it with tools/build-image.sh jj.
+#
+# As with the other images, nothing is ever run for the target machine
+# during the build, so a desk machine makes the arm64 image with no
+# emulator. Here that takes one more trick: Alpine's package tool is asked
+# to unpack packages for the other machine into a folder, and that folder
+# becomes the image. Because the packages' own set-up scripts cannot run,
+# the links they would have made for busybox are made by hand below.
+#
+# What is NOT pinned: the Alpine packages. They are whatever the 3.24
+# branch holds on the day of the build, so two builds may differ in a
+# patch release of git or nano. jj itself is pinned and checked.
+
+ARG BUILDER=docker.io/library/rust@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33
+
+FROM --platform=$BUILDPLATFORM $BUILDER AS build
+ARG TARGETARCH
+WORKDIR /src
+
+# jj, as its makers publish it: one program needing no outside libraries.
+# To move to a newer jj, change the version and both checksums (and see
+# PLAN.md: the pages are written against one version's words).
+ARG JJ_VERSION=0.47.1
+ARG JJ_SHA256_ARM64=0f300e1576de8dabe0a9dedf0b87ae44f8accea5cf54d9a342a51061c1fb1bcd
+ARG JJ_SHA256_AMD64=d4b657f622ee50929c8916466dfa3d6a6c17a0a32b50e7b2c793707ec9ebcad7
+
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      arm64) arch=aarch64; sum="$JJ_SHA256_ARM64" ;; \
+      amd64) arch=x86_64;  sum="$JJ_SHA256_AMD64" ;; \
+      *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    echo "$arch" > /arch; \
+    wget -q -O /jj.tar.gz "https://github.com/jj-vcs/jj/releases/download/v$JJ_VERSION/jj-v$JJ_VERSION-$arch-unknown-linux-musl.tar.gz"; \
+    echo "$sum  /jj.tar.gz" | sha256sum -c -; \
+    tar -xzf /jj.tar.gz -C / ./jj ./LICENSE; mv /LICENSE /jj.LICENSE
+
+# The small Linux, unpacked for the target machine.
+RUN set -eu; arch="$(cat /arch)"; \
+    branch="v$(cut -d. -f1,2 /etc/alpine-release)"; \
+    apk add --no-cache --root /rootfs --arch "$arch" --initdb --no-scripts \
+        --keys-dir "/usr/share/apk/keys/$arch" \
+        -X "https://dl-cdn.alpinelinux.org/alpine/$branch/main" \
+        -X "https://dl-cdn.alpinelinux.org/alpine/$branch/community" \
+        alpine-baselayout busybox bash git nano vim less ncurses-terminfo-base; \
+    # busybox is one program answering to many names; make the names.
+    for name in $(busybox --list-full); do \
+        [ -e "/rootfs/$name" ] || { mkdir -p "/rootfs/$(dirname "$name")"; ln -s /bin/busybox "/rootfs/$name"; }; \
+    done; \
+    # The package tool's own records are of no use in the pod.
+    rm -rf /rootfs/lib/apk /rootfs/var/cache/apk /rootfs/etc/apk; \
+    mkdir -p /rootfs/work /rootfs/usr/local/bin; \
+    install -m 0755 /jj /rootfs/usr/local/bin/jj; \
+    install -D -m 0644 /jj.LICENSE /rootfs/usr/share/licenses/jj/LICENSE
+
+COPY terminal terminal
+RUN set -eu; target="$(cat /arch)-unknown-linux-musl"; \
+    rustup target add "$target"; \
+    RUSTFLAGS="-C linker=rust-lld" \
+      cargo build --release --locked --manifest-path terminal/Cargo.toml --target "$target"; \
+    install -m 0755 "terminal/target/$target/release/terakoya-terminal" /rootfs/usr/local/bin/terakoya-terminal
+
+
+FROM scratch
+COPY --from=build /rootfs /
+
+# /work is the student's: their desk and their home folder. Mount an empty,
+# size-limited volume over it; the rest can then be read-only.
+ENV TERAKOYA_TERM_LISTEN=0.0.0.0:8001 \
+    TERAKOYA_TERM_WORK=/work \
+    TERAKOYA_TERM_SHELL=/bin/bash
+
+# The same number as the Rust runner's pods, and for the same reason.
+USER 61234:61234
+EXPOSE 8001
+ENTRYPOINT ["/usr/local/bin/terakoya-terminal"]

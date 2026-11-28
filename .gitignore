@@ -4,6 +4,7 @@
 /server/target/
 /runner/target/
 /keeper/target/
+/terminal/target/
 /data/
 __pycache__/
 /editor/node_modules/

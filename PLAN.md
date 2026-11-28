@@ -50,13 +50,19 @@ page before any is written:
 6. Tidying: `jj squash`, `jj abandon`.
 7. Nothing is lost: `jj undo` and the operation log.
 8. Bookmarks, and pushing to a practice remote.
+9. Conflicts: jj records one and lets you go on; mending it afterwards.
 
-A side path: conflicts.
+And, since the school may teach past the dojo's door (below), candidates
+for more: moving changes with `jj rebase`; `jj split`; a little of the
+language for naming changes (revsets); fetching what someone else pushed.
 
 Open:
 
-- **Where the jj dojo begins.** The path should stop at its door. The
-  estate's owner is to look.
+- **Where the path stops: it need not stop at the dojo's door.** Ruled
+  2026-11-28: work as if the jj dojo begins at conflict resolution, and do
+  not fear overlap. The school teaches; the dojo has students prove what
+  they know. So the school may teach conflicts and more before a student
+  ever reaches the dojo.
 - **Which jj: 0.47.1** (settled 2026-11-28). It is the latest release, it
   is what the estate is believed to run, and the estate's can be raised to
   match if it turns out older. Pinned, as jj's commands and output still

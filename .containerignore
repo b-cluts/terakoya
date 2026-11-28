@@ -7,6 +7,7 @@ builder/target
 server/target
 runner/target
 keeper/target
+terminal/target
 editor
 master
 tools

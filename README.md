@@ -52,9 +52,10 @@ place" page and checks that the answer marked right is what really happens.
 | `server/` | The Rust program that serves `dist/` and keeps the ledger |
 | `runner/` | The Rust program that compiles and runs students' Rust |
 | `keeper/` | The Rust program that gives each student a runner pod of their own |
+| `terminal/` | The Rust program that holds a student's shell, for the jj path's terminal window |
 | `PLAN.md` | What is agreed but not yet built |
 | `deploy/` | Putting it all on a k3s cluster |
-| `Containerfile`, `Containerfile.runner` | The two container images |
+| `Containerfile`, `Containerfile.runner`, `Containerfile.jj` | The container images |
 | `editor/` | The source of the code editor's bundle, built only when it changes |
 | `master/` | The model's standing orders and its certification battery |
 | `tools/` | Fetching Pyodide, the development server, the tests |
