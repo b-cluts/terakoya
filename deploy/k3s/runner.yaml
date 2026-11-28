@@ -3,9 +3,11 @@
 # This pod runs strangers' code. Everything below that looks fussy is there
 # for that reason, and network.yaml cuts it off from everything but the site.
 #
-# For now all students share it. Each program has its own folder and its own
-# limits, but they run as one user in one pod; the top of runner/src/main.rs
-# says what follows from that. A pod per student would use this same image.
+# FOR TRYING THE SCHOOL OUT ONLY. All students share this one pod. Each
+# program has its own folder and its own limits, but they run as one user;
+# the top of runner/src/main.rs says what follows from that. The plan is a
+# separate secured pod per student, using this same image: see
+# "Planned: a pod for each student" in ../README.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

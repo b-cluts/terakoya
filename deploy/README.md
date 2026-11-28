@@ -122,8 +122,28 @@ Two things it does not have:
 - **The kernel is shared with the Pi.** A container is not a virtual
   machine. Do not put the runner on a machine that holds anything precious.
 
-That is a reasonable start for a household or a classroom you know. It is
-not enough for strangers on the internet.
+The shared runner is for getting the school up and trying it. It is not
+the plan.
+
+## Planned: a pod for each student
+
+Ruled on 2026-11-28: each student is to have a separate, secured pod of
+their own for Rust. The one shared runner stays only until that is built.
+What it needs:
+
+- Something that starts a student's pod when they first run a program,
+  sends their programs to it, and removes it after they have been idle. It
+  needs leave to create and delete pods in one namespace and nothing more.
+- A way to know which student a request comes from that a student cannot
+  forge. The copybook id a browser makes up is not that; a login in front
+  of the site is (`TERAKOYA_USER_HEADER`).
+- A cap on how many pods may exist at once, and what a student sees when
+  the Pis are full.
+- Network rules so that a student's pod can be reached only by the site and
+  can reach nothing, as the shared runner is now.
+
+The runner image and program serve as they are: one per student instead of
+one for all.
 
 ## Not yet proven
 
