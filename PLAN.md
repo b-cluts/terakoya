@@ -57,8 +57,12 @@ Open:
 
 - **Where the jj dojo begins.** The path should stop at its door. The
   estate's owner is to look.
-- **Which jj.** One version, pinned, and the same one the dojo uses if that
-  can be known: jj's commands and output still change between versions.
+- **Which jj: 0.47.1** (settled 2026-11-28). It is the latest release, it
+  is what the estate is believed to run, and the estate's can be raised to
+  match if it turns out older. Pinned, as jj's commands and output still
+  change between versions. The project publishes it ready-built for arm64
+  and x86 as a single program with no outside libraries, which suits a lean
+  image.
 - **Whether the image needs git as well.** Recent jj calls the `git`
   program to push and fetch, which page 8 would need. To be checked against
   the pinned version.
