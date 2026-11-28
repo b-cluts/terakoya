@@ -63,9 +63,14 @@ Open:
   change between versions. The project publishes it ready-built for arm64
   and x86 as a single program with no outside libraries, which suits a lean
   image.
-- **Whether the image needs git as well.** Recent jj calls the `git`
-  program to push and fetch, which page 8 would need. To be checked against
-  the pinned version.
+- **The image needs git as well, for one page.** Tried with jj 0.47.1 and
+  no `git` program in reach: making a repository, describing, bookmarks and
+  the log all work, but `jj git fetch` stops with "Could not execute the
+  git process". So pages 1 to 7 need jj alone, and page 8 (pushing to a
+  practice remote) needs `git` in the image. Which git matters little: jj
+  only uses it to move commits between repositories. Git is not one file
+  as jj is, so the image would start from a small base that already holds
+  it.
 - **How the student changes files** between commands. A page needs them to
   edit something for jj to notice: a few plain commands in the pod, or an
   editor box in the page that writes the file.
