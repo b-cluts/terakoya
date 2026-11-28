@@ -31,6 +31,7 @@ out to the address, not to a `.local` name):
 |---|---|---|
 | `site` | `terakoya` | The pages, the copybook ledger, the shihan pages |
 | `runner` | `terakoya-runner` | Compiles and runs students' Rust programs |
+| (with sign-in) a pod per student | `terakoya-runner`, `terakoya-jj` | The same for one student alone; and a terminal with jj |
 
 Students reach `site` through Traefik. Only `site` can reach `runner`, and
 `runner` can reach nothing. The ledger is kept on a volume. The shihan's key
@@ -133,7 +134,9 @@ through it.
 
 1. `tools/build-image.sh signin` fetches three images for arm64 into
    `dist-image/`: the door's, the stand-in's, and `kubectl`, which stands
-   beside the keeper. Load them on each Pi as in step 2 above.
+   beside the keeper. `tools/build-image.sh jj` builds a fourth: the small
+   image with jj for the terminal pages. Load them all on each Pi as in
+   step 2 above.
 2. Put the school's name in `signin-stand-in/settings.env` and
    `signin-stand-in/dex.yaml` (both say where) as well as in
    `k3s/ingress.yaml`. The stand-in needs no name of its own; it answers
@@ -246,7 +249,7 @@ What holds it together:
 - **The keeper may only create, look at and delete pods, in that one
   namespace.** It speaks to the cluster through `kubectl proxy` running
   beside it, which holds the credentials.
-- **Two caps.** The keeper stops at 20 pods (`TERAKOYA_KEEPER_MAX_PODS` in
+- **Two caps.** The keeper stops at 30 pods (`TERAKOYA_KEEPER_MAX_PODS` in
   `signin/keeper.yaml`) and tells the next student every desk is taken. The
   namespace has a quota a little above that (`signin/students.yaml`), which
   holds whatever the keeper does. Each pod may use one core and 1 GiB.
@@ -258,7 +261,16 @@ What holds it together:
   on; nobody loses theirs. If a pod dies or is deleted, the student's next
   run gets a new one.
 
-`kubectl -n terakoya-students get pods` shows who has a pod. The annotation
+**Two kinds of pod.** Besides the Rust pod, a student on the jj pages gets
+a second, small one (`signin/jj-pod.json`, image `terakoya-jj`): a real
+terminal with jj 0.47.1, git, bash, nano and vim, and no compiler. It is
+locked down as the Rust pod is. It is started when the student opens the
+terminal on a page and removed after 15 minutes without a keystroke; a
+browser window left open does not keep it. Both kinds count toward the cap
+of 30.
+
+`kubectl -n terakoya-students get pods -L terakoya/kind` shows who has a pod,
+and of which kind. The annotation
 `terakoya/student-id` on each says whose it is.
 
 Without the door there is no trustworthy name to give a pod to, so

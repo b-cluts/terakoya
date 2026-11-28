@@ -696,3 +696,66 @@ table.roster td.page-ahead::before { content: "○ "; }
   .letter { break-inside: avoid; }
   .letter + .letter { break-before: page; }
 }
+
+/* ----------------------------------------------------- the real terminal */
+
+.tera-term {
+  --term-bg: #1f1c18;
+  --term-fg: #efe7d6;
+  --term-select: #6b6254;
+  --term-dim: #958b7a;
+  display: block;
+  margin: 1.5rem 0;
+  border: 2px solid var(--wood);
+  border-radius: 5px;
+  background: var(--paper-deep);
+  overflow: hidden;
+}
+.tera-term .bar {
+  display: flex;
+  align-items: center;
+  padding: 0.3rem 0.5rem 0.3rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+}
+.tera-term .title { margin-right: auto; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
+.tera-term button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tera-term button:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+.tera-term button:disabled { opacity: 0.6; cursor: default; }
+.tera-term .word { margin: 0; padding: 0.6rem 0.9rem; font-size: 0.9rem; color: var(--ink-soft); font-style: italic; }
+.tera-term .screen { background: var(--term-bg); padding: 0.5rem 0.2rem 0.5rem 0.6rem; height: 23rem; overflow: hidden; }
+.tera-term .screen .xterm { height: 100%; }
+.tera-term .side { border-top: 1px solid var(--rule); padding: 0.6rem 0.9rem 1rem; }
+.tera-term .xterm-viewport { scrollbar-width: thin; scrollbar-color: var(--term-select) transparent; }
+.tera-term .side-title { margin: 0 0 0.4rem; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
+.tera-term .none { margin: 0; font-size: 0.9rem; color: var(--ink-soft); font-style: italic; }
+.tera-term .graph { position: relative; }
+.tera-term .graph svg { position: absolute; left: 0; top: 0; }
+.tera-term .graph path { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; }
+.tera-term .graph circle.plain { fill: var(--paper-deep); stroke: var(--ink); stroke-width: 1.5; }
+.tera-term .graph circle.here { fill: var(--seal); stroke: var(--seal); }
+.tera-term .graph rect.fixed { fill: var(--ink-soft); }
+.tera-term .graph ol { list-style: none; margin: 0; padding: 0; }
+.tera-term .graph li { box-sizing: border-box; margin: 0; font-size: 0.85rem; line-height: 1.3; padding-top: 0.15rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tera-term .graph .id { font-family: var(--mono); color: var(--ink-soft); }
+.tera-term .graph .id b { color: var(--seal); }
+.tera-term .graph .unsaid { color: var(--ink-soft); font-style: italic; }
+.tera-term .graph .tag { font-size: 0.72rem; padding: 0 0.35rem; margin-left: 0.3rem; border: 1px solid var(--rule); border-radius: 3px; color: var(--ink-soft); }
+.tera-term .graph .tag.here { border-color: var(--seal); color: var(--seal); }
+.tera-term .graph .tag.conflict { border-color: var(--seal); background: var(--seal); color: var(--paper); }
+.tera-term .graph .tag.bookmark { border-color: var(--wood); color: var(--wood); }
+.tera-term .goals { list-style: none; margin: 0; padding: 0.6rem 0.9rem 0.7rem; border-top: 1px solid var(--rule); font-size: 0.9rem; }
+.tera-term .goals li { padding-left: 1.5rem; position: relative; margin: 0.15rem 0; }
+.tera-term .goals li::before { content: "○"; position: absolute; left: 0.1rem; color: var(--ink-soft); }
+.tera-term .goals li.met { color: var(--ink-soft); }
+.tera-term .goals li.met::before { content: "●"; color: var(--seal); }
+.tera-term.met .goals::after { content: "That is it."; display: block; margin-top: 0.4rem; font-style: italic; color: var(--seal); }
+@media print { .tera-term .work, .tera-term .bar { display: none; } }

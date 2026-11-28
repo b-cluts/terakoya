@@ -63,6 +63,11 @@ struct Subject {
     name: String,
     title: String,
     summary: String,
+    /// A subject off the main path: every page of it is a side path, the
+    /// letter of introduction does not wait for it, and "Find your place"
+    /// asks nothing about it unless questions are written.
+    #[serde(default)]
+    side_path: bool,
 }
 
 #[derive(Deserialize)]
@@ -126,7 +131,8 @@ fn build(root: &Path) -> Res<usize> {
         for file in files {
             let src = read(&file)?;
             let (front, body_src) = split_front(&src).map_err(|e| at(&file, e))?;
-            let front: Front = toml::from_str(front).map_err(|e| at(&file, e))?;
+            let mut front: Front = toml::from_str(front).map_err(|e| at(&file, e))?;
+            front.side_path |= subject.side_path;
             let body = render_body(body_src, &credits, "../").map_err(|e| at(&file, e))?;
 
             let stem = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -319,6 +325,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/letters.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/trace.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/desk.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/term.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/copybook.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/placement.js\"></script>\n\
@@ -677,6 +684,9 @@ fn placement_html(file: &PlacementFile, subjects: &[Subject], slots: &[Slot], pa
             ));
         }
         if questions.is_empty() {
+            if subject.side_path {
+                continue;
+            }
             return Err(format!("no question is asked about `{}`", subject.dir));
         }
         sheets.push_str(&format!(

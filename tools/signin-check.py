@@ -145,7 +145,7 @@ fn main() {
     let name = std::fs::read_to_string("/etc/hostname").unwrap_or_default();
     println!("{}", name.trim());
     // Something left behind, for the next program to find or not.
-    let mine = std::path::Path::new("/work/left-behind");
+    let mine = std::path::Path::new("/work/left-behind-MARK");
     println!("{}", if mine.exists() { "found" } else { "new" });
     std::fs::write(mine, "x").unwrap();
 }
@@ -161,23 +161,82 @@ def rust(b, code):
 def pods(hana, taro):
     """Where the door has a keeper behind it: each student's Rust runs in a
     pod of their own."""
-    first = rust(hana, WHERE_AM_I)
+    # A mark of this run's own: their pods may be there from an earlier one.
+    where = WHERE_AM_I.replace("MARK", str(int(time.time())))
+    first = rust(hana, where)
     if first.get("status") == 404:
         print("skip the students' pods: this door has no runner behind it")
         return
     check("hana's program runs", first.get("ok"), True)
     hers = first.get("stdout", "").split()
-    check("in a pod that is a student's, and new to her", hers, lambda h: len(h) == 2 and h[0].startswith("student-"))
-    his = rust(taro, WHERE_AM_I).get("stdout", "").split()
-    check("taro's runs in a different pod", his, lambda h: len(h) == 2 and h[0].startswith("student-") and h[0] != hers[0])
+    check("in a pod that is a student's, with nothing left there by this run", hers, lambda h: h[1:] == ["new"] and h[0].startswith("rust-"))
+    his = rust(taro, where).get("stdout", "").split()
+    check("taro's runs in a different pod", his, lambda h: len(h) == 2 and h[0].startswith("rust-") and h[0] != hers[0])
     check("where he finds nothing of hers", his[1:], ["new"])
-    again = rust(hana, WHERE_AM_I).get("stdout", "").split()
+    again = rust(hana, where).get("stdout", "").split()
     check("hana's next program is in her own pod again", again, [hers[0], "found"])
     liar = hana.fetch("/api/run", {"Content-Type": "application/json", "X-Terakoya-Student": "taro",
                                    "X-Forwarded-User": "taro"},
-                      json.dumps({"lang": "rust", "code": WHERE_AM_I}))
+                      json.dumps({"lang": "rust", "code": where}))
     told = json.loads(liar["text"]).get("stdout", "").split() if liar["status"] == 200 else [liar]
     check("and she cannot get into taro's by naming him", told[:1], [hers[0]])
+
+
+WAIT = """
+const [what, done] = arguments;
+const began = Date.now();
+const look = () => {
+  const term = document.querySelector('tera-term');
+  let got = null;
+  try { got = new Function('term', 'return ' + what)(term); } catch (e) {}
+  if (got || Date.now() - began > 25000) return done(got);
+  setTimeout(look, 150);
+};
+look();
+"""
+
+
+def terminal(b):
+    """The jj page: a real terminal, in a pod of the student's own."""
+    b.go("/changes/standing.html")
+    b.js_async(WAIT, "term.querySelector('.open')")
+    b.js("document.querySelector('tera-term .open').click()")
+    opened = b.js_async(WAIT, "term.running || !term.querySelector('.word').hidden && term.querySelector('.open').disabled === false && term.querySelector('.word').textContent")
+    if opened is not True:
+        check("with no pods behind the door, the terminal says why it stays shut", opened, lambda t: "signed in" in str(t))
+        return
+    check("the terminal opens on the desk set out for the page",
+          b.js_async(WAIT, "term.changes.length === 3 && term.changes.map(c => c.description)"),
+          ["", "the first two lines", ""])
+    check("you are standing in the top change, which is empty",
+          b.js("const c = document.querySelector('tera-term').changes[0]; return [c.here, c.empty]"), [True, True])
+    check("the shell's prompt is on the screen", b.js_async(WAIT, "/desk \\$/.test(term.screenText) && true"), True)
+    b.js("document.querySelector('tera-term').send(\"printf 'the sound of water\\n' >> poem.txt\\r\")")
+    check("a line added to the file meets the first goal only",
+          b.js_async(WAIT, "term.met[0] && term.met"), [True, False, False])
+    b.js("document.querySelector('tera-term').send('jj st\\r')")
+    check("jj st shows the file, on the real screen",
+          b.js_async(WAIT, "/M poem.txt/.test(term.screenText) && true"), True)
+    check("and jj having seen it meets the second", b.js_async(WAIT, "term.met[1] && term.met"), [True, True, False])
+    b.js("document.querySelector('tera-term').send('jj describe -m \"the last line\"\\r')")
+    check("describing the change meets the third", b.js_async(WAIT, "term.met[2] && term.met"), [True, True, True])
+    check("the picture follows: the change you stand in has its name and is no longer empty",
+          b.js_async(WAIT, "term.changes[0].description && [term.changes[0].description, term.changes[0].empty]"),
+          ["the last line", False])
+    check("the picture is drawn", b.js("return document.querySelectorAll('tera-term .graph li').length"), 3)
+    check("with each row level with its mark",
+          b.js("return [...document.querySelectorAll('tera-term .graph li')].map((l) => l.offsetTop)"), [0, 48, 96])
+    check("the page is filled in the copybook",
+          b.js_async("const done = arguments[0]; const t = Date.now(); const look = () => { const l = document.querySelector('.leaf'); if (l && l.classList.contains('filled') || Date.now() - t > 5000) return done(!!l && l.classList.contains('filled')); setTimeout(look, 100); }; look();"), True)
+    # An editor, through the page: jj describe opens nano; write a line and leave.
+    b.js("document.querySelector('tera-term').send('jj describe\\r')")
+    check("jj describe with no -m opens nano in the window", b.js_async(WAIT, "/GNU nano/.test(term.screenText) && true"), True)
+    b.js("document.querySelector('tera-term').send('\\u000b\\u000bsaid in the editor\\r\\u000f\\r\\u0018')")
+    check("and what is written there becomes the description",
+          b.js_async(WAIT, "term.changes[0].description === 'said in the editor'"), True)
+    b.js("document.querySelector('tera-term .open').click()")
+    check("beginning afresh sets the desk out as it was",
+          b.js_async(WAIT, "term.running && term.changes.length === 3 && term.changes[0].empty && term.changes[0].description === ''"), True)
 
 
 def whoami(b, headers=None):
@@ -232,6 +291,8 @@ def main():
                    json.dumps({"events": [{"kind": "page_begun", "page": "beads/the-bit"}]}))
 
         pods(hana, taro)
+        terminal(hana)
+        hana.go("/")
 
         # Asked from outside the browser, carrying its cookie: a browser
         # would stop to ask for the key in a window of its own.

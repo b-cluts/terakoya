@@ -1,27 +1,36 @@
-# The code editor
+# The code editor, and the terminal window
 
 The boxes a student writes programs in are [CodeMirror 6](https://codemirror.net/),
-an editor made of many small packages published on npm. A browser cannot load
-it from those packages as they stand, and the terakoya must work with no
-network. So the parts we use are joined into one file ahead of time:
+an editor made of many small packages published on npm. The terminal window
+of the jj pages is [xterm.js](https://xtermjs.org/), which comes the same
+way. A browser cannot load either from those packages as they stand, and
+the terakoya must work with no network. So the parts we use are joined into
+one file each, ahead of time:
 
-    assets/editor/editor.js
+    assets/editor/editor.js      the code editor
+    assets/editor/terminal.js    the terminal window
 
-That file is **generated**, and it is **committed** to the repository, with
-its checksum beside it in `editor.js.sha256`. Building the site, serving it
-and reading it need nothing from this folder: no Node, no npm, no network.
-You only come here to change the editor.
+Those files are **generated**, and they are **committed** to the
+repository, each with its checksum beside it (`editor.js.sha256`,
+`terminal.js.sha256`). Building the site, serving it and reading it need
+nothing from this folder: no Node, no npm, no network. You only come here to
+change one of them.
+
+Everything below says "the editor" and "the bundle"; it holds for both. One
+build makes both files.
 
 ## What is where
 
 | Path | What it is |
 |---|---|
 | `editor/src/editor.js` | The source: which CodeMirror parts are used, the keys, the colours. Written by hand. |
+| `editor/src/terminal.js` | The source of the terminal window: xterm.js, its colours, and its stylesheet folded in. Written by hand. |
 | `editor/package.json` | The npm packages needed, each at one exact version. |
 | `editor/package-lock.json` | The exact version and checksum of every package those pull in. |
 | `tools/build-editor.sh` | Builds the bundle, with Node inside a container. |
 | `assets/editor/editor.js` | The bundle. Generated. Do not edit it by hand. |
 | `assets/editor/editor.js.sha256` | Its checksum, written by the build. |
+| `assets/editor/terminal.js`, `terminal.js.sha256` | The terminal window's bundle and checksum. Generated likewise. |
 
 `editor/node_modules/` and `editor/out/` appear when you build. They are
 ignored by version control and can be deleted at any time.
@@ -35,7 +44,8 @@ On 2026-11-28, with:
 - the packages in `package.json`: `@codemirror/state` 6.7.6,
   `@codemirror/view` 6.44.2, `@codemirror/commands` 6.11.2,
   `@codemirror/language` 6.13.1, `@codemirror/lang-python` 6.2.1,
-  `@codemirror/lang-rust` 6.0.2, `@lezer/highlight` 1.2.5;
+  `@codemirror/lang-rust` 6.0.2, `@lezer/highlight` 1.2.5; and for the
+  terminal window `@xterm/xterm` 5.5.0 and `@xterm/addon-fit` 0.10.0;
 - the bundler `esbuild` 0.28.2, run as `npm run build` (the full command is
   in `package.json`): one ES module, minified.
 

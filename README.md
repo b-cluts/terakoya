@@ -85,8 +85,9 @@ box the reader can edit and run. Leave it empty for the reader to fill. A
 plain `python` or `text` block stays a read-only listing.
 
 The box is CodeMirror, bundled into `assets/editor/editor.js`. That file is
-generated and committed. Building the site does not need Node. How the bundle
-was made, and how to make it again, is in [editor/README.md](editor/README.md).
+generated and committed, and so is the terminal window's, beside it. Building
+the site does not need Node. How the bundles were made, and how to make them
+again, is in [editor/README.md](editor/README.md).
 
 A page with code in it is written once per language ("brush"), as sibling
 files: `01-naming.python.md` and `01-naming.rust.md`. Both are built. Opening
@@ -109,8 +110,18 @@ is set up from a file in `assets/desks/`, in the format described at the top
 of `assets/js/desk.js`. It runs Python files in the browser; `rustc` and
 compiled Rust programs go to `api/run`, like the Rust cells.
 
+`<tera-term name="standing"></tera-term>` is a real terminal, for the jj
+pages: a window in the page joined to a shell in a pod of the student's own,
+with jj, git, nano and vim in it. Beside it the page draws the repository's
+changes as jj has them, and ticks off goals. Each is set up from a file in
+`assets/terms/`, in the format described at the top of `assets/js/term.js`.
+It only works where the school has a sign-in door and pods to give
+(`deploy/signin`); anywhere else the window says so and stays shut.
+
 A page whose front matter says `side_path = true` is marked as one the
-reader may walk past.
+reader may walk past. A subject in `subjects.toml` may say the same, and
+then all its pages are side paths: the letter of introduction does not wait
+for them, and "Find your place" asks nothing about them.
 
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes
@@ -210,8 +221,9 @@ thing.
 
 ## On a cluster
 
-`tools/build-image.sh` builds two container images, for arm64 unless told
-otherwise: the site with its server, and the runner with the Rust compiler.
+`tools/build-image.sh` builds the container images, for arm64 unless told
+otherwise: the site with its server, the runner with the Rust compiler, and
+(asked for by name) the small one with jj for the terminal.
 [deploy/README.md](deploy/README.md) takes them from there to a running
 k3s cluster, and says what has not been proven yet.
 

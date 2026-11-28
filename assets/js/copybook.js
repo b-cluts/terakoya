@@ -172,14 +172,14 @@ function describe(node) {
   if (node.matches(".tera-cell")) return node.blank ? "write a program that runs" : "run the program";
   if (node.matches("tera-soroban")) return node.hasAttribute("goal") ? "set the beads" : "move the beads";
   if (node.matches("tera-letters")) return "type in the letters box";
-  return "meet every goal at the desk";
+  return node.matches("tera-term") ? "meet every goal at the terminal" : "meet every goal at the desk";
 }
 
 function leaf(article) {
   const id = article.dataset.page;
   const nodes = [...article.querySelectorAll(
     ".step-copy .tera-cell, .step-vary .tera-cell, .step-copy tera-soroban, .step-vary tera-soroban, " +
-      ".step-copy tera-letters, .step-vary tera-letters, tera-desk",
+      ".step-copy tera-letters, .step-vary tera-letters, tera-desk, tera-term",
   )];
   if (!nodes.length) return;
 

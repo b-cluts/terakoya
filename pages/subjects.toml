@@ -35,3 +35,13 @@ kanji = "机"
 name = "the desk"
 title = "The desk: the terminal itself"
 summary = "The prompt, files and folders, and programs that read and write."
+
+# Off the main path for now: its pages need a terminal in a pod of the
+# student's own, which only a school with a sign-in door can give.
+[[subject]]
+dir = "06-changes"
+kanji = "変"
+name = "changes"
+title = "Changes: keeping history with jj"
+summary = "Keeping every version of your work, with jj, at a real terminal."
+side_path = true

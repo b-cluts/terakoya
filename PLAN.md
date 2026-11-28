@@ -34,9 +34,16 @@ way, with a window to practise in beside the words.
 - **An image of its own, lean and made for the purpose**: jj and what it
   needs, and no compiler. A student would have this pod as well as, not
   instead of, their Rust one, and the keeper would have to know both kinds.
-- **What it needs built:** that image; a way for a page to send commands to
-  the pod and read back the repository's state; "begin this page's
-  repository afresh"; the graph drawn in the page; the pages.
+- **Built so far (2026-11-28), and running on the Pi:** the image
+  (`Containerfile.jj`, 89 MB); the program in the pod that holds the shell
+  (`terminal/`); the keeper giving each student a jj pod beside their Rust
+  one; the terminal window in the page with the graph and the goals beside
+  it (`assets/js/term.js`); and one page, "The change you are standing in",
+  written to prove the rest and as a sample of the style.
+- **Still to do:** the pages. Only the one exists, and it has not been
+  argued over. The subject is off the main path for now (`side_path` in
+  `subjects.toml`): its pages cannot be filled where there are no pods, so
+  the letter of introduction must not wait for them.
 
 A first ladder, each a page of model, copy and vary. To be argued page by
 page before any is written:

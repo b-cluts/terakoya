@@ -1,10 +1,10 @@
 {
   "name": "terakoya-editor",
   "private": true,
-  "description": "Builds assets/editor/editor.js, the terakoya's code editor. See README.md.",
+  "description": "Builds assets/editor/editor.js (the code editor) and assets/editor/terminal.js (the terminal window). See README.md.",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/editor.js --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=out/editor.js"
+    "build": "esbuild src/editor.js src/terminal.js --bundle --format=esm --minify --target=es2020 --legal-comments=none --loader:.css=text --outdir=out"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
@@ -13,7 +13,9 @@
     "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
-    "@lezer/highlight": "1.2.5"
+    "@lezer/highlight": "1.2.5",
+    "@xterm/addon-fit": "0.10.0",
+    "@xterm/xterm": "5.5.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

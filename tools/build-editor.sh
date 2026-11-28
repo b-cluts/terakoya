@@ -1,9 +1,11 @@
 #!/bin/sh
-# Builds assets/editor/editor.js, the terakoya's code editor, from editor/.
+# Builds the two bundles in assets/editor/ from editor/:
+#   editor.js     the code editor (CodeMirror)
+#   terminal.js   the terminal window (xterm.js)
 #
-# You only need this when the editor itself is to change: see
-# editor/README.md. The built file is committed, so building the site does
-# not need it, and neither Node nor a network is needed day to day.
+# You only need this when one of them is to change: see editor/README.md.
+# The built files are committed, so building the site does not need this,
+# and neither Node nor a network is needed day to day.
 #
 # Node runs inside a container, so nothing is installed on this machine.
 # Needs podman (or docker: CONTAINER=docker tools/build-editor.sh) and, this
@@ -27,20 +29,22 @@ out="$root/assets/editor"
 "$CONTAINER" run --rm -v "$root/editor":/work:Z -w /work "$NODE_IMAGE" \
     sh -c 'npm ci --no-audit --no-fund >/dev/null && npm run -s build'
 
-built="$root/editor/out/editor.js"
-sum="$(cd "$root/editor/out" && sha256sum editor.js)"
+cd "$root/editor/out"
+sums="$(sha256sum editor.js terminal.js)"
 
 if [ "${1:-}" = "--check" ]; then
-    if [ "$sum" = "$(cat "$out/editor.js.sha256")" ]; then
-        echo "the committed editor matches a fresh build"
+    if [ "$sums" = "$(cat "$out/editor.js.sha256" "$out/terminal.js.sha256")" ]; then
+        echo "the committed bundles match a fresh build"
         exit 0
     fi
-    echo "the committed editor DIFFERS from a fresh build" >&2
+    echo "the committed bundles DIFFER from a fresh build" >&2
     exit 1
 fi
 
 mkdir -p "$out"
-cp "$built" "$out/editor.js"
-echo "$sum" > "$out/editor.js.sha256"
-echo "wrote assets/editor/editor.js ($(wc -c < "$built") bytes)"
-echo "now build the site and run tools/smoke.py before committing it"
+for name in editor.js terminal.js; do
+    cp "$name" "$out/$name"
+    sha256sum "$name" > "$out/$name.sha256"
+    echo "wrote assets/editor/$name ($(wc -c < "$name") bytes)"
+done
+echo "now build the site and run tools/smoke.py before committing them"
