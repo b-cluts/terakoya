@@ -15,6 +15,17 @@
 // a Rust cell sends its program to the terakoya's server at `api/run`, which
 // compiles and runs it and sends back what it printed.
 
+// The box itself is CodeMirror, bundled into ../editor/editor.js. How that
+// file is made is in editor/README.md.
+//
+// On the cell's element, for other scripts:
+//   .code        read or set the program in the box
+//   .model       what the box held to begin with
+//   cell-run     event, after each run: detail { ran, failed, code }
+//   cell-reset   event, after "Put it back"
+
+import { makeEditor } from "../editor/editor.js";
+
 const BRUSHES = {
   python: { name: "Python", run: (code, io) => runPython(code, io) },
   rust: { name: "Rust", run: (code, io) => runRust(code, io) },
@@ -153,16 +164,19 @@ function build(block) {
   reset.type = "button";
   bar.append(label, run, reset);
 
-  const editor = el("textarea", "editor");
-  editor.value = model;
-  editor.spellcheck = false;
-  editor.autocapitalize = "off";
-  editor.autocomplete = "off";
-  editor.setAttribute("aria-label", `${brush.name} program`);
-  const fit = () => {
-    editor.rows = Math.max(3, editor.value.split("\n").length + 1);
-  };
-  fit();
+  // Ctrl+Enter runs. Tab indents; Escape and then Tab leaves the box.
+  const holder = el("div", "editor");
+  const editor = makeEditor({
+    parent: holder,
+    lang,
+    doc: model,
+    label: `${brush.name} program`,
+    onRun: () => go(),
+  });
+  Object.defineProperty(cell, "code", {
+    get: () => editor.value,
+    set: (text) => (editor.value = text),
+  });
 
   const status = el("p", "status");
   status.setAttribute("role", "status");
@@ -218,7 +232,6 @@ function build(block) {
   run.addEventListener("click", go);
   reset.addEventListener("click", () => {
     editor.value = model;
-    fit();
     out.replaceChildren();
     out.hidden = true;
     status.textContent = "";
@@ -226,27 +239,8 @@ function build(block) {
     cell.dispatchEvent(new CustomEvent("cell-reset", { bubbles: true }));
     editor.focus();
   });
-  editor.addEventListener("input", fit);
 
-  // Tab indents, as programmers expect. So that the keyboard is never trapped
-  // in the box, pressing Escape first lets the next Tab move on as usual.
-  let escaped = false;
-  editor.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      go();
-    } else if (event.key === "Escape") {
-      escaped = true;
-      return;
-    } else if (event.key === "Tab" && !escaped && !event.shiftKey && !event.altKey && !event.ctrlKey) {
-      event.preventDefault();
-      editor.setRangeText("    ", editor.selectionStart, editor.selectionEnd, "end");
-      fit();
-    }
-    escaped = false;
-  });
-
-  cell.append(bar, editor, status, out);
+  cell.append(bar, holder, status, out);
   block.closest("pre").replaceWith(cell);
 }
 

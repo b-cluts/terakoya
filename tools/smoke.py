@@ -78,9 +78,7 @@ const timer = setInterval(() => {
 
 SET_CELL = """
 const [index, code] = arguments;
-const editor = document.querySelectorAll('.tera-cell')[index].querySelector('.editor');
-editor.value = code;
-editor.dispatchEvent(new Event('input'));
+document.querySelectorAll('.tera-cell')[index].code = code;
 """
 
 
@@ -316,7 +314,7 @@ DESK_EDIT = """
 const [index, name, text, done] = arguments;
 const desk = document.querySelectorAll('tera-desk')[index];
 desk.enter('edit ' + name).then(() => {
-  desk.querySelector('textarea').value = text;
+  desk.draft = text;
   desk.querySelector('.save').click();
   done(true);
 });
@@ -388,11 +386,7 @@ LEAF = "return document.querySelector('.leaf .leaf-state').textContent"
 RUN_IN = """
 const [selector, n, code, done] = arguments;
 const cell = document.querySelectorAll(selector)[n];
-if (code !== null) {
-  const editor = cell.querySelector('.editor');
-  editor.value = code;
-  editor.dispatchEvent(new Event('input'));
-}
+if (code !== null) cell.code = code;
 const run = cell.querySelector('button.run');
 run.click();
 const timer = setInterval(() => {
@@ -429,11 +423,11 @@ def copybook(b):
     got = b.js_async(RUN_IN, ".step-vary .tera-cell", 1, None)
     check("copybook: running the model to read fills the page", got, "This page is filled.")
     b.go("/names/naming.python.html")
-    kept = b.js("return document.querySelector('.step-copy .tera-cell .editor').value")
+    kept = b.js("return document.querySelector('.step-copy .tera-cell').code")
     check("copybook: the student's own writing is put back", kept, "age = 41\nprint(age)\n")
     b.js("document.querySelector('.step-copy .tera-cell button.reset').click()")
     b.go("/names/naming.python.html")
-    kept = b.js("return document.querySelector('.step-copy .tera-cell .editor').value")
+    kept = b.js("return document.querySelector('.step-copy .tera-cell').code")
     check("copybook: until they clear the box", kept, "")
     check("copybook: which does not unfill the page", b.js(LEAF), "This page is filled.")
 
@@ -513,6 +507,142 @@ def placement(b):
     b.js("localStorage.removeItem('placement')")
 
 
+def has_ledger():
+    try:
+        with urllib.request.urlopen(BASE + "/api/copybook/whoami", timeout=10) as response:
+            return json.loads(response.read()).get("ledger") is True
+    except (OSError, ValueError):
+        return False
+
+
+NAME_COVER = """
+const [name, done] = arguments;
+const wait = setInterval(() => {
+  const form = document.querySelector('.cover-form');
+  if (form.hidden) return;
+  clearInterval(wait);
+  form.elements.name.value = name;
+  form.querySelector('button').click();
+  const told = setInterval(() => {
+    const note = form.querySelector('.cover-note').textContent;
+    if (note) { clearInterval(told); done(note); }
+  }, 50);
+}, 50);
+"""
+
+
+def ledger(b):
+    """The copybook reaching the server, and the shihan reading it there."""
+    import base64
+    import os
+
+    name = f"Smoke {int(time.time())}"
+    b.go("/index.html")
+    b.js("for (const k of ['copybook', 'copybook-id', 'copybook-sent']) localStorage.removeItem(k)")
+    b.go("/beads/the-bit.html")
+    b.js("document.querySelectorAll('tera-soroban')[1].querySelector('.rod').click()")
+    b.js("document.querySelectorAll('tera-soroban')[2].querySelector('.rod').click()")
+    b.go("/beads/columns.html")
+    b.js("document.querySelector('.step-vary tera-soroban:not([goal]) .rod').click()")
+    b.go("/copybook.html")
+    check("ledger: a name can be written on the cover", b.js_async(NAME_COVER, name), "Written.")
+    sent = b.js("return JSON.parse(localStorage.getItem('copybook-sent'))")
+    check("ledger: the browser knows what it has reported", sent,
+          lambda sent: {"page_begun beads/columns", "page_filled beads/the-bit"} <= set(sent))
+
+    def get(path, key=None):
+        request = urllib.request.Request(BASE + path)
+        if key is not None:
+            request.add_header("Authorization", "Basic " + base64.b64encode(f"shihan:{key}".encode()).decode())
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, response.read().decode()
+        except urllib.error.HTTPError as err:
+            return err.code, ""
+
+    check("ledger: the shihan pages are shut without the key", get("/shihan/")[0], lambda code: code in (401, 404))
+    check("ledger: and with a wrong one", get("/shihan/", "not-the-key")[0], lambda code: code in (401, 404))
+    key = os.environ.get("TERAKOYA_SHIHAN_KEY")
+    if not key:
+        print("skip reading the shihan pages: set TERAKOYA_SHIHAN_KEY to the server's key to check them")
+    else:
+        status, roster = get("/shihan/", key)
+        row = next((line for line in roster.splitlines() if name in line), "")
+        check("ledger: the roster shows the student, counted per brush", row,
+              lambda row: row.count("1 of 19") == 1 and row.count("1 of 20") == 1)
+        link = row.split('href="')[1].split('"')[0] if row else "/shihan/none"
+        status, one = get(link, key)
+        check("ledger: and their own page shows what is filled and begun", one,
+              lambda one: status == 200 and 'class="page-filled">filled' in one and 'class="page-begun">begun' in one)
+    letter(b, get, name)
+    b.js("for (const k of ['copybook', 'copybook-id', 'copybook-sent']) localStorage.removeItem(k)")
+
+
+LETTER = """
+const done = arguments[0];
+const wait = setInterval(() => {
+  const state = document.querySelector('.letter-state');
+  if (state && state.textContent.startsWith('Asking')) return;
+  clearInterval(wait);
+  done({ state: state ? state.textContent : null,
+         letters: [...document.querySelectorAll('.letter')].map(l => l.textContent.replace(/\\s+/g, ' ')) });
+}, 50);
+"""
+
+
+def letter(b, get, name):
+    """The letter of introduction: not before the copybook is full, then written."""
+    b.go("/letter.html")
+    got = b.js_async(LETTER)
+    check("letter: none while pages are ahead", got,
+          lambda got: not got["letters"] and "not written yet" in got["state"] and "1 of " in got["state"])
+
+    # Fill the rest of the Rust path by telling the ledger so, as the browser would.
+    manifest = json.loads(get("/manifest.json")[1])
+    path = [p["id"] for p in manifest["pages"] if p["lang"] in (None, "rust") and not p["side"]]
+    body = json.dumps({"events": [{"kind": "page_filled", "page": page} for page in path]}).encode()
+    request = urllib.request.Request(BASE + "/api/copybook/events", data=body, method="POST")
+    request.add_header("X-Copybook-Id", b.js("return localStorage.getItem('copybook-id')"))
+    urllib.request.urlopen(request, timeout=10).read()
+
+    b.go("/letter.html")
+    got = b.js_async(LETTER)
+    check("letter: one letter, for the brush whose path is full", len(got["letters"]), 1)
+    text = got["letters"][0] if got["letters"] else ""
+    check("letter: it carries the name and the brush", text,
+          lambda text: f"carried by {name}," in text and "with the Rust brush" in text)
+    check("letter: it says what that brush taught, and not the other's", text,
+          lambda text: "one owner" in text and "two names" not in text and "side path" not in text)
+    b.go("/copybook.html")
+    time.sleep(1)
+    check("letter: the copybook points to it", b.js("return document.querySelector('.letter-due').hidden"), False)
+
+
+def editor(b):
+    """The code box: colours, and a keyboard that is never trapped."""
+    b.go("/names/naming.python.html")
+    got = b.js("""
+        const cell = document.querySelector('.tera-cell');
+        return [cell.querySelectorAll('.cm-line').length > 0, cell.querySelectorAll('.cm-line span').length > 0,
+                cell.querySelector('.cm-content').getAttribute('aria-label')];
+    """)
+    check("editor: the box is the editor, with colours and a label", got, [True, True, "Python program"])
+    content = call("POST", f"/session/{b.session}/element", {"using": "css selector", "value": ".tera-cell .cm-content"})
+    element = next(iter(content.values()))
+
+    def keys(text):
+        call("POST", f"/session/{b.session}/element/{element}/value", {"text": text})
+
+    b.js("document.querySelector('.tera-cell').code = ''")
+    keys("x\ue004y")
+    check("editor: Tab indents to the next stop", b.js("return document.querySelector('.tera-cell').code"), "x   y")
+    keys("\ue00c\ue004")
+    inside = b.js("return document.querySelector('.tera-cell .cm-content').contains(document.activeElement)")
+    check("editor: Escape then Tab leaves the box", inside, False)
+    check("editor: without adding to it", b.js("return document.querySelector('.tera-cell').code"), "x   y")
+    b.js("document.querySelector('.tera-cell button.reset').click()")
+
+
 def rust_runner():
     request = urllib.request.Request(BASE + "/api/run", data=b"{}", method="POST")
     try:
@@ -577,8 +707,13 @@ def main():
                 print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py)")
             traces(browser)
             desk(browser)
+            editor(browser)
             copybook(browser)
             placement(browser)
+            if has_ledger():
+                ledger(browser)
+            else:
+                print("skip the ledger: this server keeps none (use server/, see README.md)")
             pager(browser)
         finally:
             browser.close()

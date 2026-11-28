@@ -176,6 +176,8 @@ fn build(root: &Path) -> Res<usize> {
     }
     write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages))?;
     write(&dist.join("copybook.html"), &copybook_html(&subjects, &slots, &pages))?;
+    write(&dist.join("letter.html"), &letter_html())?;
+    write(&dist.join("manifest.json"), &manifest_json(&subjects, &slots, &pages))?;
     let placement: PlacementFile = read_toml(&root.join("pages/placement.toml"))?;
     let placement = placement_html(&placement, &subjects, &slots, &pages)
         .map_err(|e| format!("pages/placement.toml: {e}"))?;
@@ -320,6 +322,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/copybook.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/placement.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/letter.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}\
          <a class=\"book\" href=\"{root}copybook.html\">your copybook</a></header>\n\
@@ -473,6 +476,30 @@ fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     shell("terakoya", "", None, "", &main)
 }
 
+/// Every page in reading order, for the server: it counts a student's filled
+/// pages against this, and refuses reports about pages that do not exist.
+fn manifest_json(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    let list: Vec<serde_json::Value> = slots
+        .iter()
+        .flat_map(|slot| slot.variants.iter().map(move |&p| (slot.subject, &pages[p])))
+        .map(|(subject, page)| {
+            serde_json::json!({
+                "id": page_id(page),
+                "title": page.front.title,
+                "subject": subject,
+                "lang": page.lang,
+                "side": page.front.side_path,
+            })
+        })
+        .collect();
+    let manifest = serde_json::json!({
+        "brushes": BRUSHES,
+        "subjects": subjects.iter().map(|s| s.title.as_str()).collect::<Vec<_>>(),
+        "pages": list,
+    });
+    format!("{manifest:#}\n")
+}
+
 fn copybook_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     let lengths: String = BRUSHES
         .iter()
@@ -485,17 +512,74 @@ fn copybook_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String
          <p class=\"lede\">Pages filled, and pages ahead. Nothing here is marked or scored.</p>\n\
          <p>A page is filled when you have done its copy and its variations. A page you have filled \
          stays filled, and you may practise it again whenever you like.</p>\n\
+         <section class=\"cover\" hidden>\n\
+         <p class=\"cover-fixed\" hidden>This copybook is kept for <strong class=\"cover-name\"></strong>.</p>\n\
+         <form class=\"cover-form\" hidden><label>Whose copybook is this? \
+         <input type=\"text\" name=\"name\" maxlength=\"40\" autocomplete=\"off\" spellcheck=\"false\"></label> \
+         <button type=\"submit\">Write it on the cover</button> \
+         <span class=\"cover-note\" role=\"status\"></span></form>\n</section>\n\
          {lengths}\
+         <p class=\"letter-due\" hidden>Your copybook is full. \
+         <a href=\"letter.html\">Read your letter of introduction</a>.</p>\n\
          <p class=\"key\"><span class=\"page-filled\">filled</span> <span class=\"page-begun\">begun</span> \
          <span class=\"page-ahead\">ahead</span></p>\n{}\
          <section class=\"keeping\"><h2>Where this is kept</h2>\n\
          <p>For now your copybook is kept by this browser, on this machine. Another machine, or another \
          browser, will not have it, and clearing the browser's stored data loses it.</p>\n\
+         <p class=\"ledger-note\" hidden>The school also keeps a list of which pages you have begun and \
+         filled, under the name on the cover, and your teacher can read that list. It holds no marks, and \
+         nothing you wrote.</p>\n\
          <p><button type=\"button\" class=\"fresh-copybook\">Begin a fresh copybook</button></p></section>\n\
          </article>\n",
         page_list(subjects, slots, pages)
     );
     shell("Your copybook · terakoya", "", None, "", &main)
+}
+
+// ------------------------------------------------------------------- letter
+
+/// The letter of introduction. The page holds the letter's words; the script
+/// (assets/js/letter.js) asks the server whether one is due, and fills in the
+/// name, the brush and the date. Parts marked `data-lang` are for one brush.
+fn letter_html() -> String {
+    let main = "<article class=\"page letter-page\">\n\
+        <p class=\"letter-state\" role=\"status\">Asking the school for your letter.</p>\n\
+        <template id=\"letter\">\n<section class=\"letter\">\n\
+        <p class=\"letter-head\"><span lang=\"ja\">寺子屋</span><br>A letter of introduction</p>\n\
+        <p>To the masters of the dojos, further up the path.</p>\n\
+        <p>This letter is carried by <strong class=\"l-name\"></strong>, who has filled a copybook at the \
+        terakoya, writing with the <span class=\"l-brush\"></span> brush. The last page was filled on \
+        <span class=\"l-date\"></span>.</p>\n\
+        <p>They came to learn their letters, their numbers and their first strokes. This is what they \
+        practised here, each page by their own hand.</p>\n\
+        <ul>\n\
+        <li><strong>Beads.</strong> They counted in bits and bytes on the soroban, wrote bytes in hex, \
+        and learned that a byte means what its reader decides.</li>\n\
+        <li><strong>Names.</strong> They tied names to values, told one kind of value from another, and \
+        read their first error messages calmly.</li>\n\
+        <li><strong>Strokes.</strong> They wrote statements in order, repeated them, chose between \
+        them, and gathered them under a name.</li>\n\
+        <li><strong>Shelves.</strong> They learned what memory is, and what the stack and the heap are \
+        for. <span data-lang=\"python\">They saw what follows when two names lead to one list.</span>\
+        <span data-lang=\"rust\">They learned that every value has one owner, and how a value is lent.</span>\
+        <span class=\"l-side\" hidden> They also walked the side path, and wrote a function that calls \
+        itself.</span></li>\n\
+        <li><strong>The desk.</strong> They sat at a terminal, found their way among files and folders, \
+        joined programs with pipes, and ran a program of their own.</li>\n\
+        </ul>\n\
+        <p>We did not grade them, and this letter does not rank them. It says only that the pages are \
+        filled, and that they kept at it until they were.</p>\n\
+        <p>They are ready to be asked more. We would begin them at the shell dojo, with the jj dojo \
+        after it, and then the hall of their own brush.</p>\n\
+        <p>Receive them kindly.</p>\n\
+        <p class=\"letter-foot\">The master of the terakoya<span class=\"seal\" lang=\"ja\" aria-hidden=\"true\">寺</span></p>\n\
+        </section>\n</template>\n\
+        <p class=\"letter-print\" hidden><button type=\"button\">Print this letter</button></p>\n\
+        <p class=\"letter-small\" hidden>This letter is written from the school's record of the pages your \
+        browser reported as filled. Showing it to anyone is your choice.</p>\n\
+        <noscript><p>The letter needs JavaScript.</p></noscript>\n\
+        </article>\n";
+    shell("A letter of introduction · terakoya", "", None, "", main)
 }
 
 // ---------------------------------------------------------------- placement

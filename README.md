@@ -49,6 +49,9 @@ place" page and checks that the answer marked right is what really happens.
 | `assets/` | Styles, scripts and images, copied into the site as they are |
 | `credits.toml` | Author, licence and source for every image |
 | `builder/` | The Rust program that turns the above into `dist/` |
+| `server/` | The Rust program that serves `dist/` and keeps the ledger |
+| `editor/` | The source of the code editor's bundle, built only when it changes |
+| `master/` | The model's standing orders and its certification battery |
 | `tools/` | Fetching Pyodide, the development server, the tests |
 
 ## Writing a page
@@ -74,6 +77,10 @@ markdown, a page can use these blocks:
 A fenced code block whose language is `python-cell` or `rust-cell` becomes a
 box the reader can edit and run. Leave it empty for the reader to fill. A
 plain `python` or `text` block stays a read-only listing.
+
+The box is CodeMirror, bundled into `assets/editor/editor.js`. That file is
+generated and committed. Building the site does not need Node. How the bundle
+was made, and how to make it again, is in [editor/README.md](editor/README.md).
 
 A page with code in it is written once per language ("brush"), as sibling
 files: `01-naming.python.md` and `01-naming.rust.md`. Both are built. Opening
@@ -115,10 +122,72 @@ never be filled, so give every page at least one.
 What the student writes in a code box is kept and put back when they return.
 `copybook.html` shows the whole book, counted for each brush separately.
 
-For now all of it is kept in the browser's own storage. Nothing is witnessed
-by a server, so a filled page proves nothing to anyone else yet. When there
-is a ledger, the `page-filled` event the script raises is where to report
-from.
+The book itself is kept in the browser's own storage. When the site is
+served by the terakoya's server (below), the script also reports which pages
+are begun and filled, so that the shihan can see them.
+
+## The server, and the shihan pages
+
+`server/` is the terakoya's own server. It hands out the built site, keeps
+the copybook ledger, and shows the ledger to the shihan. It does not run
+Rust programs; that is the pod runner's work, and is not written yet.
+
+    cargo build --release --manifest-path server/Cargo.toml
+    TERAKOYA_SHIHAN_KEY_FILE=/path/to/key server/target/release/terakoya-server
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `TERAKOYA_LISTEN` | address to listen on | `127.0.0.1:8000` |
+| `TERAKOYA_SITE` | the built site | `dist` |
+| `TERAKOYA_DATA` | folder holding `ledger.jsonl` | `data` |
+| `TERAKOYA_SHIHAN_KEY_FILE` | file holding the shihan's key | none |
+| `TERAKOYA_SHIHAN_KEY` | the key itself, if there is no file | none |
+| `TERAKOYA_USER_HEADER` | request header naming the student | none |
+
+**The shihan pages** are at `/shihan/`: a roster of every copybook with its
+length in each brush, and a page per student showing each page as filled,
+begun or ahead. The browser asks for a user name and password. Any user name
+will do, and the password is the key. With no key set the pages are closed
+to everyone. The key must be at least 16 characters. The server speaks plain
+HTTP, so put TLS in front of it before the key crosses a network you do not
+trust.
+
+**The ledger** is `ledger.jsonl`, one line per event, only ever added to:
+`named`, `page_begun`, `page_filled`. Keep it on storage that lasts. It
+holds page ids, times and names, and nothing a student wrote.
+
+**Who a student is.** By default a copybook is known by a random id made in
+the student's browser, and carries whatever name they write on the cover of
+`copybook.html`. That name is not checked. If something trustworthy guards
+the door and names the user in a request header, set `TERAKOYA_USER_HEADER`
+to that header's name and the server will use it, ignoring names sent by
+browsers. Only do so if nothing but that guard can set the header.
+
+**What it proves.** Every line is what a browser reported. The server did
+not watch the work. Until checks run on the server, a filled page is the
+student's word and no more.
+
+`cargo test --manifest-path server/Cargo.toml` tests the server by itself.
+`tools/smoke.py` tests it through the browser when pointed at it, and reads
+the shihan pages too if `TERAKOYA_SHIHAN_KEY` is set to the server's key.
+
+## The letter of introduction
+
+`letter.html` is the letter a student carries up to the dojos. The server
+decides whether one is due: it is when every page on a brush's path is
+filled in the ledger (side paths are not required). The page then fills in
+the student's name, brush and the date of the last page. A copybook with no
+name on its cover gets no letter until it has one. The letter's words are in
+`letter_html` in the builder. With no server there is no letter.
+
+It rests on the ledger, so it proves what the ledger proves: that a browser
+reported those pages filled.
+
+## The master
+
+The orders the school's model serves under, and the battery of probes that
+certifies a model for them, are in [master/](master/README.md). Nothing in
+this repository calls a model yet.
 
 ## Find your place
 

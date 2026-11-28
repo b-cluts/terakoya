@@ -30,6 +30,7 @@
 // Commands: see COMMANDS below, or type `help` at the desk.
 
 import { runPython, runRust } from "./cell.js";
+import { makeEditor } from "../editor/editor.js";
 
 const HOME = "/home/student";
 
@@ -415,6 +416,7 @@ class TeraDesk extends HTMLElement {
   #spec = null;
   #parts = {};
   #met = [];
+  #draft = null; // the editor of the open `edit` box
   #lines = [];
   #busy = false;
   #asking = null;
@@ -449,7 +451,7 @@ class TeraDesk extends HTMLElement {
       </div>
       <form class="editor" hidden>
         <p class="editing"></p>
-        <textarea rows="8" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="The file's contents"></textarea>
+        <div class="text"></div>
         <div class="buttons"><button type="submit" class="save">Save</button>
           <button type="button" class="cancel">Leave without saving</button></div>
       </form>
@@ -462,7 +464,7 @@ class TeraDesk extends HTMLElement {
       input: find("input"),
       editor: find(".editor"),
       editing: find(".editing"),
-      text: find("textarea"),
+      text: find(".text"),
       goals: [...this.querySelectorAll(".goals li")],
     };
     const p = this.#parts;
@@ -673,11 +675,18 @@ class TeraDesk extends HTMLElement {
     if (!this.files.parent(path)) return { err: `edit: ${args[0]}: No such file or directory\n` };
     const p = this.#parts;
     p.editing.textContent = `editing ${tilde(path)}`;
-    p.text.value = node ? node.text : "";
+    // A new editor each time, since the colours depend on the file's ending.
+    this.#draft?.view.destroy();
+    this.#draft = makeEditor({
+      parent: p.text,
+      lang: { py: "python", rs: "rust" }[path.split(".").pop()],
+      doc: node ? node.text : "",
+      label: "The file's contents",
+    });
     p.editor.dataset.path = path;
     p.editor.hidden = false;
     p.input.disabled = true;
-    setTimeout(() => p.text.focus());
+    setTimeout(() => this.#draft.focus());
     return {};
   }
 
@@ -685,7 +694,7 @@ class TeraDesk extends HTMLElement {
     const p = this.#parts;
     if (save) {
       const path = p.editor.dataset.path;
-      let text = p.text.value;
+      let text = this.#draft.value;
       if (text && !text.endsWith("\n")) text += "\n";
       this.files.parent(path).children.set(base(path), file(text));
       this.#print(`saved ${tilde(path)}\n`, "note");
@@ -761,6 +770,11 @@ class TeraDesk extends HTMLElement {
     if (goal.ran !== undefined && !this.#lines.some((line) => new RegExp(goal.ran).test(line))) return false;
     if (goal.output !== undefined && !new RegExp(goal.output).test(this.#last)) return false;
     return true;
+  }
+
+  // For the browser test: the text in the open `edit` box.
+  set draft(text) {
+    this.#draft.value = text;
   }
 
   // For the browser test: what is on the screen, and which goals are met.

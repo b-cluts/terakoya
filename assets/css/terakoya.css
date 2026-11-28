@@ -12,6 +12,15 @@
   --bead: #3a2a1c;
   --bead-up: #b23a2b;
   --measure: 36rem;
+  --mono: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  /* Colours of the code editor (see editor/src/editor.js). */
+  --code-keyword: #8a2f24;
+  --code-string: #3d6b35;
+  --code-number: #7a5a12;
+  --code-comment: #7a7163;
+  --code-call: #2f5878;
+  --code-type: #6a3f78;
+  --code-selection: #dcd0b8;
   color-scheme: light dark;
 }
 
@@ -26,6 +35,13 @@
     --wood: #8a6a4b;
     --bead: #cbbfa8;
     --bead-up: #e0705f;
+    --code-keyword: #e58a7b;
+    --code-string: #a5c79a;
+    --code-number: #d9b96a;
+    --code-comment: #94897a;
+    --code-call: #8fb8d8;
+    --code-type: #c6a0d4;
+    --code-selection: #453d31;
   }
 }
 
@@ -347,22 +363,7 @@ pre code { background: none; padding: 0; font-size: inherit; }
 }
 .tera-cell button.run { background: var(--seal); border-color: var(--seal); color: var(--paper); font-weight: 600; }
 .tera-cell button:disabled { opacity: 0.5; cursor: progress; }
-.tera-cell .editor {
-  display: block;
-  width: 100%;
-  border: 0;
-  resize: vertical;
-  padding: 0.7rem 0.9rem;
-  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--ink);
-  background: var(--paper);
-  tab-size: 4;
-  white-space: pre;
-  overflow-x: auto;
-}
-.tera-cell .editor:focus-visible { outline: 2px solid var(--seal); outline-offset: -2px; }
+.tera-cell .editor { background: var(--paper); min-height: 4.5rem; }
 .tera-cell .status {
   margin: 0;
   padding: 0 0.9rem;
@@ -551,20 +552,8 @@ ol.copybook .side-path { margin-left: 0.4rem; }
 .tera-desk .editor { padding: 0.7rem 0.9rem; border-top: 1px solid var(--rule); background: var(--paper-deep); }
 .tera-desk .editor[hidden] { display: none; }
 .tera-desk .editing { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--ink-soft); }
-.tera-desk textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--wood);
-  border-radius: 3px;
-  background: var(--paper);
-  color: var(--ink);
-  resize: vertical;
-}
+.tera-desk .text { border: 1px solid var(--wood); border-radius: 3px; background: var(--paper); min-height: 9rem; }
+.tera-desk .text .cm-editor { min-height: 9rem; }
 .tera-desk .buttons { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 .tera-desk .save { background: var(--seal); border-color: var(--seal); color: var(--paper); font-weight: 600; }
 .tera-desk .goals { list-style: none; margin: 0; padding: 0.6rem 0.9rem 0.7rem; border-top: 1px solid var(--rule); font-size: 0.9rem; }
@@ -635,3 +624,75 @@ html[data-brush="rust"] .placement .question[data-lang="python"] { display: none
 .placement .sheet-note { color: var(--seal); min-height: 1.6em; margin: 0; }
 .placement .place-result { outline: none; }
 .placement .place-result .begin { font-size: 1.3rem; }
+
+/* ------------------------------------------------------------------ shihan */
+
+.book .cover { margin: 1.2rem 0; padding: 0.7rem 1rem; border: 1px solid var(--rule); background: var(--paper-deep); }
+.book .cover p { margin: 0; }
+.book .cover input {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  max-width: 100%;
+}
+.book .cover-note { font-size: 0.88rem; color: var(--ink-soft); }
+
+table.roster { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+table.roster th, table.roster td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--rule); text-align: left; }
+table.roster th { font-size: 0.85rem; color: var(--ink-soft); font-weight: normal; }
+table.roster td.unheld { color: var(--ink-soft); opacity: 0.6; }
+table.roster td.page-ahead { color: var(--ink-soft); }
+table.roster td.page-filled::before { content: "● "; color: var(--seal); }
+table.roster td.page-begun::before { content: "◐ "; color: var(--seal); }
+table.roster td.page-ahead::before { content: "○ "; }
+.shihan .brushes { font-size: 0.85rem; color: var(--ink-soft); }
+.shihan table.roster td:last-child { width: 15rem; }
+
+/* ------------------------------------------------------------------ letter */
+
+.letter {
+  margin: 1.5rem 0 2rem;
+  padding: 2.2rem 2.4rem 2rem;
+  border: 1px solid var(--wood);
+  outline: 1px solid var(--rule);
+  outline-offset: 5px;
+  background: var(--paper);
+}
+.letter .letter-head { text-align: center; font-size: 1.15rem; margin: 0 0 1.6rem; letter-spacing: 0.04em; }
+.letter .letter-head [lang="ja"] { font-size: 1.7rem; }
+.letter ul { padding-left: 1.2rem; }
+.letter li { margin: 0.5rem 0; }
+.letter .letter-foot { margin-top: 2rem; text-align: right; font-style: italic; }
+.letter .seal {
+  display: inline-block;
+  margin-left: 0.8rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  line-height: 2.2rem;
+  text-align: center;
+  font-style: normal;
+  font-size: 1.4rem;
+  color: var(--paper);
+  background: var(--seal);
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.letter-page button {
+  font: inherit;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper-deep);
+  color: var(--ink);
+  cursor: pointer;
+}
+.letter-small { font-size: 0.88rem; color: var(--ink-soft); }
+.book .letter-due { font-weight: bold; }
+
+@media print {
+  header.site, footer.site, .letter-print, .letter-small { display: none; }
+  .letter { break-inside: avoid; }
+  .letter + .letter { break-before: page; }
+}

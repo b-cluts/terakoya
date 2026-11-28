@@ -16,11 +16,10 @@
 // What the student wrote in a code box is kept too, and put back when they
 // return, so the copybook holds their own strokes and not only a tally.
 //
-// Where it is kept: this browser's localStorage, under "copybook". That is
-// all there is until the school has a server. Nothing here is witnessed by
-// anyone but the student's own browser, so it must not be read as proof of
-// anything. When the ledger exists, listen for the `page-filled` event on
-// `document` (detail: { page, brush, at }) and report it from there.
+// Where it is kept: this browser's localStorage, under "copybook". Nothing
+// here is witnessed by anyone but the student's own browser, so it must not
+// be read as proof of anything. A `page-filled` event is raised on `document`
+// (detail: { page, brush, at }) when a page is filled.
 //
 //   { "v": 1,
 //     "pages": { "names/naming.python": {
@@ -31,6 +30,14 @@
 //
 // A page's id is its address without `.html`. Pages written per brush have
 // the brush in their id, so progress is kept for each language separately.
+//
+// THE LEDGER. If the site is served by the terakoya's own server, the script
+// also tells it which pages are begun and filled (never what was written), so
+// that the shihan can see how each student is getting on. The copybook is
+// known to the server by a long random id made up here, kept under
+// "copybook-id", and by whatever name the student writes on the cover of
+// copybook.html. On a plain file server none of this happens and nothing is
+// sent anywhere.
 //
 // On every page this script also marks links that carry `data-page` as
 // filled or begun, and fills in the counts on the copybook page itself.
@@ -54,6 +61,107 @@ function save(book) {
   } catch {
     return false;
   }
+}
+
+// ---------------------------------------------------------------- the ledger
+
+const API = new URL("../../api/copybook/", import.meta.url);
+
+function stored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Then it is forgotten, and asked or sent again next time.
+  }
+}
+
+function copybookId() {
+  let id = stored("copybook-id");
+  if (!id) {
+    // getRandomValues, not randomUUID: the school may be served over plain
+    // http on a local network, where randomUUID does not exist.
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    store("copybook-id", id);
+  }
+  return id;
+}
+
+// Is there a ledger to report to? Asked once per visit. Resolves with
+// { fixed, name } or null.
+let asked = null;
+function ledger() {
+  asked ||= fetch(new URL("whoami", API), { headers: { "X-Copybook-Id": copybookId() } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((found) => (found && found.ledger ? found : null))
+    .catch(() => null);
+  return asked;
+}
+
+// Sends whatever the ledger has not been told yet. Safe to call at any time:
+// the server keeps one line for each thing, however often it hears it.
+async function report(name) {
+  if (!(await ledger())) return false;
+  const sent = new Set(JSON.parse(stored("copybook-sent") || "[]"));
+  const events = [];
+  for (const [page, state] of Object.entries(load().pages)) {
+    if (state.filled) events.push({ kind: "page_filled", page, at: state.filled });
+    else if (Object.keys(state.done || {}).length) events.push({ kind: "page_begun", page });
+  }
+  const fresh = events.filter((e) => !sent.has(`${e.kind} ${e.page}`));
+  if (!fresh.length && name === undefined) return true;
+  try {
+    const response = await fetch(new URL("events", API), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Copybook-Id": copybookId() },
+      body: JSON.stringify({ name, events: fresh }),
+      // So that a report begun as the reader leaves the page still arrives.
+      keepalive: true,
+    });
+    if (!response.ok || !(await response.json()).ok) return false;
+  } catch {
+    return false; // It will be sent with the next report.
+  }
+  for (const e of fresh) sent.add(`${e.kind} ${e.page}`);
+  store("copybook-sent", JSON.stringify([...sent]));
+  return true;
+}
+
+// The cover of the copybook: whose it is.
+async function cover(section) {
+  const found = await ledger();
+  if (!found) return;
+  section.hidden = false;
+  document.querySelector(".ledger-note").hidden = false;
+  // Is a letter of introduction due? The ledger decides, not this browser.
+  fetch(new URL("letter", API), { headers: { "X-Copybook-Id": copybookId() } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((found) => {
+      if (found?.letters?.some((letter) => letter.due)) document.querySelector(".letter-due").hidden = false;
+    })
+    .catch(() => {});
+  if (found.fixed) {
+    section.querySelector(".cover-name").textContent = found.name || "you";
+    section.querySelector(".cover-fixed").hidden = false;
+    return;
+  }
+  const form = section.querySelector(".cover-form");
+  const note = form.querySelector(".cover-note");
+  form.hidden = false;
+  form.elements.name.value = found.name || "";
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = form.elements.name.value.trim();
+    if (!name) return;
+    note.textContent = (await report(name)) ? "Written." : "The school could not be reached. Try again later.";
+  });
 }
 
 // ------------------------------------------------------------ a lesson page
@@ -128,6 +236,7 @@ function leaf(article) {
     if (now) page.filled = new Date().toISOString();
     keep();
     show();
+    report();
     if (now) {
       const brush = id.match(/\.(\w+)$/)?.[1] ?? null;
       document.dispatchEvent(new CustomEvent("page-filled", { detail: { page: id, brush, at: page.filled } }));
@@ -137,17 +246,18 @@ function leaf(article) {
   for (const task of tasks) {
     const { node, key } = task;
     if (node.matches(".tera-cell")) {
-      const editor = node.querySelector("textarea");
       if (typeof page.writing[key] === "string" && page.writing[key] !== node.model) {
-        editor.value = page.writing[key];
-        editor.dispatchEvent(new Event("input"));
+        node.code = page.writing[key];
       }
       const remember = () => {
-        if (editor.value === node.model) delete page.writing[key];
-        else page.writing[key] = editor.value;
-        keep();
+        const had = page.writing[key];
+        if (node.code === node.model) delete page.writing[key];
+        else page.writing[key] = node.code;
+        if (page.writing[key] !== had) keep();
       };
-      editor.addEventListener("change", remember);
+      // When the student leaves the box, and when they leave the page.
+      node.addEventListener("focusout", remember);
+      addEventListener("pagehide", remember);
       node.addEventListener("cell-reset", remember);
       node.addEventListener("cell-run", ({ detail }) => {
         remember();
@@ -209,7 +319,8 @@ function marks() {
   fresh?.addEventListener("click", () => {
     if (!confirm("Throw away every page of this copybook, in both brushes, and begin a fresh one?")) return;
     try {
-      localStorage.removeItem(KEY);
+      // A fresh book is a new book to the ledger too. The old one stays there.
+      for (const key of [KEY, "copybook-id", "copybook-sent"]) localStorage.removeItem(key);
     } catch {
       // Nothing was being kept anyway.
     }
@@ -220,3 +331,6 @@ function marks() {
 const article = document.querySelector("article[data-page]");
 if (article) leaf(article);
 marks();
+report();
+const front = document.querySelector(".book .cover");
+if (front) cover(front);

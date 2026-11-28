@@ -1,0 +1,1009 @@
+//! The terakoya's server.
+//!
+//! It does three things:
+//!
+//! 1. Hands out the built site from `dist/`.
+//! 2. Keeps the copybook ledger: an append-only file of what each student's
+//!    browser has reported (a page begun, a page filled, a name written on
+//!    the cover).
+//! 3. Shows that ledger to the shihan, behind a key.
+//! 4. Says, from the ledger, whether a student's letter of introduction is
+//!    due: it is when every page on their brush's path is filled.
+//!
+//! It does NOT run programs. Rust cells need `api/run`, which is the pod
+//! runner's work and is not here yet; this server answers 404 for it.
+//!
+//! Settings come from the environment:
+//!
+//! ```text
+//! TERAKOYA_LISTEN            address to listen on        (127.0.0.1:8000)
+//! TERAKOYA_SITE              the built site              (dist)
+//! TERAKOYA_DATA              folder for ledger.jsonl     (data)
+//! TERAKOYA_SHIHAN_KEY_FILE   file holding the shihan's key (a mounted secret)
+//! TERAKOYA_SHIHAN_KEY        the key itself, if there is no file
+//! TERAKOYA_USER_HEADER       a request header that names the student, set
+//!                            by whatever guards the door (optional)
+//! ```
+//!
+//! With no key set, the shihan pages are closed to everyone. They are never
+//! open without one.
+//!
+//! WHO A STUDENT IS. If `TERAKOYA_USER_HEADER` is set, the student is whoever
+//! that header says, and the header must only ever be set by a proxy you
+//! trust. Otherwise a copybook is known by a long random id its browser made
+//! up, and carries whatever name the student wrote on its cover. That name is
+//! NOT checked: anyone may write any name. It is enough for a village school
+//! with no grades, and not enough to prove anything.
+//!
+//! WHAT THE LEDGER PROVES. Every line is something a browser said. The server
+//! did not watch the work being done. Read "filled" as "this browser reports
+//! it filled".
+
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs::{self, File, OpenOptions};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const MAX_BODY: usize = 64 * 1024;
+const MAX_EVENTS: usize = 400;
+const MAX_STUDENTS: usize = 5000;
+const MAX_NAME: usize = 40;
+
+// ------------------------------------------------------------------ the site
+
+/// `dist/manifest.json`, written by the builder: every page, in order.
+#[derive(Deserialize, Clone)]
+struct Manifest {
+    /// `[id, name]` pairs, e.g. `["python", "Python"]`.
+    brushes: Vec<(String, String)>,
+    subjects: Vec<String>,
+    pages: Vec<PageInfo>,
+}
+
+#[derive(Deserialize, Clone)]
+struct PageInfo {
+    id: String,
+    title: String,
+    /// Index into `subjects`.
+    subject: usize,
+    lang: Option<String>,
+    side: bool,
+}
+
+impl Manifest {
+    /// The pages a reader holding `brush` walks, side paths left out.
+    fn path<'a>(&'a self, brush: &'a str) -> impl Iterator<Item = &'a PageInfo> {
+        self.pages
+            .iter()
+            .filter(move |p| !p.side && p.lang.as_deref().is_none_or(|l| l == brush))
+    }
+}
+
+// ---------------------------------------------------------------- the ledger
+
+/// One line of `ledger.jsonl`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+struct Entry {
+    /// When the server wrote the line.
+    at: String,
+    student: String,
+    /// `named`, `page_begun` or `page_filled`.
+    kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    page: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    /// When the browser says it happened. Not to be trusted far.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    said_at: Option<String>,
+}
+
+#[derive(Default, Clone)]
+struct PageState {
+    begun: Option<String>,
+    filled: Option<String>,
+}
+
+#[derive(Default, Clone)]
+struct Student {
+    name: Option<String>,
+    first: String,
+    last: String,
+    pages: BTreeMap<String, PageState>,
+}
+
+/// The ledger, folded: what is true of each student now.
+#[derive(Default)]
+struct Book {
+    students: BTreeMap<String, Student>,
+}
+
+impl Book {
+    /// Would this entry say anything the ledger does not already hold?
+    fn is_news(&self, e: &Entry) -> bool {
+        let student = self.students.get(&e.student);
+        let page = e.page.as_ref().and_then(|p| student.and_then(|s| s.pages.get(p)));
+        match e.kind.as_str() {
+            "named" => student.is_none_or(|s| s.name != e.name),
+            "page_begun" => page.is_none_or(|p| p.begun.is_none() && p.filled.is_none()),
+            "page_filled" => page.is_none_or(|p| p.filled.is_none()),
+            _ => false,
+        }
+    }
+
+    fn apply(&mut self, e: &Entry) {
+        let student = self.students.entry(e.student.clone()).or_default();
+        if student.first.is_empty() {
+            student.first = e.at.clone();
+        }
+        student.last = e.at.clone();
+        match (e.kind.as_str(), &e.page) {
+            ("named", _) => student.name = e.name.clone(),
+            ("page_begun", Some(page)) => {
+                student.pages.entry(page.clone()).or_default().begun.get_or_insert(e.at.clone());
+            }
+            ("page_filled", Some(page)) => {
+                student.pages.entry(page.clone()).or_default().filled.get_or_insert(e.at.clone());
+            }
+            _ => {}
+        }
+    }
+}
+
+struct Ledger {
+    book: Book,
+    file: Option<File>,
+}
+
+impl Ledger {
+    /// Reads every line already written, then keeps the file open to add to.
+    fn open(path: &Path) -> Result<Ledger, String> {
+        let mut book = Book::default();
+        if let Ok(old) = File::open(path) {
+            for (n, line) in BufReader::new(old).lines().enumerate() {
+                let line = line.map_err(|e| format!("{}: {e}", path.display()))?;
+                if line.trim().is_empty() {
+                    continue;
+                }
+                let entry: Entry = serde_json::from_str(&line)
+                    .map_err(|e| format!("{}: line {}: {e}", path.display(), n + 1))?;
+                book.apply(&entry);
+            }
+        }
+        let file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(Ledger { book, file: Some(file) })
+    }
+
+    /// Adds an entry if it is news. The line reaches the file before the
+    /// folded book changes, so the two cannot disagree after a failure.
+    fn record(&mut self, entry: Entry) -> Result<bool, String> {
+        if !self.book.is_news(&entry) {
+            return Ok(false);
+        }
+        if !self.book.students.contains_key(&entry.student) && self.book.students.len() >= MAX_STUDENTS {
+            return Err("the ledger holds as many copybooks as it will take".into());
+        }
+        if let Some(file) = &mut self.file {
+            let mut line = serde_json::to_string(&entry).map_err(|e| e.to_string())?;
+            line.push('\n');
+            file.write_all(line.as_bytes()).and_then(|_| file.flush()).map_err(|e| e.to_string())?;
+        }
+        self.book.apply(&entry);
+        Ok(true)
+    }
+}
+
+// ------------------------------------------------------------------ requests
+
+struct Req {
+    method: String,
+    /// The path, without the query.
+    path: String,
+    query: String,
+    /// Header names in lower case.
+    headers: Vec<(String, String)>,
+    body: Vec<u8>,
+}
+
+impl Req {
+    fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+    }
+}
+
+struct Resp {
+    status: u16,
+    kind: &'static str,
+    body: Vec<u8>,
+    headers: Vec<(&'static str, String)>,
+}
+
+impl Resp {
+    fn new(status: u16, kind: &'static str, body: impl Into<Vec<u8>>) -> Resp {
+        Resp { status, kind, body: body.into(), headers: Vec::new() }
+    }
+    fn text(status: u16, body: &str) -> Resp {
+        Resp::new(status, "text/plain; charset=utf-8", body)
+    }
+    fn json(status: u16, body: serde_json::Value) -> Resp {
+        Resp::new(status, "application/json", body.to_string())
+    }
+    fn html(status: u16, body: String) -> Resp {
+        Resp::new(status, "text/html; charset=utf-8", body)
+    }
+}
+
+struct App {
+    site: PathBuf,
+    manifest: Manifest,
+    ledger: Mutex<Ledger>,
+    key: Option<String>,
+    user_header: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Report {
+    name: Option<String>,
+    #[serde(default)]
+    events: Vec<Said>,
+}
+
+#[derive(Deserialize)]
+struct Said {
+    kind: String,
+    page: String,
+    at: Option<String>,
+}
+
+impl App {
+    fn handle(&self, req: &Req) -> Resp {
+        let mut resp = match (req.method.as_str(), req.path.as_str()) {
+            ("GET", "/api/copybook/whoami") => self.whoami(req),
+            ("POST", "/api/copybook/events") => self.events(req),
+            ("GET", "/api/copybook/letter") => self.letter(req),
+            (_, p) if p.starts_with("/api/") => Resp::json(404, serde_json::json!({"error": "no such endpoint"})),
+            ("GET", p) if p == "/shihan" || p.starts_with("/shihan/") => self.shihan(req),
+            ("GET" | "HEAD", _) => self.file(req),
+            _ => Resp::text(405, "method not allowed\n"),
+        };
+        if req.path.starts_with("/api/") || req.path.starts_with("/shihan") {
+            resp.headers.push(("Cache-Control", "no-store".into()));
+        }
+        resp
+    }
+
+    // -------------------------------------------------------------- static
+
+    fn file(&self, req: &Req) -> Resp {
+        let mut path = self.site.clone();
+        for part in req.path.split('/').filter(|p| !p.is_empty()) {
+            // Nothing above the site, and no hidden files.
+            if part.starts_with('.') || part.contains('\\') || part.contains('\0') {
+                return Resp::text(404, "not found\n");
+            }
+            path.push(part);
+        }
+        if path.is_dir() {
+            path.push("index.html");
+        }
+        match fs::read(&path) {
+            Ok(body) => Resp::new(200, content_type(&path), body),
+            Err(_) => Resp::text(404, "not found\n"),
+        }
+    }
+
+    // ------------------------------------------------------------ copybook
+
+    /// Who the request is from: `(id, fixed)`. `fixed` means the door named
+    /// them, so they do not get to choose a name.
+    fn student(&self, req: &Req) -> Result<(String, bool), Resp> {
+        if let Some(header) = &self.user_header {
+            let who: String = req
+                .header(header)
+                .unwrap_or("")
+                .trim()
+                .chars()
+                .take(100)
+                .map(|c| if c.is_ascii_alphanumeric() || "._@-".contains(c) { c } else { '_' })
+                .collect();
+            return if who.is_empty() {
+                Err(Resp::json(401, serde_json::json!({"error": "the door did not say who you are"})))
+            } else {
+                Ok((who, true))
+            };
+        }
+        let id = req.header("x-copybook-id").unwrap_or("");
+        let fits = (16..=64).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+        if fits {
+            Ok((id.to_string(), false))
+        } else {
+            Err(Resp::json(400, serde_json::json!({"error": "a copybook id is needed"})))
+        }
+    }
+
+    fn whoami(&self, req: &Req) -> Resp {
+        let fixed = self.user_header.is_some();
+        let known = self.student(req).ok().and_then(|(id, _)| {
+            let ledger = self.ledger.lock().unwrap();
+            ledger.book.students.get(&id).map(|s| (id.clone(), s.name.clone()))
+        });
+        let name = match (&known, fixed) {
+            (Some((id, _)), true) => Some(id.clone()),
+            (Some((_, name)), false) => name.clone(),
+            (None, _) => self.student(req).ok().filter(|(_, fixed)| *fixed).map(|(id, _)| id),
+        };
+        Resp::json(200, serde_json::json!({"ledger": true, "fixed": fixed, "name": name}))
+    }
+
+    fn events(&self, req: &Req) -> Resp {
+        let (student, fixed) = match self.student(req) {
+            Ok(found) => found,
+            Err(resp) => return resp,
+        };
+        let report: Report = match serde_json::from_slice(&req.body) {
+            Ok(report) => report,
+            Err(_) => return Resp::json(400, serde_json::json!({"error": "expected JSON with events"})),
+        };
+        if report.events.len() > MAX_EVENTS {
+            return Resp::json(413, serde_json::json!({"error": "too many events at once"}));
+        }
+        let now = now_iso();
+        let mut entries = Vec::new();
+        if let (Some(name), false) = (&report.name, fixed) {
+            let name: String = name.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
+            let name = name.trim().to_string();
+            if !name.is_empty() {
+                entries.push(Entry {
+                    at: now.clone(),
+                    student: student.clone(),
+                    kind: "named".into(),
+                    page: None,
+                    name: Some(name),
+                    said_at: None,
+                });
+            }
+        }
+        for said in &report.events {
+            let known_kind = said.kind == "page_begun" || said.kind == "page_filled";
+            let known_page = self.manifest.pages.iter().any(|p| p.id == said.page);
+            if !known_kind || !known_page {
+                continue; // an old page, or nonsense: let it pass in silence
+            }
+            entries.push(Entry {
+                at: now.clone(),
+                student: student.clone(),
+                kind: said.kind.clone(),
+                page: Some(said.page.clone()),
+                name: None,
+                said_at: said.at.clone().filter(|at| at.len() <= 40 && at.is_ascii()),
+            });
+        }
+        let mut ledger = self.ledger.lock().unwrap();
+        let mut written = 0;
+        for entry in entries {
+            match ledger.record(entry) {
+                Ok(true) => written += 1,
+                Ok(false) => {}
+                Err(e) => return Resp::json(507, serde_json::json!({"error": e})),
+            }
+        }
+        // `ok` means everything sent is now in the ledger, new or not.
+        Resp::json(200, serde_json::json!({"ok": true, "written": written}))
+    }
+
+    // -------------------------------------------------------------- letter
+
+    /// For each brush: is the path full, and when was its last page filled?
+    /// A letter is due for a brush when every page on its path is filled.
+    fn letters(&self, student: &Student) -> Vec<serde_json::Value> {
+        self.manifest
+            .brushes
+            .iter()
+            .map(|(brush, name)| {
+                let (filled, of) = self.length(student, brush);
+                let done = |p: &PageInfo| student.pages.get(&p.id).and_then(|s| s.filled.clone());
+                let on = self.manifest.path(brush).filter_map(done).max();
+                let side: Vec<&str> = self
+                    .manifest
+                    .pages
+                    .iter()
+                    .filter(|p| p.side && p.lang.as_deref().is_none_or(|l| l == brush) && done(p).is_some())
+                    .map(|p| p.title.as_str())
+                    .collect();
+                serde_json::json!({
+                    "brush": brush,
+                    "brush_name": name,
+                    "due": of > 0 && filled == of,
+                    "filled": filled,
+                    "of": of,
+                    "on": on.map(|at| at.chars().take(10).collect::<String>()),
+                    "side": side,
+                })
+            })
+            .collect()
+    }
+
+    fn letter(&self, req: &Req) -> Resp {
+        let (id, fixed) = match self.student(req) {
+            Ok(found) => found,
+            Err(resp) => return resp,
+        };
+        let ledger = self.ledger.lock().unwrap();
+        let blank = Student::default();
+        let student = ledger.book.students.get(&id).unwrap_or(&blank);
+        let name = if fixed { Some(id.clone()) } else { student.name.clone() };
+        Resp::json(200, serde_json::json!({"name": name, "letters": self.letters(student)}))
+    }
+
+    // -------------------------------------------------------------- shihan
+
+    fn shihan(&self, req: &Req) -> Resp {
+        let Some(key) = &self.key else {
+            return Resp::text(404, "The shihan pages are closed: this server was started without a key.\n");
+        };
+        if !holds_key(req, key) {
+            let mut resp = Resp::text(401, "The shihan pages need the shihan's key.\n");
+            resp.headers.push(("WWW-Authenticate", "Basic realm=\"terakoya shihan\", charset=\"UTF-8\"".into()));
+            return resp;
+        }
+        let ledger = self.ledger.lock().unwrap();
+        match req.path.as_str() {
+            "/shihan" | "/shihan/" => Resp::html(200, self.roster(&ledger.book)),
+            "/shihan/student" => {
+                let id = query(&req.query, "id").unwrap_or_default();
+                match ledger.book.students.get(&id) {
+                    Some(student) => Resp::html(200, self.one(&id, student)),
+                    None => Resp::html(404, shell("No such copybook", "<p>The ledger has no copybook by that id.</p>")),
+                }
+            }
+            _ => Resp::text(404, "not found\n"),
+        }
+    }
+
+    /// `(filled, of)` on the path a reader holding `brush` walks.
+    fn length(&self, student: &Student, brush: &str) -> (usize, usize) {
+        let filled = |p: &&PageInfo| student.pages.get(&p.id).is_some_and(|s| s.filled.is_some());
+        (self.manifest.path(brush).filter(filled).count(), self.manifest.path(brush).count())
+    }
+
+    /// Has the student touched any page written for this brush?
+    fn holds(&self, student: &Student, brush: &str) -> bool {
+        self.manifest
+            .pages
+            .iter()
+            .any(|p| p.lang.as_deref() == Some(brush) && student.pages.contains_key(&p.id))
+    }
+
+    fn roster(&self, book: &Book) -> String {
+        let mut rows: Vec<(&String, &Student)> = book.students.iter().collect();
+        rows.sort_by(|a, b| b.1.last.cmp(&a.1.last));
+        let mut main = format!(
+            "<p class=\"lede\">Every copybook the ledger knows, most lately seen first.</p>\n\
+             <p>{} in all. A count is of pages on that brush's path, the shared pages included. \
+             It is dimmed where the student has not opened a page in that brush.</p>\n",
+            match rows.len() {
+                0 => "No copybooks yet".to_string(),
+                1 => "One copybook".to_string(),
+                n => format!("{n} copybooks"),
+            }
+        );
+        if !rows.is_empty() {
+            main.push_str("<table class=\"roster\">\n<thead><tr><th>Student</th>");
+            for (_, name) in &self.manifest.brushes {
+                main.push_str(&format!("<th>{}</th>", esc(name)));
+            }
+            main.push_str("<th>Last seen</th></tr></thead>\n<tbody>\n");
+            for (id, student) in rows {
+                main.push_str(&format!("<tr><td><a href=\"/shihan/student?id={}\">{}</a></td>", esc(id), label(id, student)));
+                for (brush, _) in &self.manifest.brushes {
+                    let (filled, of) = self.length(student, brush);
+                    let class = if self.holds(student, brush) { "" } else { " class=\"unheld\"" };
+                    main.push_str(&format!("<td{class}>{filled} of {of}</td>"));
+                }
+                main.push_str(&format!("<td>{}</td></tr>\n", when(&student.last)));
+            }
+            main.push_str("</tbody></table>\n");
+        }
+        main.push_str(CAVEAT);
+        shell("The shihan's roster", &main)
+    }
+
+    fn one(&self, id: &str, student: &Student) -> String {
+        let mut main = format!(
+            "<p class=\"lede\">First seen {}, last seen {}.</p>\n<p><a href=\"/shihan/\">Back to the roster</a></p>\n",
+            when(&student.first),
+            when(&student.last)
+        );
+        for (brush, name) in &self.manifest.brushes {
+            let (filled, of) = self.length(student, brush);
+            let held = if self.holds(student, brush) { "" } else { " (no page opened in this brush)" };
+            main.push_str(&format!("<p class=\"length\">{}: {filled} of {of} pages filled{held}</p>\n", esc(name)));
+        }
+        for letter in self.letters(student) {
+            if letter["due"] == true {
+                main.push_str(&format!(
+                    "<p class=\"length\">A letter of introduction is due: {}, last page filled {}.</p>\n",
+                    esc(letter["brush_name"].as_str().unwrap_or("")),
+                    esc(letter["on"].as_str().unwrap_or(""))
+                ));
+            }
+        }
+        for (s, subject) in self.manifest.subjects.iter().enumerate() {
+            main.push_str(&format!("<h2>{}</h2>\n<table class=\"roster\">\n<tbody>\n", esc(subject)));
+            for page in self.manifest.pages.iter().filter(|p| p.subject == s) {
+                let brush = page
+                    .lang
+                    .as_ref()
+                    .and_then(|l| self.manifest.brushes.iter().find(|(id, _)| id == l))
+                    .map(|(_, name)| format!(" <span class=\"brushes\">{}</span>", esc(name)))
+                    .unwrap_or_default();
+                let side = if page.side { " <span class=\"side-path\">a side path</span>" } else { "" };
+                let state = match student.pages.get(&page.id) {
+                    Some(PageState { filled: Some(at), .. }) => format!("<td class=\"page-filled\">filled {}</td>", when(at)),
+                    Some(PageState { begun: Some(at), .. }) => format!("<td class=\"page-begun\">begun {}</td>", when(at)),
+                    _ => "<td class=\"page-ahead\">ahead</td>".to_string(),
+                };
+                main.push_str(&format!(
+                    "<tr><td><a href=\"/{}.html\">{}</a>{brush}{side}</td>{state}</tr>\n",
+                    esc(&page.id),
+                    esc(&page.title)
+                ));
+            }
+            main.push_str("</tbody></table>\n");
+        }
+        main.push_str(CAVEAT);
+        shell(&format!("The copybook of {}", label(id, student)), &main)
+    }
+}
+
+const CAVEAT: &str = "<section class=\"keeping\"><h2>What this record is</h2>\n\
+    <p>Each line is what a student's browser reported. The server did not watch the work, and it does \
+    not mark it. Times are the server's, in UTC, and say when the report arrived.</p></section>\n";
+
+/// A student's name for the shihan, with a mark where there is none.
+fn label(id: &str, student: &Student) -> String {
+    match &student.name {
+        Some(name) => esc(name),
+        None => format!("<em>unnamed</em> <code>{}</code>", esc(&id.chars().take(8).collect::<String>())),
+    }
+}
+
+fn shell(title: &str, main: &str) -> String {
+    format!(
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+         <meta name=\"robots\" content=\"noindex\">\n<title>{plain} · terakoya</title>\n\
+         <link rel=\"stylesheet\" href=\"/assets/css/terakoya.css\">\n</head>\n<body>\n\
+         <header class=\"site\"><a class=\"home\" href=\"/index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>\
+         <span class=\"crumb\"><span lang=\"ja\">師範</span> shihan</span></header>\n\
+         <main>\n<article class=\"page book shihan\">\n<h1>{title}</h1>\n{main}</article>\n</main>\n</body>\n</html>\n",
+        plain = strip_tags(title),
+    )
+}
+
+fn strip_tags(html: &str) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for c in html.chars() {
+        match c {
+            '<' => inside = true,
+            '>' => inside = false,
+            c if !inside => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+// ------------------------------------------------------------------- helpers
+
+/// Is the shihan's key the password of the request's Basic credentials?
+/// Any user name will do. The comparison takes the same time whatever the
+/// guess, so that timing tells a guesser nothing.
+fn holds_key(req: &Req, key: &str) -> bool {
+    let Some(given) = req.header("authorization").and_then(|h| h.strip_prefix("Basic ")) else {
+        return false;
+    };
+    let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(given.trim()) else {
+        return false;
+    };
+    let Ok(pair) = String::from_utf8(decoded) else {
+        return false;
+    };
+    let guess = pair.split_once(':').map(|(_, password)| password).unwrap_or("");
+    let (a, b) = (guess.as_bytes(), key.as_bytes());
+    let mut differ = a.len() ^ b.len();
+    for i in 0..b.len() {
+        differ |= (a.get(i).copied().unwrap_or(0) ^ b[i]) as usize;
+    }
+    differ == 0
+}
+
+/// One value from a query string. Enough for ids, which need no decoding
+/// beyond `%40`.
+fn query(q: &str, name: &str) -> Option<String> {
+    q.split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .find(|(k, _)| *k == name)
+        .map(|(_, v)| v.replace("%40", "@"))
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+fn content_type(path: &Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
+        "html" => "text/html; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "json" => "application/json",
+        "wasm" => "application/wasm",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "txt" | "md" => "text/plain; charset=utf-8",
+        "zip" | "whl" => "application/zip",
+        _ => "application/octet-stream",
+    }
+}
+
+/// The time now, as `2026-11-28T10:04:05Z`.
+fn now_iso() -> String {
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    iso(secs)
+}
+
+fn iso(secs: u64) -> String {
+    // Days to a calendar date, after Howard Hinnant's `civil_from_days`.
+    let days = (secs / 86400) as i64;
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z.rem_euclid(146097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let t = secs % 86400;
+    format!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z", t / 3600, t % 3600 / 60, t % 60)
+}
+
+/// `2026-11-28T10:04:05Z` as `2026-11-28 10:04`.
+fn when(at: &str) -> String {
+    match (at.get(..10), at.get(11..16)) {
+        (Some(day), Some(time)) => format!("{} {}", esc(day), esc(time)),
+        _ => esc(at),
+    }
+}
+
+// ---------------------------------------------------------------------- main
+
+fn env(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+}
+
+fn start() -> Result<(App, String), String> {
+    let site = PathBuf::from(env("TERAKOYA_SITE").unwrap_or_else(|| "dist".into()));
+    let manifest = site.join("manifest.json");
+    let text = fs::read_to_string(&manifest)
+        .map_err(|e| format!("{}: {e} (build the site first)", manifest.display()))?;
+    let manifest: Manifest = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", manifest.display()))?;
+
+    let data = PathBuf::from(env("TERAKOYA_DATA").unwrap_or_else(|| "data".into()));
+    fs::create_dir_all(&data).map_err(|e| format!("{}: {e}", data.display()))?;
+    let ledger = Ledger::open(&data.join("ledger.jsonl"))?;
+
+    let key = match env("TERAKOYA_SHIHAN_KEY_FILE") {
+        Some(file) => Some(fs::read_to_string(&file).map_err(|e| format!("{file}: {e}"))?.trim().to_string()),
+        None => env("TERAKOYA_SHIHAN_KEY").map(|k| k.trim().to_string()),
+    };
+    if key.as_ref().is_some_and(|k| k.len() < 16) {
+        return Err("the shihan's key is shorter than 16 characters; use a long random one".into());
+    }
+    let listen = env("TERAKOYA_LISTEN").unwrap_or_else(|| "127.0.0.1:8000".into());
+    let app = App {
+        site,
+        manifest,
+        ledger: Mutex::new(ledger),
+        key,
+        user_header: env("TERAKOYA_USER_HEADER").map(|h| h.to_ascii_lowercase()),
+    };
+    Ok((app, listen))
+}
+
+fn main() {
+    let (app, listen) = match start() {
+        Ok(started) => started,
+        Err(e) => {
+            eprintln!("terakoya-server: {e}");
+            std::process::exit(1);
+        }
+    };
+    let server = match tiny_http::Server::http(&listen) {
+        Ok(server) => Arc::new(server),
+        Err(e) => {
+            eprintln!("terakoya-server: cannot listen on {listen}: {e}");
+            std::process::exit(1);
+        }
+    };
+    println!("the terakoya is at http://{listen}");
+    println!(
+        "the shihan pages are {}",
+        if app.key.is_some() { "at /shihan/, behind the key" } else { "closed (no key set)" }
+    );
+    let app = Arc::new(app);
+    let workers: Vec<_> = (0..4)
+        .map(|_| {
+            let (server, app) = (server.clone(), app.clone());
+            std::thread::spawn(move || {
+                while let Ok(mut request) = server.recv() {
+                    let (path, query) = match request.url().split_once('?') {
+                        Some((path, query)) => (path.to_string(), query.to_string()),
+                        None => (request.url().to_string(), String::new()),
+                    };
+                    let mut body = Vec::new();
+                    let read = request.as_reader().take(MAX_BODY as u64 + 1).read_to_end(&mut body);
+                    let resp = if read.is_err() || body.len() > MAX_BODY {
+                        Resp::text(413, "too much\n")
+                    } else {
+                        let req = Req {
+                            method: request.method().as_str().to_string(),
+                            path,
+                            query,
+                            headers: request
+                                .headers()
+                                .iter()
+                                .map(|h| (h.field.as_str().as_str().to_ascii_lowercase(), h.value.as_str().to_string()))
+                                .collect(),
+                            body,
+                        };
+                        app.handle(&req)
+                    };
+                    let mut out = tiny_http::Response::from_data(resp.body)
+                        .with_status_code(resp.status)
+                        .with_header(tiny_http::Header::from_bytes("Content-Type", resp.kind).unwrap());
+                    for (name, value) in resp.headers {
+                        if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
+                            out = out.with_header(header);
+                        }
+                    }
+                    let _ = request.respond(out);
+                }
+            })
+        })
+        .collect();
+    for worker in workers {
+        let _ = worker.join();
+    }
+}
+
+// --------------------------------------------------------------------- tests
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KEY: &str = "a-long-key-for-the-test";
+    const ID: &str = "0123456789abcdef0123";
+
+    fn app(user_header: Option<&str>) -> App {
+        let page = |id: &str, lang: Option<&str>, side| PageInfo {
+            id: id.into(),
+            title: format!("Title of {id}"),
+            subject: 0,
+            lang: lang.map(String::from),
+            side,
+        };
+        App {
+            site: PathBuf::from("/nonexistent"),
+            manifest: Manifest {
+                brushes: vec![("python".into(), "Python".into()), ("rust".into(), "Rust".into())],
+                subjects: vec!["Beads".into()],
+                pages: vec![
+                    page("beads/the-bit", None, false),
+                    page("names/naming.python", Some("python"), false),
+                    page("names/naming.rust", Some("rust"), false),
+                    page("shelves/lending.rust", Some("rust"), false),
+                    page("shelves/recursion.rust", Some("rust"), true),
+                ],
+            },
+            ledger: Mutex::new(Ledger { book: Book::default(), file: None }),
+            key: Some(KEY.into()),
+            user_header: user_header.map(String::from),
+        }
+    }
+
+    fn req(method: &str, url: &str, headers: &[(&str, &str)], body: &str) -> Req {
+        let (path, query) = url.split_once('?').unwrap_or((url, ""));
+        Req {
+            method: method.into(),
+            path: path.into(),
+            query: query.into(),
+            headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+            body: body.as_bytes().to_vec(),
+        }
+    }
+
+    fn report(app: &App, id: &str, body: &str) -> Resp {
+        app.handle(&req("POST", "/api/copybook/events", &[("x-copybook-id", id)], body))
+    }
+
+    fn basic(password: &str) -> String {
+        format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("shihan:{password}")))
+    }
+
+    fn shihan(app: &App, url: &str) -> String {
+        let resp = app.handle(&req("GET", url, &[("authorization", &basic(KEY))], ""));
+        assert_eq!(resp.status, 200);
+        String::from_utf8(resp.body).unwrap()
+    }
+
+    #[test]
+    fn a_report_is_written_once() {
+        let app = app(None);
+        let body = r#"{"name":"Hana","events":[
+            {"kind":"page_begun","page":"beads/the-bit","at":"2026-11-28T10:00:00Z"},
+            {"kind":"page_filled","page":"beads/the-bit","at":"2026-11-28T10:05:00Z"},
+            {"kind":"page_filled","page":"names/naming.python"},
+            {"kind":"page_filled","page":"no/such-page"},
+            {"kind":"graded","page":"beads/the-bit"}]}"#;
+        let first = String::from_utf8(report(&app, ID, body).body).unwrap();
+        assert_eq!(first, r#"{"ok":true,"written":4}"#);
+        let again = String::from_utf8(report(&app, ID, body).body).unwrap();
+        assert_eq!(again, r#"{"ok":true,"written":0}"#);
+    }
+
+    #[test]
+    fn begun_after_filled_is_not_news() {
+        let app = app(None);
+        report(&app, ID, r#"{"events":[{"kind":"page_filled","page":"beads/the-bit"}]}"#);
+        let resp = report(&app, ID, r#"{"events":[{"kind":"page_begun","page":"beads/the-bit"}]}"#);
+        assert_eq!(String::from_utf8(resp.body).unwrap(), r#"{"ok":true,"written":0}"#);
+    }
+
+    #[test]
+    fn a_copybook_needs_an_id() {
+        let app = app(None);
+        assert_eq!(report(&app, "short", r#"{"events":[]}"#).status, 400);
+        assert_eq!(report(&app, "../../etc/passwd-and-more", r#"{"events":[]}"#).status, 400);
+        assert_eq!(report(&app, ID, "not json").status, 400);
+    }
+
+    #[test]
+    fn the_shihan_pages_need_the_key() {
+        let app = app(None);
+        assert_eq!(app.handle(&req("GET", "/shihan/", &[], "")).status, 401);
+        assert_eq!(app.handle(&req("GET", "/shihan/", &[("authorization", &basic("wrong"))], "")).status, 401);
+        assert_eq!(app.handle(&req("GET", "/shihan/", &[("authorization", &basic(""))], "")).status, 401);
+        let longer = format!("{KEY}x");
+        assert_eq!(app.handle(&req("GET", "/shihan/", &[("authorization", &basic(&longer))], "")).status, 401);
+        assert_eq!(app.handle(&req("GET", "/shihan/", &[("authorization", &basic(KEY))], "")).status, 200);
+    }
+
+    #[test]
+    fn with_no_key_the_shihan_pages_are_closed() {
+        let mut app = app(None);
+        app.key = None;
+        assert_eq!(app.handle(&req("GET", "/shihan/", &[("authorization", &basic(""))], "")).status, 404);
+    }
+
+    #[test]
+    fn the_roster_counts_each_brush_for_itself() {
+        let app = app(None);
+        report(&app, ID, r#"{"name":"Hana <b>","events":[
+            {"kind":"page_filled","page":"beads/the-bit"},
+            {"kind":"page_filled","page":"names/naming.rust"},
+            {"kind":"page_filled","page":"shelves/recursion.rust"},
+            {"kind":"page_begun","page":"shelves/lending.rust"}]}"#);
+        let roster = shihan(&app, "/shihan/");
+        assert!(roster.contains("One copybook"));
+        assert!(roster.contains("Hana &lt;b&gt;"), "names are escaped");
+        // Python path: the-bit, naming.python. Rust path: the-bit, naming.rust, lending.rust.
+        assert!(roster.contains("<td class=\"unheld\">1 of 2</td><td>2 of 3</td>"), "{roster}");
+
+        let one = shihan(&app, &format!("/shihan/student?id={ID}"));
+        assert!(one.contains("Rust: 2 of 3 pages filled"));
+        assert!(one.contains("Python: 1 of 2 pages filled (no page opened in this brush)"));
+        assert!(one.contains("class=\"page-begun\">begun "));
+        let resp = app.handle(&req("GET", "/shihan/student?id=nobody", &[("authorization", &basic(KEY))], ""));
+        assert_eq!(resp.status, 404);
+    }
+
+    #[test]
+    fn a_letter_is_due_when_the_path_is_full() {
+        let app = app(None);
+        let ask = |app: &App| {
+            let resp = app.handle(&req("GET", "/api/copybook/letter", &[("x-copybook-id", ID)], ""));
+            serde_json::from_slice::<serde_json::Value>(&resp.body).unwrap()
+        };
+        let before = ask(&app);
+        assert_eq!(before["name"], serde_json::Value::Null);
+        assert_eq!(before["letters"][0]["due"], false);
+
+        report(&app, ID, r#"{"name":"Hana","events":[
+            {"kind":"page_filled","page":"beads/the-bit"},
+            {"kind":"page_filled","page":"names/naming.rust"},
+            {"kind":"page_begun","page":"shelves/lending.rust"}]}"#);
+        let partway = ask(&app);
+        assert_eq!(partway["letters"][1]["due"], false, "a page begun is not a page filled");
+        assert_eq!(partway["letters"][1]["filled"], 2);
+
+        report(&app, ID, r#"{"events":[
+            {"kind":"page_filled","page":"shelves/lending.rust"},
+            {"kind":"page_filled","page":"shelves/recursion.rust"}]}"#);
+        let after = ask(&app);
+        assert_eq!(after["name"], "Hana");
+        assert_eq!(after["letters"][0]["due"], false, "the Python path is not walked");
+        assert_eq!(after["letters"][1]["due"], true);
+        assert_eq!(after["letters"][1]["side"][0], "Title of shelves/recursion.rust");
+        assert_eq!(after["letters"][1]["on"].as_str().unwrap().len(), 10);
+        assert!(shihan(&app, &format!("/shihan/student?id={ID}")).contains("A letter of introduction is due: Rust"));
+    }
+
+    #[test]
+    fn the_door_can_name_the_student() {
+        let app = app(Some("x-forwarded-user"));
+        let who = [("x-forwarded-user", "hana@example.org"), ("x-copybook-id", ID)];
+        let body = r#"{"name":"Someone Else","events":[{"kind":"page_filled","page":"beads/the-bit"}]}"#;
+        let resp = app.handle(&req("POST", "/api/copybook/events", &who, body));
+        assert_eq!(String::from_utf8(resp.body).unwrap(), r#"{"ok":true,"written":1}"#);
+        let roster = shihan(&app, "/shihan/");
+        assert!(roster.contains("student?id=hana@example.org"));
+        assert!(!roster.contains("Someone Else"), "a named door ignores names from the browser");
+        assert_eq!(app.handle(&req("POST", "/api/copybook/events", &[("x-copybook-id", ID)], body)).status, 401);
+        shihan(&app, "/shihan/student?id=hana%40example.org");
+    }
+
+    #[test]
+    fn the_ledger_is_read_back() {
+        let dir = std::env::temp_dir().join(format!("terakoya-ledger-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ledger.jsonl");
+        let _ = fs::remove_file(&path);
+        let entry = |kind: &str| Entry {
+            at: "2026-11-28T10:00:00Z".into(),
+            student: ID.into(),
+            kind: kind.into(),
+            page: Some("beads/the-bit".into()),
+            name: None,
+            said_at: None,
+        };
+        {
+            let mut ledger = Ledger::open(&path).unwrap();
+            assert!(ledger.record(entry("page_begun")).unwrap());
+            assert!(ledger.record(entry("page_filled")).unwrap());
+            assert!(!ledger.record(entry("page_filled")).unwrap());
+        }
+        let mut ledger = Ledger::open(&path).unwrap();
+        assert!(ledger.book.students[ID].pages["beads/the-bit"].filled.is_some());
+        assert!(!ledger.record(entry("page_filled")).unwrap());
+        assert_eq!(fs::read_to_string(&path).unwrap().lines().count(), 2);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn files_above_the_site_are_not_served() {
+        let app = app(None);
+        assert_eq!(app.handle(&req("GET", "/../Cargo.toml", &[], "")).status, 404);
+        assert_eq!(app.handle(&req("GET", "/.hidden", &[], "")).status, 404);
+        assert_eq!(app.handle(&req("POST", "/api/run", &[], "{}")).status, 404);
+    }
+
+    #[test]
+    fn dates_come_out_right() {
+        assert_eq!(iso(0), "1970-01-01T00:00:00Z");
+        assert_eq!(iso(951_782_400), "2000-02-29T00:00:00Z");
+        assert_eq!(iso(1_795_860_245), "2026-11-28T10:04:05Z");
+        assert_eq!(when("2026-11-28T10:04:05Z"), "2026-11-28 10:04");
+    }
+}
