@@ -110,7 +110,8 @@ site who signed in. In the real deployment the sign-in service is GitLab.
                            \-> the sign-in service (GitLab)
 
 With the door in place, a student's copybook is kept under their sign-in
-identity and carries their name without their typing it. Nothing but the
+identity and carries their name without their typing it, and their Rust
+runs in a pod of their own ("A pod for each student", below). Nothing but the
 door can reach the site, so nobody can claim to be someone else. The shihan
 signs in like anyone, and then still needs the key for the shihan pages.
 
@@ -130,9 +131,9 @@ through it.
 
 ### On the cluster, with the stand-in
 
-1. `tools/build-image.sh signin` fetches the door's and the stand-in's
-   images for arm64 into `dist-image/`. Load them on each Pi as in step 2
-   above.
+1. `tools/build-image.sh signin` fetches three images for arm64 into
+   `dist-image/`: the door's, the stand-in's, and `kubectl`, which stands
+   beside the keeper. Load them on each Pi as in step 2 above.
 2. Put the school's name in `signin-stand-in/settings.env` and
    `signin-stand-in/dex.yaml` (both say where) as well as in
    `k3s/ingress.yaml`. The stand-in needs no name of its own; it answers
@@ -223,31 +224,45 @@ Two things it does not have:
 - **The kernel is shared with the Pi.** A container is not a virtual
   machine. Do not put the runner on a machine that holds anything precious.
 
-The shared runner is for getting the school up and trying it. It is not
-the plan.
+The shared runner is for getting the school up and trying it without a
+sign-in door. With the door, each student has a pod of their own.
 
-## Planned: a pod for each student
+## A pod for each student
 
-Ruled on 2026-11-28: each student is to have a separate, secured pod of
-their own for Rust. The one shared runner stays only until that is built.
-What it needs:
+`deploy/signin` (and `deploy/signin-stand-in`) replaces the shared runner
+with the **keeper** (`keeper/`). When a signed-in student first runs a Rust
+program, the keeper starts a pod for them in the `terakoya-students`
+namespace, and sends that student's programs there and nowhere else. A pod
+is removed after 15 minutes without a run, and a returning student gets a
+fresh one. On a Pi 5 a new pod takes one to two seconds to be ready.
 
-- Something that starts a student's pod when they first run a program,
-  sends their programs to it, and removes it after they have been idle. It
-  needs leave to create and delete pods in one namespace and nothing more.
-- A way to know which student a request comes from that a student cannot
-  forge. The copybook id a browser makes up is not that. Ruled on
-  2026-11-28: in real deployment students sign in with **GitLab**, inside
-  the airgap. The door for that is built ("Signing in", above) and tried
-  against a stand-in; it gives each request the identity a student's pod
-  would be chosen by.
-- A cap on how many pods may exist at once, and what a student sees when
-  the Pis are full.
-- Network rules so that a student's pod can be reached only by the site and
-  can reach nothing, as the shared runner is now.
+What holds it together:
 
-The runner image and program serve as they are: one per student instead of
-one for all.
+- **Whose pod it is** comes from the sign-in door, by way of the site. A
+  browser cannot name another student; this was tried.
+- **A student's pod can reach nothing**, and only the keeper can reach it:
+  not another student's pod, not the site, not the cluster, not the
+  internet. Tried from inside a pod on the Pi.
+- **The keeper may only create, look at and delete pods, in that one
+  namespace.** It speaks to the cluster through `kubectl proxy` running
+  beside it, which holds the credentials.
+- **Two caps.** The keeper stops at 20 pods (`TERAKOYA_KEEPER_MAX_PODS` in
+  `signin/keeper.yaml`) and tells the next student every desk is taken. The
+  namespace has a quota a little above that (`signin/students.yaml`), which
+  holds whatever the keeper does. Each pod may use one core and 1 GiB.
+- **What a pod is** is in `signin/student-pod.json`: the runner image, the
+  same lock-down as the shared runner, and a 12-hour limit on its life as a
+  backstop. The runner image's name is written there as well as in the
+  kustomization; change both together.
+- **If the keeper restarts**, it finds the pods already there and carries
+  on; nobody loses theirs. If a pod dies or is deleted, the student's next
+  run gets a new one.
+
+`kubectl -n terakoya-students get pods` shows who has a pod. The annotation
+`terakoya/student-id` on each says whose it is.
+
+Without the door there is no trustworthy name to give a pod to, so
+`deploy/k3s` keeps the shared runner.
 
 ## Not yet proven
 
@@ -265,4 +280,5 @@ Proven on the Pi, for the record: the arm64 images; storage, ingress and
 the network rules as written; that a student's program can reach neither
 the internet, nor the cluster, nor the site, nor look up a name; that a
 program copying itself without end is stopped; that with the door in place
-another pod in the cluster cannot reach the site at all.
+another pod in the cluster cannot reach the site at all; a pod for each
+student, with the cap, the idle removal and the recoveries described above.

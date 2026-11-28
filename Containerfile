@@ -1,4 +1,6 @@
-# The terakoya's image: the built site and the server that hands it out.
+# The terakoya's image: the built site and the server that hands it out,
+# and beside it the keeper (keeper/), which the sign-in deployment runs from
+# this same image.
 #
 # Build it with tools/build-image.sh, which says how; deploy/README.md says
 # what to do with the result.
@@ -19,6 +21,7 @@ WORKDIR /src
 
 # The server first, so that editing a page does not compile it again.
 COPY server server
+COPY keeper keeper
 # musl makes a program that needs no outside libraries, so the last stage
 # holds nothing but the program. rust-lld, which comes with Rust, links for
 # any machine, so no cross compiler is installed.
@@ -29,9 +32,11 @@ RUN set -eu; \
       *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     rustup target add "$target"; \
-    RUSTFLAGS="-C linker=rust-lld" \
-      cargo build --release --locked --manifest-path server/Cargo.toml --target "$target"; \
-    cp "server/target/$target/release/terakoya-server" /terakoya-server
+    for part in server keeper; do \
+      RUSTFLAGS="-C linker=rust-lld" \
+        cargo build --release --locked --manifest-path "$part/Cargo.toml" --target "$target"; \
+      cp "$part/target/$target/release/terakoya-$part" "/terakoya-$part"; \
+    done
 
 # The site. The builder runs here, on the build machine.
 COPY builder builder
@@ -47,6 +52,7 @@ RUN test -f assets/vendor/pyodide/VERSION \
 FROM scratch
 
 COPY --from=build /terakoya-server /terakoya-server
+COPY --from=build /terakoya-keeper /terakoya-keeper
 COPY --from=build /src/dist /site
 # An empty folder for the ledger, owned by the user below. Mount storage that
 # lasts over it: without that, the ledger dies with the container.

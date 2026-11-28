@@ -1,0 +1,123 @@
+# The keeper: gives each signed-in student a runner pod of their own, in the
+# terakoya-students namespace, and removes it when they have been idle.
+# See keeper/.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: keeper
+  namespace: terakoya
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keeper
+  namespace: terakoya
+  labels: {app: keeper}
+spec:
+  # One: it keeps in its head which student has which pod. A new one finds
+  # the pods the old one left, so Recreate loses nothing.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: keeper}
+  template:
+    metadata:
+      labels: {app: keeper}
+    spec:
+      serviceAccountName: keeper
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: keeper
+          # The site's image: the keeper is a second program inside it.
+          image: terakoya
+          imagePullPolicy: IfNotPresent
+          command: [/terakoya-keeper]
+          ports:
+            - {name: http, containerPort: 8002}
+          env:
+            - {name: TERAKOYA_KEEPER_LISTEN, value: "0.0.0.0:8002"}
+            - {name: TERAKOYA_KEEPER_API, value: "127.0.0.1:8003"}
+            - {name: TERAKOYA_KEEPER_NAMESPACE, value: terakoya-students}
+            - {name: TERAKOYA_KEEPER_POD_FILE, value: /etc/keeper/student-pod.json}
+            # Students with a pod at one time. The next one is told every
+            # desk is taken until somebody's pod is removed.
+            - {name: TERAKOYA_KEEPER_MAX_PODS, value: "20"}
+            # Seconds without running anything before a pod is removed.
+            - {name: TERAKOYA_KEEPER_IDLE, value: "900"}
+          volumeMounts:
+            - {name: pod, mountPath: /etc/keeper, readOnly: true}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 10
+        # Speaks to the cluster on the keeper's behalf, so the keeper needs
+        # no TLS of its own. It listens inside this pod only.
+        - name: cluster
+          image: kubectl
+          imagePullPolicy: IfNotPresent
+          args: [proxy, --address=127.0.0.1, --port=8003]
+          env:
+            - {name: HOME, value: /tmp}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}
+            limits: {memory: 96Mi}
+      volumes:
+        - name: pod
+          configMap: {name: student-pod}
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keeper
+  namespace: terakoya
+spec:
+  selector: {app: keeper}
+  ports:
+    - {name: http, port: 8002, targetPort: http}
+---
+# Only the site may reach the keeper: whoever reaches it can name any
+# student. The keeper may reach students' pods and the cluster's own door.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keeper
+  namespace: terakoya
+spec:
+  podSelector:
+    matchLabels: {app: keeper}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: site}
+      ports:
+        - {protocol: TCP, port: 8002}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: terakoya-students}
+      ports:
+        - {protocol: TCP, port: 8001}
+    # The cluster's API. k3s serves it on 6443 on the Pi itself.
+    - ports:
+        - {protocol: TCP, port: 6443}
+        - {protocol: TCP, port: 443}

@@ -51,6 +51,8 @@ place" page and checks that the answer marked right is what really happens.
 | `builder/` | The Rust program that turns the above into `dist/` |
 | `server/` | The Rust program that serves `dist/` and keeps the ledger |
 | `runner/` | The Rust program that compiles and runs students' Rust |
+| `keeper/` | The Rust program that gives each student a runner pod of their own |
+| `PLAN.md` | What is agreed but not yet built |
 | `deploy/` | Putting it all on a k3s cluster |
 | `Containerfile`, `Containerfile.runner` | The two container images |
 | `editor/` | The source of the code editor's bundle, built only when it changes |
@@ -197,6 +199,13 @@ Students' browsers never reach it. The server passes programs on when
 
 `cargo test --manifest-path runner/Cargo.toml` tests it with the `rustc` on
 your machine.
+
+On a cluster with a sign-in door, each student gets a runner in a pod of
+their own. `keeper/` does that: the server sends it each program with the
+student's sign-in name, and it starts, uses and removes the pods.
+`cargo test --manifest-path keeper/Cargo.toml` tests its reasoning against a
+pretend cluster; [deploy/README.md](deploy/README.md) describes the real
+thing.
 
 ## On a cluster
 

@@ -8,7 +8,6 @@
 # where), and make the secret (see ../README.md).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: terakoya
 
 resources:
   - ../signin
@@ -17,6 +16,7 @@ resources:
 # Lay the stand-in's settings over the real ones.
 configMapGenerator:
   - name: door
+    namespace: terakoya
     behavior: merge
     envs: [settings.env]
 

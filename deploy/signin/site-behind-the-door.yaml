@@ -3,6 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: site
+  namespace: terakoya
 spec:
   template:
     spec:
@@ -15,3 +16,6 @@ spec:
             # What to call them: their user name if the sign-in service
             # gives one, else their address.
             - {name: TERAKOYA_NAME_HEADER, value: "X-Forwarded-Preferred-Username,X-Forwarded-Email"}
+            # Rust programs go to the keeper, which runs each in its
+            # student's own pod. (This replaces the shared runner's address.)
+            - {name: TERAKOYA_RUNNER, value: "keeper:8002"}

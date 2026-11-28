@@ -89,6 +89,10 @@ signin() {
     fetch oauth2-proxy v7.15.6 quay.io/oauth2-proxy/oauth2-proxy \
         sha256:694eee97720cc1f211b3aaeff32e43ea5db9dd2826c00ef8f8fd2ea93ffddd12 \
         sha256:01da265f8e371e6d3043b97829e171f3e4d53f9dc3817be15fb4fc29c92fe2a6
+    # Stands beside the keeper and speaks to the cluster for it.
+    fetch kubectl v1.37.2 registry.k8s.io/kubectl \
+        sha256:1c652f3ee7a49fea921d49ba8102b5fd3d909f6561e2fd02acf0bbd3e8547153 \
+        sha256:d85a5b8b12b50020cc8e3f748cec093cc3746ca250c2b5ed34646b764cf927dc
     # The stand-in sign-in service, for trying the door without GitLab.
     fetch dex v2.41.1 ghcr.io/dexidp/dex \
         sha256:4ef1c507feb9cdb4c0c06c19823562b2ab4631659710ce4219a9c5261750a2de \

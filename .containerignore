@@ -6,6 +6,7 @@ data
 builder/target
 server/target
 runner/target
+keeper/target
 editor
 master
 tools

@@ -1,26 +1,55 @@
-# The terakoya with a sign-in door in front of it: deploy/k3s, plus a proxy
-# that sends every student to sign in (at GitLab, in the real deployment)
-# and tells the site who they are.
+# The terakoya as it is meant to run: deploy/k3s, plus
+#
+#   a sign-in door   a proxy that sends every student to sign in (at GitLab,
+#                    in the real deployment) and tells the site who they are
+#   the keeper       which gives each signed-in student a pod of their own
+#                    for Rust, in place of the one runner they all shared
 #
 #   kubectl apply -k deploy/signin
 #
 # Before that: edit settings.env, and make the secret (see ../README.md).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: terakoya
 
+# No `namespace:` here: there are two (the school's, and the students'
+# pods'), and each object below says which it belongs to.
 resources:
   - ../k3s
   - door.yaml
+  - keeper.yaml
+  - students.yaml
 
-# The door's settings, from the file beside this one.
 configMapGenerator:
+  # The door's settings, from the file beside this one.
   - name: door
+    namespace: terakoya
     envs: [settings.env]
+  # What a student's pod is. The keeper fills in whose it is.
+  # NOTE: the runner's image is named inside this file; when its version
+  # changes, change it there as well as below.
+  - name: student-pod
+    namespace: terakoya
+    files: [student-pod.json]
 
 patches:
   - path: site-behind-the-door.yaml
   - path: only-the-door-reaches-the-site.yaml
+  # The shared runner goes: each student has their own now.
+  - patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: runner, namespace: terakoya}
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: {name: runner, namespace: terakoya}
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata: {name: runner, namespace: terakoya}
   # Students now come in through the door, not straight to the site.
   - target: {kind: Ingress, name: site}
     patch: |-
@@ -32,3 +61,10 @@ images:
   - name: oauth2-proxy
     newName: localhost/oauth2-proxy
     newTag: v7.15.6-arm64
+  - name: kubectl
+    newName: localhost/kubectl
+    newTag: v1.37.2-arm64
+  # Named again here because this folder adds a second user of it.
+  - name: terakoya
+    newName: localhost/terakoya
+    newTag: 0.1.0-arm64

@@ -1,0 +1,80 @@
+# A namespace that holds nothing but students' pods, one each, started and
+# removed by the keeper. The pod itself is described in student-pod.json.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: terakoya-students
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+# The cluster's own cap, whatever the keeper thinks. Keep `pods` a little
+# above the keeper's TERAKOYA_KEEPER_MAX_PODS: a pod on its way out still
+# counts here for a moment.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: students
+  namespace: terakoya-students
+spec:
+  hard:
+    pods: "24"
+    limits.memory: 24Gi
+---
+# Nothing in this namespace may be given more than a student's pod has, and
+# a pod that forgets to say gets these.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: students
+  namespace: terakoya-students
+spec:
+  limits:
+    - type: Container
+      default: {cpu: "1", memory: 1Gi}
+      defaultRequest: {cpu: 50m, memory: 64Mi}
+      max: {cpu: "1", memory: 1Gi}
+---
+# A student's pod can be reached by the keeper and by nothing else, and can
+# reach nothing at all: no other student, no site, no cluster, no internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: students
+  namespace: terakoya-students
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: terakoya}
+          podSelector:
+            matchLabels: {app: keeper}
+      ports:
+        - {protocol: TCP, port: 8001}
+---
+# What the keeper may do, and where: pods, in this namespace, and no more.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: keeper
+  namespace: terakoya-students
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, get, list, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: keeper
+  namespace: terakoya-students
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: keeper
+subjects:
+  - kind: ServiceAccount
+    name: keeper
+    namespace: terakoya

@@ -27,7 +27,9 @@
 //! TERAKOYA_NAME_HEADER       more headers from the same guard, giving the
 //!                            name to show for them: a list with commas,
 //!                            the first one present is used (optional)
-//! TERAKOYA_RUNNER            host:port of the Rust runner (optional)
+//! TERAKOYA_RUNNER            host:port of the Rust runner, or of the
+//!                            keeper that gives each student a runner of
+//!                            their own (optional)
 //! ```
 //!
 //! With no key set, the shihan pages are closed to everyone. They are never
@@ -313,13 +315,21 @@ impl App {
         let Some(runner) = &self.runner else {
             return Resp::json(404, serde_json::json!({"error": "no such endpoint"}));
         };
+        // Where a door names the students, say whose program this is, so
+        // that it can be run in a place of their own (see keeper/). Nobody
+        // the door has not named gets to run anything.
+        let student = match (self.user_header.is_some(), self.student(req)) {
+            (true, Ok((id, _))) => Some(id),
+            (true, Err(resp)) => return resp,
+            (false, _) => None,
+        };
         // A slow compile holds one of this server's few threads. Keep enough
         // of them free that pages are still handed out meanwhile.
         if self.running.fetch_add(1, Ordering::SeqCst) >= MAX_RUNNING {
             self.running.fetch_sub(1, Ordering::SeqCst);
             return busy("too many programs are being run just now");
         }
-        let answer = ask_runner(runner, &req.body);
+        let answer = ask_runner(runner, student.as_deref(), &req.body);
         self.running.fetch_sub(1, Ordering::SeqCst);
         match answer {
             Ok((status, body)) => Resp::new(status, "application/json", body),
@@ -757,14 +767,16 @@ fn when(at: &str) -> String {
 ///
 /// It speaks HTTP/1.0 on purpose: the answer then comes whole and the
 /// connection closes after it, so reading to the end is reading all of it.
-fn ask_runner(runner: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
+fn ask_runner(runner: &str, student: Option<&str>, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
     let address = runner.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("no such host")?;
     let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(5)).map_err(|e| e.to_string())?;
     // Longer than the runner's own limits, which are what should end a run.
     stream.set_read_timeout(Some(RUNNER_PATIENCE)).map_err(|e| e.to_string())?;
     stream.set_write_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
+    // The id has been through `student`, which leaves it no line breaks.
+    let whose = student.map(|id| format!("X-Terakoya-Student: {id}\r\n")).unwrap_or_default();
     let head = format!(
-        "POST /api/run HTTP/1.0\r\nHost: {runner}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+        "POST /api/run HTTP/1.0\r\nHost: {runner}\r\nContent-Type: application/json\r\n{whose}Content-Length: {}\r\n\r\n",
         body.len()
     );
     stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body)).map_err(|e| e.to_string())?;
@@ -1180,6 +1192,34 @@ mod tests {
         assert!(got.starts_with("POST /api/run HTTP/1.0\r\n"), "{got}");
         assert!(got.ends_with(sent), "{got}");
         assert_eq!(app.running.load(Ordering::SeqCst), 0);
+        assert!(!got.contains("X-Terakoya-Student"), "with no door, nobody is named");
+    }
+
+    #[test]
+    fn behind_a_door_the_runner_is_told_whose_program_it_is() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let stand_in = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut got = Vec::new();
+            let mut buf = [0u8; 1024];
+            while !got.ends_with(b"}") {
+                let n = stream.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+            }
+            write!(stream, "HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\n{{}}").unwrap();
+            String::from_utf8(got).unwrap()
+        });
+        let mut app = app(Some("x-forwarded-user"));
+        app.runner = Some(address);
+        let sent = r#"{"lang":"rust","code":"fn main() {}"}"#;
+        // Unnamed, nothing is run and the runner is never called.
+        assert_eq!(app.handle(&req("POST", "/api/run", &[], sent)).status, 401);
+        let who = [("x-forwarded-user", "hana\r\nX-Evil: 1"), ("x-terakoya-student", "taro")];
+        assert_eq!(app.handle(&req("POST", "/api/run", &who, sent)).status, 200);
+        let got = stand_in.join().unwrap();
+        assert!(got.contains("\r\nX-Terakoya-Student: hana__X-Evil__1\r\n"), "{got}");
+        assert!(!got.contains("taro"), "a name the browser sends is not passed on");
     }
 
     #[test]

@@ -3,6 +3,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: dex
+  namespace: terakoya
 data:
   dex.yaml: |
     # CHANGE the host name here (three places in this file) to the school's.
@@ -32,6 +33,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dex
+  namespace: terakoya
   labels: {app: dex}
 spec:
   replicas: 1
@@ -75,6 +77,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: dex
+  namespace: terakoya
 spec:
   selector: {app: dex}
   ports:
@@ -86,6 +89,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: dex
+  namespace: terakoya
 spec:
   ingressClassName: traefik
   rules:

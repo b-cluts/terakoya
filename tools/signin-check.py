@@ -14,7 +14,9 @@ and the shihan's key:
 It signs in as two students at the stand-in sign-in service, and checks that
 the site knows each for who they are, that nobody gets in unsigned, that a
 student cannot pass for another by sending the door's header themselves, and
-that the shihan's key still opens the shihan pages.
+that the shihan's key still opens the shihan pages. Where the door has a
+keeper behind it (on the cluster), it also checks that each student's Rust
+runs in a pod of their own.
 """
 
 import base64
@@ -138,6 +140,46 @@ def basic(key):
     return {"Authorization": "Basic " + base64.b64encode(f"shihan:{key}".encode()).decode()}
 
 
+WHERE_AM_I = """
+fn main() {
+    let name = std::fs::read_to_string("/etc/hostname").unwrap_or_default();
+    println!("{}", name.trim());
+    // Something left behind, for the next program to find or not.
+    let mine = std::path::Path::new("/work/left-behind");
+    println!("{}", if mine.exists() { "found" } else { "new" });
+    std::fs::write(mine, "x").unwrap();
+}
+"""
+
+
+def rust(b, code):
+    """Runs a Rust program as the student signed in to this browser."""
+    got = b.fetch("/api/run", {"Content-Type": "application/json"}, json.dumps({"lang": "rust", "code": code}))
+    return json.loads(got["text"]) if got["status"] == 200 else got
+
+
+def pods(hana, taro):
+    """Where the door has a keeper behind it: each student's Rust runs in a
+    pod of their own."""
+    first = rust(hana, WHERE_AM_I)
+    if first.get("status") == 404:
+        print("skip the students' pods: this door has no runner behind it")
+        return
+    check("hana's program runs", first.get("ok"), True)
+    hers = first.get("stdout", "").split()
+    check("in a pod that is a student's, and new to her", hers, lambda h: len(h) == 2 and h[0].startswith("student-"))
+    his = rust(taro, WHERE_AM_I).get("stdout", "").split()
+    check("taro's runs in a different pod", his, lambda h: len(h) == 2 and h[0].startswith("student-") and h[0] != hers[0])
+    check("where he finds nothing of hers", his[1:], ["new"])
+    again = rust(hana, WHERE_AM_I).get("stdout", "").split()
+    check("hana's next program is in her own pod again", again, [hers[0], "found"])
+    liar = hana.fetch("/api/run", {"Content-Type": "application/json", "X-Terakoya-Student": "taro",
+                                   "X-Forwarded-User": "taro"},
+                      json.dumps({"lang": "rust", "code": WHERE_AM_I}))
+    told = json.loads(liar["text"]).get("stdout", "").split() if liar["status"] == 200 else [liar]
+    check("and she cannot get into taro's by naming him", told[:1], [hers[0]])
+
+
 def whoami(b, headers=None):
     got = b.fetch("/api/copybook/whoami", headers)
     return json.loads(got["text"]) if got["status"] == 200 else got
@@ -188,6 +230,8 @@ def main():
         check("taro, in another browser, is taro", whoami(taro).get("name"), "taro@example.org")
         taro.fetch("/api/copybook/events", {"Content-Type": "application/json"},
                    json.dumps({"events": [{"kind": "page_begun", "page": "beads/the-bit"}]}))
+
+        pods(hana, taro)
 
         # Asked from outside the browser, carrying its cookie: a browser
         # would stop to ask for the key in a window of its own.
