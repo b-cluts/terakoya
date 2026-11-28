@@ -135,8 +135,12 @@ What it needs:
   sends their programs to it, and removes it after they have been idle. It
   needs leave to create and delete pods in one namespace and nothing more.
 - A way to know which student a request comes from that a student cannot
-  forge. The copybook id a browser makes up is not that; a login in front
-  of the site is (`TERAKOYA_USER_HEADER`).
+  forge. The copybook id a browser makes up is not that. Ruled on
+  2026-11-28: in real deployment students sign in with **GitLab**. The
+  server does not need to speak to GitLab itself: a sign-in proxy in front
+  of the site does, and names the student in a request header, which the
+  server already accepts (`TERAKOYA_USER_HEADER`). The proxy and its wiring
+  into the ingress are not written yet.
 - A cap on how many pods may exist at once, and what a student sees when
   the Pis are full.
 - Network rules so that a student's pod can be reached only by the site and
