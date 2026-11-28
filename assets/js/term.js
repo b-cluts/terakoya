@@ -32,7 +32,8 @@
 // page's task, for tools/check-terms.py, which sets the desk out with the
 // real jj, walks the walk, and makes sure every goal ends up met. Give
 // every desk one, with plain commands in place of anything done in an
-// editor.
+// editor. "also" may hold further walks (a list of lists): other ways a
+// student might go through the page, each of which must end the same.
 //
 // Beside the terminal the element draws the repository's changes as jj has
 // them, redrawn whenever the terminal goes quiet.
@@ -51,7 +52,12 @@ const STATE =
   `commit_id.short(12) ++ "\\t" ++ parents.map(|p| p.commit_id().short(12)).join(",") ++ "\\t" ++ ` +
   `change_id.short(8) ++ "\\t" ++ change_id.shortest() ++ "\\t" ++ ` +
   `if(current_working_copy,"@","") ++ if(immutable,"i","") ++ if(empty,"e","") ++ if(conflict,"c","") ++ if(divergent,"d","") ++ ` +
-  `"\\t" ++ bookmarks.join(",") ++ "\\t" ++ json(description.first_line()) ++ "\\n"' 2>/dev/null`;
+  `"\\t" ++ bookmarks.join(",") ++ "\\t" ++ json(description.first_line()) ++ ` +
+  `"\\t" ++ remote_bookmarks.join(",") ++ "\\t" ++ json(author.name()) ++ "\\n"' 2>/dev/null`;
+
+// The name the pod gives the student to jj (terminal/src/main.rs). A change
+// by anyone else is labelled with its author's name.
+const STUDENT = "A Student";
 
 const escapeHtml = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -76,10 +82,12 @@ function parse(text) {
     .split("\n")
     .filter(Boolean)
     .map((line) => {
-      const [id, parents, change, prefix, flags, bookmarks, said] = line.split("\t");
+      const [id, parents, change, prefix, flags, bookmarks, said, remotes = "", by = '""'] = line.split("\t");
       let description = "";
+      let author = "";
       try {
         description = JSON.parse(said);
+        author = JSON.parse(by);
       } catch {
         // a line that is not ours
       }
@@ -93,7 +101,13 @@ function parse(text) {
         empty: flags.includes("e"),
         conflict: flags.includes("c"),
         divergent: flags.includes("d"),
-        bookmarks: bookmarks ? bookmarks.split(",") : [],
+        // When a bookmark is in dispute ("main??"), jj lists the places it
+        // might stand among the local ones. Those are shown as remotes.
+        bookmarks: bookmarks ? bookmarks.split(",").filter((b) => !b.includes("@")) : [],
+        // Where a bookmark stands on a remote. "@git" is jj's own
+        // book-keeping and says nothing a student needs.
+        remotes: remotes ? remotes.split(",").filter((r) => !r.endsWith("@git")) : [],
+        author,
         description,
       };
     });
@@ -166,7 +180,11 @@ function draw(changes) {
       change.here ? `<span class="tag here">@ you are here</span>` : "",
       change.empty && !change.fixed ? `<span class="tag">empty</span>` : "",
       change.conflict ? `<span class="tag conflict">conflict</span>` : "",
+      change.author && change.author !== STUDENT
+        ? `<span class="tag other">by ${escapeHtml(change.author)}</span>`
+        : "",
       ...change.bookmarks.map((b) => `<span class="tag bookmark">${escapeHtml(b)}</span>`),
+      ...change.remotes.map((r) => `<span class="tag remote">${escapeHtml(r)}</span>`),
     ].join("");
     rows += `<li style="height:${ROW}px;padding-left:${x(lanes - 1) + 16}px"${change.here ? ' class="here"' : ""}>
       <span class="id"><b>${escapeHtml(change.prefix)}</b>${escapeHtml(rest)}</span> ${tags}<br>

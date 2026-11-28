@@ -752,6 +752,8 @@ table.roster td.page-ahead::before { content: "○ "; }
 .tera-term .graph .tag.here { border-color: var(--seal); color: var(--seal); }
 .tera-term .graph .tag.conflict { border-color: var(--seal); background: var(--seal); color: var(--paper); }
 .tera-term .graph .tag.bookmark { border-color: var(--wood); color: var(--wood); }
+.tera-term .graph .tag.remote { border-style: dashed; border-color: var(--wood); color: var(--wood); }
+.tera-term .graph .tag.other { border-color: var(--ink); color: var(--ink); }
 .tera-term .goals { list-style: none; margin: 0; padding: 0.6rem 0.9rem 0.7rem; border-top: 1px solid var(--rule); font-size: 0.9rem; }
 .tera-term .goals li { padding-left: 1.5rem; position: relative; margin: 0.15rem 0; }
 .tera-term .goals li::before { content: "○"; position: absolute; left: 0.1rem; color: var(--ink-soft); }

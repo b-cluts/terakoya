@@ -28,12 +28,17 @@ Ruled 2026-11-28, and built the same day: a subject that teaches jujutsu
 running the real jj (0.47.1), with git, nano and vim. How it is put together
 is in README.md and deploy/README.md.
 
-Ten pages are written (`pages/06-changes/`): why keep history; the change
-you are standing in; one change after another; looking back; going back;
-tidying; nothing is lost; bookmarks and sending; moving a change; when two
-changes disagree. Each page's task has been done at the real terminal on
-the Pi by the browser test, and against jj on a desk machine by
-`tools/check-terms.py`.
+Twelve pages are written (`pages/06-changes/`): why keep history; the
+change you are standing in; one change after another; looking back; going
+back; tidying; splitting a change; nothing is lost; bookmarks and sending;
+moving a change; when two changes disagree; someone else's work. Each
+page's task has been done at the real terminal on the Pi by the browser
+test, and against jj on a desk machine by `tools/check-terms.py`.
+
+On the last page the student has a classmate, played by the desk: a script
+on the practice shelf that adds a change of its own when the student's push
+arrives. So fetching, a refused push and the fork that follows are all met
+for real, in the student's own pod.
 
 Still open:
 
@@ -47,12 +52,9 @@ Still open:
   pods.
 - **Where it stops.** Ruled: it need not stop at the jj dojo's door, since
   the school teaches and the dojo has students prove. Candidates for more
-  pages: `jj split`; a little of the language for naming changes (revsets);
-  fetching what someone else pushed, and what to do when it differs from
-  your own; `jj resolve` with a tool.
-- **The practice remote is a shelf in the student's own pod.** Nobody else
-  can push to it, so the page on sending cannot show two people's work
-  meeting. That would need a remote the pods share.
+  pages: a little of the language for naming changes (revsets); splitting
+  one file between two changes with the chooser; `jj resolve` with a tool;
+  a classmate who alters the same line, so that fetching ends in a conflict.
 - **The Alpine packages in the image are not pinned** (git, nano, vim,
   bash). jj is.
 

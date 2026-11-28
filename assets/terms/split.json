@@ -1,0 +1,17 @@
+{
+ "setup": "jj git init . >/dev/null 2>&1 && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && jj describe -m 'the pond poem' >/dev/null 2>&1 && jj new -m 'two poems at once' >/dev/null 2>&1 && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt && jj st >/dev/null 2>&1",
+ "goals": [
+  {
+   "say": "Split the change, so that each poem is in a change of its own",
+   "check": "jj log --ignore-working-copy --no-graph -r 'files(\"crow.txt\") & ~files(\"snow.txt\")' -T '\"x\\n\"' | grep -q x && jj log --ignore-working-copy --no-graph -r 'files(\"snow.txt\") & ~files(\"crow.txt\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Give each of the two a description that says which poem it holds",
+   "check": "jj log --ignore-working-copy --no-graph -r 'files(\"crow.txt\") & ~files(\"snow.txt\")' -T '\"x\\n\"' | grep -q x && jj log --ignore-working-copy --no-graph -r 'files(\"snow.txt\") & ~files(\"crow.txt\")' -T '\"x\\n\"' | grep -q x && ! jj log --ignore-working-copy --no-graph -r 'description(substring:\"two poems\")' -T '\"x\\n\"' | grep -q x && ! jj log --ignore-working-copy --no-graph -r '(files(\"crow.txt\") | files(\"snow.txt\")) & description(exact:\"\")' -T '\"x\\n\"' | grep -q x"
+  }
+ ],
+ "walk": [
+  "jj split crow.txt -m 'the crow poem'",
+  "jj describe -m 'the snow poem'"
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "setup": "set -e\njj git init . >/dev/null 2>&1\nprintf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt\njj describe -m 'the pond poem' >/dev/null 2>&1\njj bookmark create main -r @ >/dev/null 2>&1\njj new >/dev/null 2>&1\ngit init -q --bare \"$HOME/school.git\"\njj git remote add origin \"$HOME/school.git\" >/dev/null 2>&1\ncat > \"$HOME/school.git/hooks/post-receive\" <<'HOOK'\n#!/bin/sh\n# A classmate, played by the desk. The first time main arrives on the shelf,\n# Yuki adds a poem of her own on top of it.\ncd \"$GIT_DIR\" || exit 0\n[ -f yuki-was-here ] && exit 0\ntouch yuki-was-here\nexport GIT_AUTHOR_NAME=Yuki GIT_AUTHOR_EMAIL=yuki@terakoya.example\nexport GIT_COMMITTER_NAME=Yuki GIT_COMMITTER_EMAIL=yuki@terakoya.example\nblob=$(printf \"the harvest moon\\nI stroll round the pond\\ntill the night is through\\n\" | git hash-object -w --stdin)\ntree=$( (git ls-tree main; printf \"100644 blob %s\\tmoon.txt\\n\" \"$blob\") | git mktree)\ngit update-ref refs/heads/main \"$(git commit-tree \"$tree\" -p main -m \"the moon poem\")\"\nHOOK\nchmod +x \"$HOME/school.git/hooks/post-receive\"",
+ "goals": [
+  {
+   "say": "Send main to the shelf: jj git push",
+   "check": "git --git-dir=\"$HOME/school.git\" rev-parse -q --verify main >/dev/null"
+  },
+  {
+   "say": "Fetch what Yuki has added: jj git fetch",
+   "check": "jj log --ignore-working-copy --no-graph -r 'files(\"moon.txt\")' -T '\"x\\n\"' | grep -q x"
+  },
+  {
+   "say": "Write crow.txt on top of her change, and push so the shelf has both",
+   "check": "git --git-dir=\"$HOME/school.git\" show main:moon.txt >/dev/null 2>&1 && git --git-dir=\"$HOME/school.git\" show main:crow.txt >/dev/null 2>&1"
+  }
+ ],
+ "walk": [
+  "jj git push --bookmark main",
+  "jj git fetch",
+  "jj new main",
+  "printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt",
+  "jj describe -m 'the crow poem'",
+  "jj bookmark move main --to @",
+  "jj git push"
+ ],
+ "also": [
+  [
+   "jj git push --bookmark main",
+   "printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt",
+   "jj describe -m 'the crow poem'",
+   "jj bookmark move main --to @",
+   "jj git push",
+   "jj git fetch",
+   "jj rebase -s @ -o main@origin",
+   "jj git push"
+  ]
+ ]
+}
