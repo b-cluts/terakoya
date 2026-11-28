@@ -534,6 +534,62 @@ def placement(b):
     b.js("localStorage.removeItem('placement')")
 
 
+ANSWER = """
+const [how] = arguments;
+const brush = document.documentElement.dataset.brush;
+const asked = [...document.querySelectorAll('.selfcheck .question')].filter((q) => !q.dataset.lang || q.dataset.lang === brush);
+asked.forEach((q, n) => {
+  const right = q.dataset.answer;
+  const pick = how === 'all' || (how === 'miss-first' && n > 0) ? right : how === 'miss-first' ? '-1' : null;
+  for (const input of q.querySelectorAll('input')) input.checked = pick !== null && input.value === pick;
+});
+document.querySelector('.check-done').click();
+const result = document.querySelector('.check-result');
+return {
+  asked: asked.length,
+  heading: result.querySelector('h2').textContent,
+  pages: [...result.querySelectorAll('ul a')].map((a) => a.textContent),
+  first: asked[0].dataset.title,
+  titles: [...new Set(asked.map((q) => q.dataset.title))],
+  text: result.textContent,
+};
+"""
+
+
+def selfcheck(b):
+    """The questions offered at the end of a subject: unmarked, and unkept."""
+    b.go("/names/collide.python.html")
+    check("self-check: the last page of a subject offers it",
+          b.js("const a = document.querySelector('.self-check a'); return a && a.getAttribute('href')"), "../check-names.html")
+    b.go("/names/naming.python.html")
+    check("self-check: and no other page does", b.js("return document.querySelector('.self-check')"), None)
+    b.go("/shelves/two-names.python.html")
+    check("self-check: a Python reader is offered it on their own last page of the subject",
+          b.js("return !!document.querySelector('.self-check a')"), True)
+
+    b.go("/check-names.html")
+    kept = "return JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))"
+    before = b.js(kept)
+    got = b.js(ANSWER, "all")
+    check("self-check: every question answered rightly: walk on", (got["heading"], got["pages"]), ("It has stayed with you", []))
+    check("self-check: and it says where the path goes on", got["text"], lambda t: "The path goes on at" in t)
+    check("self-check: only this brush's questions are asked",
+          b.js("return [...document.querySelectorAll('.selfcheck .question')].filter((q) => q.dataset.lang === 'rust').every((q) => getComputedStyle(q).display === 'none')"), True)
+    got = b.js(ANSWER, "miss-first")
+    check("self-check: one not known points back to its page, and to no other",
+          (got["heading"], got["pages"]), ("Worth another look", [got["first"]]))
+    check("self-check: with no count and no mark", got["text"], lambda t: not any(ch.isdigit() for ch in t.replace(got["first"], "")))
+    got = b.js(ANSWER, "none")
+    check("self-check: a sheet left blank points back to every page it asks about", got["pages"], got["titles"])
+    check("self-check: nothing at all is kept", b.js(kept), before)
+    b.js("[...document.querySelectorAll('.check-result button')].pop().click()")
+    check("self-check: the answers can be cleared",
+          b.js("return [document.querySelectorAll('.selfcheck input:checked').length, document.querySelector('.check-result').hidden]"), [0, True])
+    b.go("/check-desk.html")
+    got = b.js(ANSWER, "all")
+    check("self-check: after the last subject there is nowhere further to send them", got["text"], lambda t: "last subject on the path" in t)
+
+
 def has_ledger():
     try:
         with urllib.request.urlopen(BASE + "/api/copybook/whoami", timeout=10) as response:
@@ -754,6 +810,7 @@ def main():
             editor(browser)
             copybook(browser)
             placement(browser)
+            selfcheck(browser)
             if has_ledger():
                 ledger(browser)
             else:

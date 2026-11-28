@@ -275,6 +275,13 @@ Nothing is scored. The questions are in `pages/placement.toml`, which
 explains its own format; the build checks that every question names a real
 page and that every subject has one. It never marks the copybook.
 
+The same questions are offered again at the end of each subject, as
+`check-<subject>.html`: "Check yourself". The last page of a subject links
+to it. It is never required. A question missed or left names the page it
+came from as worth another look, and that is all: there is no mark and no
+count, the right answers are not shown, and nothing is kept, in the browser
+or anywhere else. A subject with no questions has none.
+
 ## Photos
 
 Every image in `assets/img/` must have an entry in `credits.toml` naming its

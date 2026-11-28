@@ -174,19 +174,27 @@ fn build(root: &Path) -> Res<usize> {
     }
     copy_dir(&root.join("assets"), &dist.join("assets"))?;
 
+    // The questions come first: the last page of a subject that has any
+    // offers its reader a look at them.
+    let placement: PlacementFile = read_toml(&root.join("pages/placement.toml"))?;
+    let (placement, sheets) = placement_html(&placement, &subjects, &slots, &pages)
+        .map_err(|e| format!("pages/placement.toml: {e}"))?;
+    let checked: Vec<usize> = sheets.iter().map(|(subject, _)| *subject).collect();
+
     for (s, slot) in slots.iter().enumerate() {
         for &p in &slot.variants {
-            let html = page_html(p, s, &slots, &pages, &subjects[slot.subject]);
+            let html = page_html(p, s, &slots, &pages, &subjects[slot.subject], &checked);
             write(&dist.join(&pages[p].href), &html)?;
         }
+    }
+    for (subject, questions) in &sheets {
+        let html = selfcheck_html(*subject, questions, &subjects, &slots, &pages);
+        write(&dist.join(selfcheck_href(&subjects[*subject])), &html)?;
     }
     write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages))?;
     write(&dist.join("copybook.html"), &copybook_html(&subjects, &slots, &pages))?;
     write(&dist.join("letter.html"), &letter_html())?;
     write(&dist.join("manifest.json"), &manifest_json(&subjects, &slots, &pages))?;
-    let placement: PlacementFile = read_toml(&root.join("pages/placement.toml"))?;
-    let placement = placement_html(&placement, &subjects, &slots, &pages)
-        .map_err(|e| format!("pages/placement.toml: {e}"))?;
     write(&dist.join("placement.html"), &placement)?;
     write(&dist.join("credits.html"), &credits_html(&credits))?;
     Ok(pages.len())
@@ -329,6 +337,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/copybook.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/placement.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/selfcheck.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/letter.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}\
@@ -384,9 +393,26 @@ fn pager_links(s: usize, forward: bool, from: &Page, slots: &[Slot], pages: &[Pa
     }
 }
 
-fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subject) -> String {
+fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subject, checked: &[usize]) -> String {
     let slot = &slots[s];
     let page = &pages[p];
+    // Is this the last page of the subject for the reader who is on it? A
+    // later page written only for the other brush does not count.
+    let more = slots[s + 1..].iter().any(|later| {
+        later.subject == slot.subject
+            && later.variants.iter().any(|&v| page.lang.is_none() || pages[v].lang.is_none() || pages[v].lang == page.lang)
+    });
+    let offer = if !more && checked.contains(&slot.subject) {
+        format!(
+            "<aside class=\"self-check\"><p>That is the last page of <em>{}</em>. If you would like to, \
+             <a href=\"../{}\">check yourself</a> before going on. It is not marked and not kept, \
+             and nobody sees it but you.</p></aside>\n",
+            esc(&subject.name),
+            selfcheck_href(subject)
+        )
+    } else {
+        String::new()
+    };
     let crumb = format!(
         "<span class=\"crumb\"><span lang=\"ja\">{}</span> {}</span>",
         esc(&subject.kanji),
@@ -407,7 +433,7 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
     };
     let side = if page.front.side_path { "<p class=\"side-path\">a side path</p>\n" } else { "" };
     let main = format!(
-        "<article class=\"page\" data-page=\"{}\">\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n\
+        "<article class=\"page\" data-page=\"{}\">\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n{offer}\
          <nav class=\"pager\">{}{}</nav>\n",
         page_id(page),
         esc(&page.front.title),
@@ -619,8 +645,16 @@ fn md_inline(src: &str) -> String {
     html.strip_prefix("<p>").and_then(|h| h.strip_suffix("</p>")).unwrap_or(html).to_string()
 }
 
-fn placement_html(file: &PlacementFile, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> Res<String> {
+/// The page, and with it each subject's questions by themselves: the same
+/// ones are offered again at the end of the subject (`selfcheck_html`).
+fn placement_html(
+    file: &PlacementFile,
+    subjects: &[Subject],
+    slots: &[Slot],
+    pages: &[Page],
+) -> Res<(String, Vec<(usize, String)>)> {
     let mut sheets = String::new();
+    let mut by_subject = Vec::new();
     let mut last = 0;
     for (i, subject) in subjects.iter().enumerate() {
         let mut questions = String::new();
@@ -689,6 +723,7 @@ fn placement_html(file: &PlacementFile, subjects: &[Subject], slots: &[Slot], pa
             }
             return Err(format!("no question is asked about `{}`", subject.dir));
         }
+        by_subject.push((i, questions.clone()));
         sheets.push_str(&format!(
             "<section class=\"sheet\" data-subject=\"{}\" hidden>\n<h2><span lang=\"ja\">{}</span> {}</h2>\n{questions}\
              <p class=\"sheet-note\" role=\"status\"></p>\n\
@@ -720,7 +755,56 @@ fn placement_html(file: &PlacementFile, subjects: &[Subject], slots: &[Slot], pa
          <noscript><p>The questions need JavaScript. Without it, begin at <a href=\"{first}\">the first page</a>.</p></noscript>\n\
          </article>\n"
     );
-    Ok(shell("Find your place · terakoya", "", None, "", &main))
+    Ok((shell("Find your place · terakoya", "", None, "", &main), by_subject))
+}
+
+// --------------------------------------------------------------- self-check
+
+/// Where a subject's self-check lives, below `dist/`.
+fn selfcheck_href(subject: &Subject) -> String {
+    format!("check-{}.html", strip_order(&subject.dir))
+}
+
+/// A subject's questions, offered at its end. Never required, never
+/// recorded, and never counted: a question missed points back to its page.
+/// The script (assets/js/selfcheck.js) does the looking; nothing leaves the
+/// reader's browser, and nothing is kept in it either.
+fn selfcheck_html(i: usize, questions: &str, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    let subject = &subjects[i];
+    // Where the path goes on from here, for each brush.
+    let mut next = String::new();
+    for (id, _) in BRUSHES {
+        let onward = slots
+            .iter()
+            // The main path only: a subject off it is not "what comes next".
+            .filter(|slot| slot.subject > i && !subjects[slot.subject].side_path)
+            .find_map(|slot| slot.variants.iter().copied().find(|&p| pages[p].lang.is_none_or(|l| l == id)));
+        if let Some(p) = onward {
+            next.push_str(&format!(" data-next-{id}=\"{}\" data-next-title-{id}=\"{}\"", pages[p].href, esc(&pages[p].front.title)));
+        }
+    }
+    let main = format!(
+        "<article class=\"page selfcheck\"{next}>\n\
+         <h1>Check yourself: {name}</h1>\n\
+         <p class=\"lede\">A few questions on what the pages of this subject taught. For you alone.</p>\n\
+         <p>Nobody asked you to come here, and nothing depends on it. Your answers are not marked, \
+         not counted and not kept: they are not written in your copybook, and no one else can see them. \
+         When you leave this page they are gone.</p>\n\
+         <p>If a question finds something that has slipped, you will be pointed back to the page it \
+         came from. <strong>I do not know yet</strong> is always an honest answer.</p>\n\
+         <div class=\"placement\">\n{questions}\
+         <p><button type=\"button\" class=\"check-done\">Look them over</button></p>\n\
+         <section class=\"check-result\" hidden tabindex=\"-1\"></section>\n</div>\n\
+         <noscript><p>The questions need JavaScript.</p></noscript>\n\
+         </article>\n",
+        name = esc(&subject.title),
+    );
+    let crumb = format!(
+        "<span class=\"crumb\"><span lang=\"ja\">{}</span> {}</span>",
+        esc(&subject.kanji),
+        esc(&subject.name)
+    );
+    shell(&format!("Check yourself: {} · terakoya", esc(&subject.name)), "", None, &crumb, &main)
 }
 
 fn credits_html(credits: &BTreeMap<String, Credit>) -> String {

@@ -14,12 +14,12 @@ matters are spelled out further in [deploy/README.md](deploy/README.md).
   check the real state of things, so they needed nothing; and the `copy`
   boxes, where the student copies the model, still count any program that
   runs.
-- **A self-check at the end of each subject.** Offered, never required: the
-  questions "Find your place" already holds for that subject. Nothing is
-  recorded, nothing goes to the ledger or the shihan, it is not needed for
-  the letter, and a miss points back to a page rather than giving a count.
-  Agreed 2026-11-28. There are to be no questions at the end of single
-  pages and no quiz that counts.
+- **A self-check at the end of each subject: done** (2026-11-29), for the
+  five subjects on the main path, from the questions "Find your place"
+  already holds. Offered on a subject's last page, never required, and
+  nothing is recorded, counted or shown to anyone. The jj subject has none,
+  having no questions yet: writing some would give it both a place in
+  "Find your place" and a self-check.
 - **The master.** The orders and the battery are written (`master/`).
   Nothing calls a model, and the battery has not been run against one.
 - **Checks the server witnesses.** The ledger records what browsers report.

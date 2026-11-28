@@ -761,3 +761,16 @@ table.roster td.page-ahead::before { content: "○ "; }
 .tera-term .goals li.met::before { content: "●"; color: var(--seal); }
 .tera-term.met .goals::after { content: "That is it."; display: block; margin-top: 0.4rem; font-style: italic; color: var(--seal); }
 @media print { .tera-term .work, .tera-term .bar { display: none; } }
+
+/* -------------------------------------------------------------- self-check */
+
+.self-check {
+  max-width: var(--measure);
+  margin: 2rem auto 0;
+  padding: 0.2rem 1.1rem;
+  border-left: 4px solid var(--rule);
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.selfcheck .check-result { outline: none; margin-top: 1.5rem; padding-top: 0.5rem; border-top: 1px solid var(--rule); }
+@media print { .self-check { display: none; } }
