@@ -72,9 +72,9 @@ Open:
   as jj is, so the image would start from a small base that already holds
   it.
 - **How the student changes files: with a real editor, in the pod.** Ruled
-  2026-11-28: vim, and whatever simple editors can be put beside it (nano
-  is what jj itself opens by default, and is the gentler one for a
-  beginner). Git is in the image in any case: students will have and use it
+  2026-11-28: **nano and vim**. nano is what jj itself opens by default and
+  shows its own key hints, so it is the one the pages use; vim is there for
+  those who want it, and a page teaches how to leave it. Git is in the image in any case: students will have and use it
   inside.
 - **That makes the window a real terminal.** An editor needs a live screen,
   not a box that sends one command and shows the answer. So the practice
