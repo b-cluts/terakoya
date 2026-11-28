@@ -63,6 +63,7 @@ export async function runPython(code, io, options = {}) {
         "(If you are building the site yourself: run tools/fetch-vendor.sh, then build again.)\n\n" +
         err.message,
     );
+    io.absent?.();
     return { starved: false };
   }
   io.status("Running.");
@@ -113,6 +114,7 @@ export async function runRust(code, io, options = {}) {
         "This copy of the school may be running without one.\n\n" +
         err.message,
     );
+    io.absent?.();
     return false;
   }
   if (result.stdout) io.write("stdout", result.stdout);
@@ -137,6 +139,10 @@ function build(block) {
   const model = block.textContent.replace(/\n$/, "");
   const cell = el("div", "tera-cell");
   cell.dataset.lang = lang;
+  // For the copybook: what the box held to begin with, and whether that was
+  // nothing but the empty frame a Rust program needs.
+  cell.model = model;
+  cell.blank = /^(fn main\(\) \{\s*\})?$/.test(model.trim());
 
   const bar = el("div", "bar");
   const label = el("span", "lang", brush.name);
@@ -172,6 +178,7 @@ function build(block) {
     out.hidden = true;
     let printed = false;
     let failed = false;
+    let absent = false;
     const add = (className, text) => {
       out.hidden = false;
       // Join onto the last piece if it is the same kind, to keep the DOM small.
@@ -190,6 +197,10 @@ function build(block) {
         failed = true;
         add("problem", text + "\n");
       },
+      // The brush itself could not be reached, so nothing was run at all.
+      absent() {
+        absent = true;
+      },
     });
     status.textContent = failed
       ? "The machine has something to tell you. Read it slowly."
@@ -199,6 +210,9 @@ function build(block) {
     cell.classList.toggle("failed", failed);
     run.disabled = false;
     busy = false;
+    cell.dispatchEvent(
+      new CustomEvent("cell-run", { bubbles: true, detail: { ran: !absent, failed, code: editor.value } }),
+    );
   };
 
   run.addEventListener("click", go);
@@ -209,6 +223,7 @@ function build(block) {
     out.hidden = true;
     status.textContent = "";
     cell.classList.remove("failed");
+    cell.dispatchEvent(new CustomEvent("cell-reset", { bubbles: true }));
     editor.focus();
   });
   editor.addEventListener("input", fit);

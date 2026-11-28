@@ -175,6 +175,11 @@ fn build(root: &Path) -> Res<usize> {
         }
     }
     write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages))?;
+    write(&dist.join("copybook.html"), &copybook_html(&subjects, &slots, &pages))?;
+    let placement: PlacementFile = read_toml(&root.join("pages/placement.toml"))?;
+    let placement = placement_html(&placement, &subjects, &slots, &pages)
+        .map_err(|e| format!("pages/placement.toml: {e}"))?;
+    write(&dist.join("placement.html"), &placement)?;
     write(&dist.join("credits.html"), &credits_html(&credits))?;
     Ok(pages.len())
 }
@@ -313,8 +318,11 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/trace.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/desk.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/cell.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/copybook.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/placement.js\"></script>\n\
          </head>\n<body>\n\
-         <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}</header>\n\
+         <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}\
+         <a class=\"book\" href=\"{root}copybook.html\">your copybook</a></header>\n\
          <main>\n{main}</main>\n\
          <footer class=\"site\"><a href=\"{root}credits.html\">image credits</a></footer>\n\
          </body>\n</html>\n"
@@ -389,8 +397,9 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
     };
     let side = if page.front.side_path { "<p class=\"side-path\">a side path</p>\n" } else { "" };
     let main = format!(
-        "<article class=\"page\">\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n\
+        "<article class=\"page\" data-page=\"{}\">\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n\
          <nav class=\"pager\">{}{}</nav>\n",
+        page_id(page),
         esc(&page.front.title),
         esc(&page.front.summary),
         page.body,
@@ -400,11 +409,21 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
     shell(&format!("{} · terakoya", esc(&page.front.title)), "../", page.lang, &crumb, &main)
 }
 
-fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
-    let mut main = String::from(
-        "<article class=\"page\">\n<h1><span lang=\"ja\">寺子屋</span> the terakoya</h1>\n\
-         <p class=\"lede\">Letters, numbers, and the first strokes. The school at the foot of the path.</p>\n",
-    );
+/// What the copybook calls a page: its address without `.html`.
+fn page_id(page: &Page) -> &str {
+    page.href.strip_suffix(".html").unwrap_or(&page.href)
+}
+
+/// A link to a page, carrying what the copybook script needs to mark it.
+fn page_link(page: &Page, text: &str) -> String {
+    let lang = page.lang.map(|l| format!(" data-lang=\"{l}\"")).unwrap_or_default();
+    let side = if page.front.side_path { " data-side" } else { "" };
+    format!("<a href=\"{}\" data-page=\"{}\"{lang}{side}>{text}</a>", page.href, page_id(page))
+}
+
+/// Every subject and its pages, in order. The index and the copybook share it.
+fn page_list(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    let mut main = String::new();
     for (i, s) in subjects.iter().enumerate() {
         main.push_str(&format!(
             "<section class=\"subject\"><h2><span lang=\"ja\">{}</span> {}</h2>\n<p>{}</p>\n",
@@ -420,16 +439,13 @@ fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
             for slot in mine {
                 let first = &pages[slot.variants[0]];
                 let links = if first.lang.is_none() {
-                    format!("<a href=\"{}\">{}</a>", first.href, esc(&first.front.title))
+                    page_link(first, &esc(&first.front.title))
                 } else {
                     // The title shown is the first variant's; variants share titles.
                     let each: Vec<String> = slot
                         .variants
                         .iter()
-                        .map(|&p| {
-                            let lang = pages[p].lang.unwrap_or("");
-                            format!("<a href=\"{}\">{}</a>", pages[p].href, brush_name(lang))
-                        })
+                        .map(|&p| page_link(&pages[p], brush_name(pages[p].lang.unwrap_or(""))))
                         .collect();
                     format!("{} <span class=\"brushes\">{}</span>", esc(&first.front.title), each.join(" · "))
                 };
@@ -443,8 +459,174 @@ fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
         }
         main.push_str("</section>\n");
     }
-    main.push_str("</article>\n");
+    main
+}
+
+fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    let main = format!(
+        "<article class=\"page\">\n<h1><span lang=\"ja\">寺子屋</span> the terakoya</h1>\n\
+         <p class=\"lede\">Letters, numbers, and the first strokes. The school at the foot of the path.</p>\n\
+         <p class=\"door\">Not sure where to begin? <a href=\"placement.html\">Find your place</a>. \
+         <span class=\"placed\" hidden></span></p>\n{}</article>\n",
+        page_list(subjects, slots, pages)
+    );
     shell("terakoya", "", None, "", &main)
+}
+
+fn copybook_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    let lengths: String = BRUSHES
+        .iter()
+        .map(|(id, name)| {
+            format!("<p class=\"length\" data-length=\"{id}\">With the {name} brush: <span class=\"count\"></span></p>\n")
+        })
+        .collect();
+    let main = format!(
+        "<article class=\"page book\">\n<h1>Your copybook</h1>\n\
+         <p class=\"lede\">Pages filled, and pages ahead. Nothing here is marked or scored.</p>\n\
+         <p>A page is filled when you have done its copy and its variations. A page you have filled \
+         stays filled, and you may practise it again whenever you like.</p>\n\
+         {lengths}\
+         <p class=\"key\"><span class=\"page-filled\">filled</span> <span class=\"page-begun\">begun</span> \
+         <span class=\"page-ahead\">ahead</span></p>\n{}\
+         <section class=\"keeping\"><h2>Where this is kept</h2>\n\
+         <p>For now your copybook is kept by this browser, on this machine. Another machine, or another \
+         browser, will not have it, and clearing the browser's stored data loses it.</p>\n\
+         <p><button type=\"button\" class=\"fresh-copybook\">Begin a fresh copybook</button></p></section>\n\
+         </article>\n",
+        page_list(subjects, slots, pages)
+    );
+    shell("Your copybook · terakoya", "", None, "", &main)
+}
+
+// ---------------------------------------------------------------- placement
+
+#[derive(Deserialize)]
+struct PlacementFile {
+    question: Vec<Question>,
+}
+
+/// One question of the placement page. It stands for one page of the school:
+/// a reader who cannot answer it is sent to begin there.
+#[derive(Deserialize)]
+struct Question {
+    /// `subject-dir/key`, e.g. `01-beads/02-columns`.
+    page: String,
+    /// Asked only of readers holding this brush. Absent: asked of everyone.
+    brush: Option<String>,
+    ask: String,
+    /// A program to show under the question, as plain text.
+    code: Option<String>,
+    choices: Vec<String>,
+    /// Must be, letter for letter, one of `choices`.
+    answer: String,
+}
+
+/// Markdown for one line of text, without the paragraph around it.
+fn md_inline(src: &str) -> String {
+    let html = md(src);
+    let html = html.trim();
+    html.strip_prefix("<p>").and_then(|h| h.strip_suffix("</p>")).unwrap_or(html).to_string()
+}
+
+fn placement_html(file: &PlacementFile, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> Res<String> {
+    let mut sheets = String::new();
+    let mut last = 0;
+    for (i, subject) in subjects.iter().enumerate() {
+        let mut questions = String::new();
+        for (n, q) in file.question.iter().enumerate() {
+            let slot = slots
+                .iter()
+                .position(|slot| format!("{}/{}", subjects[slot.subject].dir, slot.key) == q.page)
+                .ok_or_else(|| format!("question {}: there is no page `{}`", n + 1, q.page))?;
+            if slots[slot].subject != i {
+                continue;
+            }
+            if slot < last {
+                return Err(format!("question {}: `{}` comes before the question above it; keep them in page order", n + 1, q.page));
+            }
+            last = slot;
+            if let Some(b) = &q.brush {
+                if !BRUSHES.iter().any(|(id, _)| id == b) {
+                    return Err(format!("question {}: unknown brush `{b}`", n + 1));
+                }
+            }
+            let right = q
+                .choices
+                .iter()
+                .position(|c| *c == q.answer)
+                .ok_or_else(|| format!("question {}: the answer `{}` is not among the choices", n + 1, q.answer))?;
+
+            // Where to send a reader who cannot answer: the page, per brush.
+            let mut targets = String::new();
+            for (id, _) in BRUSHES {
+                if q.brush.as_deref().is_some_and(|b| b != id) {
+                    continue;
+                }
+                let p = slots[slot]
+                    .variants
+                    .iter()
+                    .copied()
+                    .find(|&p| pages[p].lang.is_none_or(|l| l == id))
+                    .ok_or_else(|| {
+                        format!("question {}: `{}` has no {id} page; give the question `brush`", n + 1, q.page)
+                    })?;
+                targets.push_str(&format!(" data-href-{id}=\"{}\"", pages[p].href));
+            }
+            let title = &pages[slots[slot].variants[0]].front.title;
+            let lang = q.brush.as_ref().map(|b| format!(" data-lang=\"{b}\"")).unwrap_or_default();
+            let code = q.code.as_ref().map(|c| format!("<pre><code>{}</code></pre>\n", esc(c.trim_end()))).unwrap_or_default();
+            let mut choices = String::new();
+            for (c, choice) in q.choices.iter().enumerate() {
+                choices.push_str(&format!(
+                    "<label><input type=\"radio\" name=\"q{n}\" value=\"{c}\"> <span>{}</span></label>\n",
+                    md_inline(choice)
+                ));
+            }
+            choices.push_str(&format!(
+                "<label class=\"unknown\"><input type=\"radio\" name=\"q{n}\" value=\"-1\"> <span>I do not know yet</span></label>\n"
+            ));
+            questions.push_str(&format!(
+                "<fieldset class=\"question\"{lang}{targets} data-title=\"{}\" data-answer=\"{right}\">\n\
+                 <legend>{}</legend>\n{code}{choices}</fieldset>\n",
+                esc(title),
+                md_inline(&q.ask)
+            ));
+        }
+        if questions.is_empty() {
+            return Err(format!("no question is asked about `{}`", subject.dir));
+        }
+        sheets.push_str(&format!(
+            "<section class=\"sheet\" data-subject=\"{}\" hidden>\n<h2><span lang=\"ja\">{}</span> {}</h2>\n{questions}\
+             <p class=\"sheet-note\" role=\"status\"></p>\n\
+             <p><button type=\"button\" class=\"sheet-done\">Go on</button></p>\n</section>\n",
+            esc(&subject.name),
+            esc(&subject.kanji),
+            esc(&subject.title)
+        ));
+    }
+    let first = slots.first().map(|slot| pages[slot.variants[0]].href.as_str()).unwrap_or("index.html");
+    let brushes: String = BRUSHES
+        .iter()
+        .map(|(id, name)| format!("<button type=\"button\" class=\"pick-brush\" data-pick=\"{id}\">{name}</button> "))
+        .collect();
+    let main = format!(
+        "<article class=\"page placement\">\n<h1>Find your place</h1>\n\
+         <p class=\"lede\">A few questions, to find the page where the school becomes new to you.</p>\n\
+         <section class=\"place-start\">\n\
+         <p>This is not an examination, and nothing is marked. If you have never written a program, \
+         there is nothing to find out: <a href=\"{first}\">begin at the first page</a>.</p>\n\
+         <p>Otherwise, the questions follow the school's five subjects in order. They stop at the \
+         first thing you do not know yet, and that is where you begin. <strong>I do not know yet</strong> \
+         is always an honest answer, and a better one than a guess: a lucky guess sends you past a page \
+         you needed.</p>\n\
+         <p>Some questions show a program. Choose the brush you mean to learn with.</p>\n\
+         <p class=\"brush-choice\">{brushes}</p>\n</section>\n\
+         {sheets}\
+         <section class=\"place-result\" hidden tabindex=\"-1\"></section>\n\
+         <noscript><p>The questions need JavaScript. Without it, begin at <a href=\"{first}\">the first page</a>.</p></noscript>\n\
+         </article>\n"
+    );
+    Ok(shell("Find your place · terakoya", "", None, "", &main))
 }
 
 fn credits_html(credits: &BTreeMap<String, Credit>) -> String {

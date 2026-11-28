@@ -74,10 +74,12 @@ An address is a number, so it can be written down in beads like any other. A
 machine can store an address in a box, or rather in several boxes, since
 there are far too many addresses to fit in one byte.
 
+::: copy
 This frame has sixteen beads. Raise them all to see how many boxes a machine
 could number if its addresses were two bytes long.
 
-<tera-soroban bits="16" show="value hex"></tera-soroban>
+<tera-soroban bits="16" show="value hex" goal="1111111111111111"></tera-soroban>
+:::
 
 A machine today uses eight bytes for an address, which is enough to number
 more boxes than any machine has ever had.

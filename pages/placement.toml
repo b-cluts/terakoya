@@ -1,0 +1,420 @@
+# The questions of "Find your place" (placement.html).
+#
+# Each question stands for one page of the school. A reader who misses it, or
+# answers "I do not know yet", is sent to begin at that page. So ask about
+# the one idea the page exists to teach, and nothing a later page teaches.
+#
+#   page     the page it stands for, as `subject-folder/file` without the
+#            brush or `.md`
+#   brush    "python" or "rust" if it is for one brush only. A question that
+#            shows a program is written once per brush.
+#   ask      the question, in markdown
+#   code     a program to show beneath it (optional)
+#   choices  the answers offered. "I do not know yet" is added to every one.
+#   answer   the right choice, letter for letter
+#
+# Keep the questions in page order. The build fails if they are not, if a
+# page named here does not exist, or if a subject has no question at all.
+# `tools/check-placement.py` runs every Python and Rust `code` here and checks
+# that the answer given is what really happens.
+
+# ------------------------------------------------------------------- beads
+
+[[question]]
+page = "01-beads/01-the-bit"
+ask = "What is a **bit**?"
+choices = [
+    "A thing that is one of two ways, written 0 or 1",
+    "A digit from 0 to 9",
+    "Eight bytes",
+    "One letter of the alphabet",
+]
+answer = "A thing that is one of two ways, written 0 or 1"
+
+[[question]]
+page = "01-beads/02-columns"
+ask = "Four bits read `0110`. What number is that?"
+choices = ["3", "6", "12", "110"]
+answer = "6"
+
+[[question]]
+page = "01-beads/02-columns"
+ask = "How many different patterns can one byte hold?"
+choices = ["8", "16", "255", "256"]
+answer = "256"
+
+[[question]]
+page = "01-beads/03-shorthand"
+ask = "The byte `0010 1010`, written in hex, is:"
+choices = ["`0x42`", "`0x2A`", "`0xA2`", "`0x22`"]
+answer = "`0x2A`"
+
+[[question]]
+page = "01-beads/04-letters"
+ask = "A byte holds the pattern for 65. Is that the number 65, or the letter A?"
+choices = [
+    "The number 65. A letter would be stored differently.",
+    "The letter A. Numbers are stored differently.",
+    "The byte does not say. It depends on how the program reads it.",
+    "Both at once, in two halves of the byte.",
+]
+answer = "The byte does not say. It depends on how the program reads it."
+
+# ------------------------------------------------------------------- names
+
+[[question]]
+page = "02-names/01-naming"
+brush = "python"
+ask = "What does this print?"
+code = """
+a = 5
+b = a
+a = 9
+print(b)
+"""
+choices = ["5", "9", "14", "`b`"]
+answer = "5"
+
+[[question]]
+page = "02-names/01-naming"
+brush = "rust"
+ask = "What does this print?"
+code = """
+fn main() {
+    let mut a = 5;
+    let b = a;
+    a = 9;
+    println!("{}", b);
+}
+"""
+choices = ["5", "9", "14", "It does not compile"]
+answer = "5"
+
+[[question]]
+page = "02-names/02-kinds"
+brush = "python"
+ask = "What does this print?"
+code = """
+print("7" + "7")
+"""
+choices = ["14", "77", "`7 + 7`", "An error message"]
+answer = "77"
+
+[[question]]
+page = "02-names/02-kinds"
+brush = "rust"
+ask = "What does this print?"
+code = """
+fn main() {
+    let letter = 66 as char;
+    println!("{}", letter);
+}
+"""
+choices = ["66", "B", "`letter`", "It does not compile"]
+answer = "B"
+
+[[question]]
+page = "02-names/03-collide"
+brush = "python"
+ask = "What happens when this is run?"
+code = """
+age = 12
+print("I am " + age)
+"""
+choices = [
+    "It prints `I am 12`",
+    "It prints `I am age`",
+    "It stops with a `TypeError`: text and a number cannot be joined with `+`",
+    "It stops with a `NameError`: `age` does not exist",
+]
+answer = "It stops with a `TypeError`: text and a number cannot be joined with `+`"
+
+[[question]]
+page = "02-names/03-collide"
+brush = "rust"
+ask = "What happens when this is run?"
+code = """
+fn main() {
+    println!("begin");
+    let age: i32 = "12";
+    println!("{}", age);
+}
+"""
+choices = [
+    "It prints `begin`, then `12`",
+    "It prints `begin`, then stops with an error",
+    "It prints nothing. Rust reports mismatched types and runs none of it.",
+    "It prints `12` only",
+]
+answer = "It prints nothing. Rust reports mismatched types and runs none of it."
+
+# ----------------------------------------------------------------- strokes
+
+[[question]]
+page = "03-strokes/01-in-order"
+brush = "python"
+ask = "What does this print?"
+code = """
+price = 10
+double = price * 2
+price = 50
+print(double)
+"""
+choices = ["20", "100", "50", "An error message"]
+answer = "20"
+
+[[question]]
+page = "03-strokes/01-in-order"
+brush = "rust"
+ask = "What does this print?"
+code = """
+fn main() {
+    let mut price = 10;
+    let double = price * 2;
+    price = 50;
+    println!("{} {}", price, double);
+}
+"""
+choices = ["`50 20`", "`50 100`", "`10 20`", "It does not compile"]
+answer = "`50 20`"
+
+[[question]]
+page = "03-strokes/02-again"
+brush = "python"
+ask = "What does this print?"
+code = """
+total = 0
+for i in range(4):
+    total = total + i
+print(total)
+"""
+choices = ["4", "6", "10", "It prints four lines"]
+answer = "6"
+
+[[question]]
+page = "03-strokes/02-again"
+brush = "rust"
+ask = "What does this print?"
+code = """
+fn main() {
+    let mut total = 0;
+    for i in 0..4 {
+        total = total + i;
+    }
+    println!("{}", total);
+}
+"""
+choices = ["4", "6", "10", "It prints four lines"]
+answer = "6"
+
+[[question]]
+page = "03-strokes/03-sometimes"
+brush = "python"
+ask = "What does this print?"
+code = """
+n = 30
+if n > 10:
+    print("middling")
+elif n > 20:
+    print("big")
+else:
+    print("small")
+"""
+choices = ["`middling`", "`big`", "`middling`, then `big`", "`small`"]
+answer = "`middling`"
+
+[[question]]
+page = "03-strokes/03-sometimes"
+brush = "rust"
+ask = "What does this print?"
+code = """
+fn main() {
+    let n = 30;
+    if n > 10 {
+        println!("middling");
+    } else if n > 20 {
+        println!("big");
+    } else {
+        println!("small");
+    }
+}
+"""
+choices = ["`middling`", "`big`", "`middling`, then `big`", "`small`"]
+answer = "`middling`"
+
+[[question]]
+page = "03-strokes/04-named"
+brush = "python"
+ask = "What does this print?"
+code = """
+def double(n):
+    print(n * 2)
+
+answer = double(4)
+print(answer)
+"""
+choices = ["`8`", "`8`, then `8`", "`8`, then `None`", "`None`"]
+answer = "`8`, then `None`"
+
+[[question]]
+page = "03-strokes/04-named"
+brush = "rust"
+ask = "What does this print?"
+code = """
+fn double(n: i32) -> i32 {
+    return n * 2;
+}
+
+fn main() {
+    let n = 3;
+    let answer = double(double(n));
+    println!("{} {}", n, answer);
+}
+"""
+choices = ["`3 6`", "`3 12`", "`12 12`", "It does not compile"]
+answer = "`3 12`"
+
+# ----------------------------------------------------------------- shelves
+
+[[question]]
+page = "04-shelves/01-rows"
+ask = "In a running program, what does a name such as `age` stand for?"
+choices = [
+    "A place in memory where the value is kept: an address",
+    "A file on the disk",
+    "The word `age`, stored as letters",
+    "A line of the program",
+]
+answer = "A place in memory where the value is kept: an address"
+
+[[question]]
+page = "04-shelves/02-stack"
+ask = "A function is called, makes a name of its own, and returns. Where was that name kept, and what becomes of it?"
+choices = [
+    "In a frame on the stack, which is taken off when the function returns, and the name with it",
+    "On the heap, where it stays until the program ends",
+    "In a frame on the stack, which stays for the next call to use",
+    "In a file, so that it lasts",
+]
+answer = "In a frame on the stack, which is taken off when the function returns, and the name with it"
+
+[[question]]
+page = "04-shelves/04-heap"
+ask = "What is the heap for?"
+choices = [
+    "Values that grow, or that must outlast the call that made them",
+    "Whole numbers too large for a byte",
+    "Functions that are waiting to return",
+    "Whatever must be kept when the power is off",
+]
+answer = "Values that grow, or that must outlast the call that made them"
+
+[[question]]
+page = "04-shelves/05-one-owner"
+brush = "rust"
+ask = "What happens when this is run?"
+code = """
+fn main() {
+    let a = String::from("Hana");
+    let b = a;
+    println!("{} {}", a, b);
+}
+"""
+choices = [
+    "It prints `Hana Hana`",
+    "It prints `Hana`, then stops",
+    "It does not compile: the text was moved to `b`, and `a` can no longer be used",
+    "It does not compile: `b` was never given a type",
+]
+answer = "It does not compile: the text was moved to `b`, and `a` can no longer be used"
+
+[[question]]
+page = "04-shelves/05-two-names"
+brush = "python"
+ask = "What does this print?"
+code = """
+a = [1, 2]
+b = a
+b.append(3)
+print(a)
+"""
+choices = ["`[1, 2]`", "`[1, 2, 3]`", "`[3]`", "An error message"]
+answer = "`[1, 2, 3]`"
+
+[[question]]
+page = "04-shelves/06-lending"
+brush = "rust"
+ask = "A function is to add a word to a `String` that belongs to its caller, and the caller wants to go on using the `String` afterwards. What should the caller hand over?"
+choices = [
+    "`text`, the value itself",
+    "`&text`",
+    "`&mut text`",
+    "`text.clone()`",
+]
+answer = "`&mut text`"
+
+# ---------------------------------------------------------------- the desk
+
+[[question]]
+page = "05-desk/01-desk"
+ask = "At a terminal you type a command, press Enter, and nothing is printed. The prompt comes back. What does that most likely mean?"
+choices = [
+    "The command worked",
+    "The command was not found",
+    "The terminal is still busy",
+    "The command was ignored",
+]
+answer = "The command worked"
+
+[[question]]
+page = "05-desk/02-files"
+ask = "You are in `/home/student/lessons`. Where does `cd ..` take you?"
+choices = ["`/home/student`", "`/home`", "`/`", "Nowhere; it is an error"]
+answer = "`/home/student`"
+
+[[question]]
+page = "05-desk/02-files"
+ask = "You remove a file with `rm notes.txt` and then want it back. Where is it?"
+choices = [
+    "In the wastebasket",
+    "In `~`, under another name",
+    "Gone. `rm` keeps nothing.",
+    "Still there until the terminal is closed",
+]
+answer = "Gone. `rm` keeps nothing."
+
+[[question]]
+page = "05-desk/03-pipes"
+ask = "`marks.txt` holds one number to a line. What does this print?"
+code = """
+sort -n marks.txt | tail -n 1
+"""
+choices = [
+    "The lowest mark",
+    "The highest mark",
+    "The last line of the file as it stands",
+    "How many marks there are",
+]
+answer = "The highest mark"
+
+[[question]]
+page = "05-desk/04-your-program"
+brush = "python"
+ask = "`double.py` reads a number with `input()` and prints twice that number. What does this print?"
+code = """
+echo 7 | python3 double.py | python3 double.py
+"""
+choices = ["14", "28", "`7 7`", "Nothing. It waits for you to type."]
+answer = "28"
+
+[[question]]
+page = "05-desk/04-your-program"
+brush = "rust"
+ask = "You compile `hello.rs` and run `./hello`. Then you change the text of `hello.rs` and run `./hello` again. What do you see?"
+choices = [
+    "The new program's output",
+    "The old program's output, until you compile again with `rustc`",
+    "An error: the two no longer match",
+    "Nothing at all",
+]
+answer = "The old program's output, until you compile again with `rustc`"

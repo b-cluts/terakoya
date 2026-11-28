@@ -38,6 +38,9 @@ when the server cannot run them.
 server: it compiles and runs each one with your `rustc` and compares the
 result with the same expectations.
 
+`python3 tools/check-placement.py` runs every program shown on the "Find your
+place" page and checks that the answer marked right is what really happens.
+
 ## Layout
 
 | Path | What it holds |
@@ -46,7 +49,7 @@ result with the same expectations.
 | `assets/` | Styles, scripts and images, copied into the site as they are |
 | `credits.toml` | Author, licence and source for every image |
 | `builder/` | The Rust program that turns the above into `dist/` |
-| `tools/` | Fetching Pyodide, the development server, the browser test |
+| `tools/` | Fetching Pyodide, the development server, the tests |
 
 ## Writing a page
 
@@ -99,6 +102,31 @@ reader may walk past.
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes
 are documented at the top of `assets/js/soroban.js`.
+
+## The copybook
+
+The copybook is the student's record: pages filled and pages ahead, with no
+marks. `assets/js/copybook.js` works out what there is to do on a page from
+the page itself. Every code box, soroban and letters box inside a `::: copy`
+or `::: vary` block counts, and so does every practice desk. The rules for
+when each is done are at the top of that file. A page with none of these can
+never be filled, so give every page at least one.
+
+What the student writes in a code box is kept and put back when they return.
+`copybook.html` shows the whole book, counted for each brush separately.
+
+For now all of it is kept in the browser's own storage. Nothing is witnessed
+by a server, so a filled page proves nothing to anyone else yet. When there
+is a ledger, the `page-filled` event the script raises is where to report
+from.
+
+## Find your place
+
+`placement.html` asks a few questions per subject and stops at the first one
+the reader cannot answer, sending them to the page that question stands for.
+Nothing is scored. The questions are in `pages/placement.toml`, which
+explains its own format; the build checks that every question names a real
+page and that every subject has one. It never marks the copybook.
 
 ## Photos
 

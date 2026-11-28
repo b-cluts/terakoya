@@ -573,3 +573,65 @@ ol.copybook .side-path { margin-left: 0.4rem; }
 .tera-desk .goals li.met { color: var(--ink-soft); }
 .tera-desk .goals li.met::before { content: "●"; color: var(--seal); }
 .tera-desk.met .goals::after { content: "That is it."; display: block; margin-top: 0.4rem; font-style: italic; color: var(--seal); }
+
+/* ---------------------------------------------------------------- copybook */
+
+header.site .book { margin-left: auto; font-size: 0.9rem; }
+
+.leaf {
+  max-width: var(--measure);
+  margin: 2.5rem auto 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--rule);
+  background: var(--paper-deep);
+}
+.leaf.filled { border-left-color: var(--seal); }
+.leaf .leaf-state { margin: 0.2rem 0 0.4rem; font-weight: bold; }
+.leaf.filled .leaf-state { color: var(--seal); }
+.leaf ol { margin: 0; padding: 0; list-style: none; font-size: 0.92rem; }
+.leaf li::before { content: "○ "; color: var(--ink-soft); }
+.leaf li.done::before { content: "● "; color: var(--seal); }
+.leaf li a { color: inherit; }
+.leaf .leaf-note { margin: 0.6rem 0 0; font-size: 0.88rem; color: var(--ink-soft); }
+
+a.page-filled::before, span.page-filled::before { content: "● "; color: var(--seal); }
+a.page-begun::before, span.page-begun::before { content: "◐ "; color: var(--seal); }
+.book a.page-ahead::before, span.page-ahead::before { content: "○ "; color: var(--ink-soft); }
+.book .key { font-size: 0.88rem; color: var(--ink-soft); }
+.book .key span { margin-right: 1rem; }
+.book .length { margin: 0.3rem 0; font-weight: bold; }
+.book .keeping { margin-top: 2.5rem; font-size: 0.92rem; color: var(--ink-soft); }
+.book .keeping h2 { font-size: 1rem; }
+
+/* --------------------------------------------------------------- placement */
+
+.door { font-size: 0.95rem; }
+
+.placement button, .book button {
+  font: inherit;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper-deep);
+  color: var(--ink);
+  cursor: pointer;
+}
+.placement button:hover, .book button:hover { border-color: var(--seal); }
+.placement .brush-choice button { margin-right: 0.6rem; font-weight: bold; }
+
+.placement .question {
+  margin: 1.6rem 0;
+  padding: 0.6rem 1rem 0.8rem;
+  border: 1px solid var(--rule);
+  min-width: 0;
+}
+.placement .question legend { padding: 0 0.4rem; font-weight: bold; }
+.placement .question pre { margin: 0.4rem 0 0.8rem; }
+.placement .question label { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.15rem 0; cursor: pointer; }
+.placement .question label.unknown { margin-top: 0.4rem; color: var(--ink-soft); font-style: italic; }
+html[data-brush="python"] .placement .question[data-lang="rust"],
+html[data-brush="rust"] .placement .question[data-lang="python"] { display: none; }
+.placement .sheet-note { color: var(--seal); min-height: 1.6em; margin: 0; }
+.placement .place-result { outline: none; }
+.placement .place-result .begin { font-size: 1.3rem; }

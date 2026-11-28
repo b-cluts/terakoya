@@ -381,6 +381,138 @@ def desk(b):
     check("desk: own-program goals met", got, all_met)
 
 
+LEAF = "return document.querySelector('.leaf .leaf-state').textContent"
+
+# Runs the n-th cell among those matching `selector`, first writing `code`
+# into it if code is given.
+RUN_IN = """
+const [selector, n, code, done] = arguments;
+const cell = document.querySelectorAll(selector)[n];
+if (code !== null) {
+  const editor = cell.querySelector('.editor');
+  editor.value = code;
+  editor.dispatchEvent(new Event('input'));
+}
+const run = cell.querySelector('button.run');
+run.click();
+const timer = setInterval(() => {
+  if (run.disabled) return;
+  clearInterval(timer);
+  done(document.querySelector('.leaf .leaf-state').textContent);
+}, 100);
+"""
+
+
+def copybook(b):
+    b.go("/index.html")
+    b.js("localStorage.removeItem('copybook')")
+
+    b.go("/beads/the-bit.html")
+    check("copybook: a fresh page has nothing done", b.js(LEAF), "0 of 2 done on this page.")
+    b.js("document.querySelectorAll('tera-soroban')[1].querySelector('.rod').click()")
+    check("copybook: meeting the bead's goal does one", b.js(LEAF), "1 of 2 done on this page.")
+    b.js("document.querySelectorAll('tera-soroban')[2].querySelector('.rod').click()")
+    check("copybook: moving the free beads fills the page", b.js(LEAF), "This page is filled.")
+    b.go("/beads/the-bit.html")
+    check("copybook: and it is still filled on coming back", b.js(LEAF), "This page is filled.")
+
+    b.go("/names/naming.python.html")
+    check("copybook: a page of three boxes", b.js(LEAF), "0 of 3 done on this page.")
+    got = b.js_async(RUN_IN, ".step-copy .tera-cell", 0, None)
+    check("copybook: running an empty box fills nothing", got, "0 of 3 done on this page.")
+    got = b.js_async(RUN_IN, ".step-copy .tera-cell", 0, "age = 41\nprint(age)\n")
+    check("copybook: a program written and run does", got, "1 of 3 done on this page.")
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "print(nobody)\n")
+    check("copybook: a program that fails does not", got, "1 of 3 done on this page.")
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "print('mended')\n")
+    check("copybook: mended, it does", got, "2 of 3 done on this page.")
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 1, None)
+    check("copybook: running the model to read fills the page", got, "This page is filled.")
+    b.go("/names/naming.python.html")
+    kept = b.js("return document.querySelector('.step-copy .tera-cell .editor').value")
+    check("copybook: the student's own writing is put back", kept, "age = 41\nprint(age)\n")
+    b.js("document.querySelector('.step-copy .tera-cell button.reset').click()")
+    b.go("/names/naming.python.html")
+    kept = b.js("return document.querySelector('.step-copy .tera-cell .editor').value")
+    check("copybook: until they clear the box", kept, "")
+    check("copybook: which does not unfill the page", b.js(LEAF), "This page is filled.")
+
+    b.go("/desk/desk.html")
+    b.js_async(DESK, 0, ["echo Hana", "whoami", "hello"])
+    check("copybook: meeting the desk's goals fills its page", b.js(LEAF), "This page is filled.")
+
+    b.go("/names/kinds.rust.html")
+    b.go("/copybook.html")
+    got = b.js("""
+        const cls = (id) => [...document.querySelector(`a[data-page="${id}"]`).classList].join(' ');
+        const line = (brush) => {
+          const p = document.querySelector(`[data-length="${brush}"]`);
+          return p.hidden ? null : p.textContent;
+        };
+        return [cls('beads/the-bit'), cls('names/naming.python'), cls('names/naming.rust'), cls('beads/columns'),
+                line('python'), line('rust')];
+    """)
+    check("copybook: the book marks pages filled and ahead", got[:4],
+          ["page-filled", "page-filled", "page-ahead", "page-ahead"])
+    check("copybook: it counts each brush for itself", got[4:], [
+        "With the Python brush: 3 of 19 pages filled.",
+        "With the Rust brush: 2 of 20 pages filled.",
+    ])
+    b.js("localStorage.removeItem('copybook')")
+
+
+# Answers the questions on the sheet now showing. `miss` is the number of the
+# question to answer "I do not know yet", or None to answer all correctly.
+SHEET = """
+const [miss] = arguments;
+const brush = document.documentElement.dataset.brush;
+const sheet = [...document.querySelectorAll('.sheet')].find(s => !s.hidden);
+const asked = [...sheet.querySelectorAll('.question')].filter(q => !q.dataset.lang || q.dataset.lang === brush);
+asked.forEach((q, i) => q.querySelector(`input[value="${i === miss ? -1 : q.dataset.answer}"]`).click());
+sheet.querySelector('.sheet-done').click();
+const next = [...document.querySelectorAll('.sheet')].find(s => !s.hidden);
+const result = document.querySelector('.place-result');
+return { sheet: next ? next.dataset.subject : null, result: result.hidden ? null : result.textContent,
+         link: result.querySelector('.begin a')?.getAttribute('href') ?? null };
+"""
+
+
+def placement(b):
+    b.go("/placement.html")
+    got = b.js("""
+        document.querySelector('.pick-brush[data-pick="rust"]').click();
+        const sheet = [...document.querySelectorAll('.sheet')].find(s => !s.hidden);
+        sheet.querySelector('.sheet-done').click();
+        return [sheet.dataset.subject, sheet.querySelector('.sheet-note').textContent,
+                document.querySelector('.place-start').hidden];
+    """)
+    check("placement: choosing a brush opens the first sheet", [got[0], got[2]], ["beads", True])
+    check("placement: a sheet left blank is not passed", got[1], lambda note: "Answer each one" in note)
+    got = b.js(SHEET, None)
+    check("placement: beads known, on to names", got["sheet"], "names")
+    shown = b.js("""
+        const sheet = [...document.querySelectorAll('.sheet')].find(s => !s.hidden);
+        return [...sheet.querySelectorAll('.question')].filter(q => getComputedStyle(q).display !== 'none')
+            .map(q => q.dataset.lang);
+    """)
+    check("placement: only the Rust questions show", shown, ["rust", "rust", "rust"])
+    got = b.js(SHEET, 1)
+    check("placement: a miss ends it at that page, in that brush", got["link"], "names/kinds.rust.html")
+    check("placement: and says what was known", got["result"], lambda text: "everything about beads" in text)
+    b.go("/index.html")
+    check("placement: the index remembers", b.js("return document.querySelector('.door .placed').textContent"),
+          "Last time, with the Rust brush, it pointed you to Kinds of values.")
+
+    b.go("/placement.html")
+    b.js("""document.querySelector('.pick-brush[data-pick="python"]').click()""")
+    for _ in range(4):
+        got = b.js(SHEET, None)
+    check("placement: four sheets known, the desk is last", got["sheet"], "the desk")
+    got = b.js(SHEET, None)
+    check("placement: everything known, walk on", got["result"], lambda text: text and text.startswith("Walk on"))
+    b.js("localStorage.removeItem('placement')")
+
+
 def rust_runner():
     request = urllib.request.Request(BASE + "/api/run", data=b"{}", method="POST")
     try:
@@ -445,6 +577,8 @@ def main():
                 print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py)")
             traces(browser)
             desk(browser)
+            copybook(browser)
+            placement(browser)
             pager(browser)
         finally:
             browser.close()

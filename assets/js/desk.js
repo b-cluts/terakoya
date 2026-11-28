@@ -24,6 +24,9 @@
 //   "ran": "regex"              a command line matching this has been entered
 //   "output": "regex"           the last command's output matches this
 //
+// Event:
+//   desk-change       detail: { met: true } once every goal has been met
+//
 // Commands: see COMMANDS below, or type `help` at the desk.
 
 import { runPython, runRust } from "./cell.js";
@@ -738,7 +741,9 @@ class TeraDesk extends HTMLElement {
       if (!this.#met[i]) this.#met[i] = this.#holds(goal);
       this.#parts.goals[i].classList.toggle("met", this.#met[i]);
     });
-    this.classList.toggle("met", goals.length > 0 && this.#met.every(Boolean));
+    const all = goals.length > 0 && this.#met.every(Boolean);
+    this.classList.toggle("met", all);
+    this.dispatchEvent(new CustomEvent("desk-change", { bubbles: true, detail: { met: all } }));
   }
 
   #holds(goal) {
