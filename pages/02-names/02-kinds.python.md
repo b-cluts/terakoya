@@ -134,6 +134,8 @@ the other type.
 Make three names, one holding each of the three types, and print the type of
 each.
 
+<tera-want prints="int|||str|||bool" has="type\(" lacking="It runs. This box asks for three names, one of each type, and the type of each printed with type()."></tera-want>
+
 ```python-cell
 ```
 

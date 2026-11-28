@@ -18,10 +18,32 @@
 // The box itself is CodeMirror, bundled into ../editor/editor.js. How that
 // file is made is in editor/README.md.
 //
+// WHAT A BOX ASKS FOR. A box may be given a rule, by putting this element
+// just before its code block in the page:
+//
+//   <tera-want prints="\b10\b" has="\bwhile\b"
+//              lacking="It runs, but it does not print the count yet."></tera-want>
+//
+//   prints   the output must match this
+//   lacks    the output must NOT match this
+//   has      the program itself must match this
+//   fails    the run must end in an error whose message matches this
+//            (for a box whose task is to cause one); with `fails`, the
+//            other three are not looked at
+//   lacking  what to say when the program runs but the rule is not met
+//
+// Each is a regular expression, and `prints`, `lacks` and `has` may hold
+// several, parted by `|||`: all must hold. Keep them loose. The rule is
+// there to tell an attempt at the task from no attempt, and any honest
+// answer should pass. tools/check-wants.py checks every rule against a
+// model answer and against an idle one.
+//
 // On the cell's element, for other scripts:
 //   .code        read or set the program in the box
 //   .model       what the box held to begin with
-//   cell-run     event, after each run: detail { ran, failed, code }
+//   .want        the box's rule, or null
+//   cell-run     event, after each run: detail { ran, failed, code, met }
+//                met is true or false where the box has a rule, else null
 //   cell-reset   event, after "Put it back"
 
 import { makeEditor } from "../editor/editor.js";
@@ -154,6 +176,27 @@ function build(block) {
 
   const model = block.textContent.replace(/\n$/, "");
   const cell = el("div", "tera-cell");
+  // The rule, if the page gave one just before the block.
+  // (The page builder puts the element in a paragraph of its own.)
+  const before = block.closest("pre").previousElementSibling;
+  const asked = before?.matches("tera-want") ? before : before?.querySelector(":scope > tera-want:only-child");
+  let want = null;
+  if (asked) {
+    const all = (name) =>
+      (asked.getAttribute(name) || "")
+        .split("|||")
+        .filter(Boolean)
+        .map((source) => new RegExp(source));
+    want = {
+      prints: all("prints"),
+      lacks: all("lacks"),
+      has: all("has"),
+      fails: all("fails"),
+      lacking: asked.getAttribute("lacking") || "It runs, but it is not yet what this box asks for.",
+    };
+    before.remove();
+  }
+  cell.want = want;
   cell.dataset.lang = lang;
   // For the copybook: what the box held to begin with, and whether that was
   // nothing but the empty frame a Rust program needs.
@@ -198,6 +241,7 @@ function build(block) {
     let printed = false;
     let failed = false;
     let absent = false;
+    const said = { stdout: "", stderr: "" };
     const add = (className, text) => {
       out.hidden = false;
       // Join onto the last piece if it is the same kind, to keep the DOM small.
@@ -210,10 +254,12 @@ function build(block) {
       write(stream, text) {
         printed = true;
         if (stream === "stderr") failed = true;
+        said[stream] = (said[stream] || "") + text;
         add(stream, text);
       },
       problem(text) {
         failed = true;
+        said.stderr += text + "\n";
         add("problem", text + "\n");
       },
       // The brush itself could not be reached, so nothing was run at all.
@@ -226,11 +272,26 @@ function build(block) {
       : printed
         ? ""
         : "It ran, and printed nothing.";
+    // Was it what the box asks for?
+    let met = null;
+    if (want && !absent) {
+      met = want.fails.length
+        ? failed && want.fails.every((re) => re.test(said.stderr))
+        : !failed &&
+          want.prints.every((re) => re.test(said.stdout)) &&
+          !want.lacks.some((re) => re.test(said.stdout)) &&
+          want.has.every((re) => re.test(editor.value));
+      // Say what is missing only when the program did what programs do and
+      // simply was not the one asked for. If the machine complained (and
+      // that was not the point), its message is the thing to read.
+      if (!met && !failed) status.textContent = want.lacking;
+    }
+    cell.classList.toggle("wanting", met === false);
     cell.classList.toggle("failed", failed);
     run.disabled = false;
     busy = false;
     cell.dispatchEvent(
-      new CustomEvent("cell-run", { bubbles: true, detail: { ran: !absent, failed, code: editor.value } }),
+      new CustomEvent("cell-run", { bubbles: true, detail: { ran: !absent, failed, code: editor.value, met } }),
     );
   };
 
@@ -240,7 +301,7 @@ function build(block) {
     out.replaceChildren();
     out.hidden = true;
     status.textContent = "";
-    cell.classList.remove("failed");
+    cell.classList.remove("failed", "wanting");
     cell.dispatchEvent(new CustomEvent("cell-reset", { bubbles: true }));
     editor.focus();
   });

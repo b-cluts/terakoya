@@ -253,6 +253,8 @@ because it says what it does. You should be able to read both.
 Write a function `is_even` that is handed an `i32` and gives a `bool`. Use it
 in a loop to print only the even numbers from 1 to 10.
 
+<tera-want prints="\b2\b[\s\S]*\b4\b[\s\S]*\b6\b[\s\S]*\b8\b[\s\S]*\b10\b" lacks="\b[13579]\b" has="fn\s+is_even\b" lacking="It runs, but it is not yet a function called is_even used to print the even numbers from 1 to 10, and only those."></tera-want>
+
 ```rust-cell
 fn main() {
 
@@ -262,6 +264,8 @@ fn main() {
 Then write a function `bigger` that is handed two numbers and hands back
 whichever is greater. `bigger(3, 8)` should give 8, and so should
 `bigger(8, 3)`.
+
+<tera-want prints="\b8\b" has="fn\s+bigger\b" lacking="It runs. This box asks for a function called bigger, and for bigger(3, 8) to be printed: it should give 8."></tera-want>
 
 ```rust-cell
 fn main() {

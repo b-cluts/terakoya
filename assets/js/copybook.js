@@ -7,6 +7,9 @@
 //   a code box with a program in it
 //                         the program was run (whatever came of it: some are
 //                         there to show an error)
+//   a code box with a rule (see cell.js)
+//                         a program was run that meets the rule, which is
+//                         what the page asked for
 //   a soroban with a goal the goal was reached
 //   a soroban without one, or a letters box
 //                         it was used
@@ -169,7 +172,10 @@ async function cover(section) {
 const STEPS = { "step-copy": "your copy", "step-vary": "your variation" };
 
 function describe(node) {
-  if (node.matches(".tera-cell")) return node.blank ? "write a program that runs" : "run the program";
+  if (node.matches(".tera-cell")) {
+    if (node.want) return node.want.fails.length ? "make the machine complain" : "write the program the box asks for";
+    return node.blank ? "write a program that runs" : "run the program";
+  }
   if (node.matches("tera-soroban")) return node.hasAttribute("goal") ? "set the beads" : "move the beads";
   if (node.matches("tera-letters")) return "type in the letters box";
   return node.matches("tera-term") ? "meet every goal at the terminal" : "meet every goal at the desk";
@@ -262,6 +268,11 @@ function leaf(article) {
       node.addEventListener("cell-run", ({ detail }) => {
         remember();
         if (!detail.ran) return;
+        // A box with a rule of its own is done when the rule is met.
+        if (detail.met !== null && detail.met !== undefined) {
+          if (detail.met) mark(task);
+          return;
+        }
         const written = detail.code.trim() !== node.model.trim();
         if (node.blank ? written && !detail.failed : true) mark(task);
       });

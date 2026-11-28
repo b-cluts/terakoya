@@ -139,6 +139,8 @@ with a type that says to read it as an answer and not as a number.
 Make four names, with the types `i32`, `char`, `&str` and `bool`. Write each
 type down after a colon, and print all four.
 
+<tera-want prints="\S" has=":\s*i32|||:\s*char|||:\s*&amp;str|||:\s*bool" lacking="It runs. This box asks for four names with their types written after a colon: i32, char, &amp;str and bool, and all four printed."></tera-want>
+
 ```rust-cell
 fn main() {
 

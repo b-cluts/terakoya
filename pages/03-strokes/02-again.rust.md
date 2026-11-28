@@ -192,6 +192,8 @@ How many doublings does it take to pass 1000? Add a second name to the
 `while` program above, starting at 0 and going up by 1 on each turn, and
 print it at the end.
 
+<tera-want prints="\b10\b" has="\bwhile\b" lacking="It runs, but it does not print the number of doublings yet. Count one for each turn of the while loop, and print the count at the end."></tera-want>
+
 ```rust-cell
 fn main() {
 

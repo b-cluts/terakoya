@@ -156,6 +156,8 @@ will still run your program, but it will remark on it.
 Make three names of your own for three things about yourself, and print each
 one. Use at least one number and at least one piece of text.
 
+<tera-want prints="\S" has="(\blet\b[\s\S]*){3}|||\x22[^\x22{}]" lacking="It runs. This box asks for three names of your own, each printed, with at least one number and one piece of text."></tera-want>
+
 ```rust-cell
 fn main() {
 

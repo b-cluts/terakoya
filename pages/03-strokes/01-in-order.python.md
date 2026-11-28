@@ -139,6 +139,8 @@ The lines of this program have been shuffled. It is meant to print the change
 from a 500 yen coin after buying three brushes. Put the lines in an order that
 works, and run it.
 
+<tera-want prints="change: 140" lacking="Not yet. In the right order it prints the change from 500 yen: 140."></tera-want>
+
 ```python-cell
 print("change:", change)
 paid = 500

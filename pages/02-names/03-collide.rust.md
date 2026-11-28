@@ -180,6 +180,8 @@ Start from the program below, which runs. Break it so that Rust reports
 mismatched types. Read the message. Then put it right and break it a
 different way, and see how many different messages you can collect.
 
+<tera-want fails="error" lacking="That ran without complaint. Break it on purpose, and read what Rust says."></tera-want>
+
 ```rust-cell
 fn main() {
     let mut count: i32 = 3;

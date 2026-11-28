@@ -1,0 +1,216 @@
+# One honest answer for every code box that has a rule (a <tera-want> before
+# it in the page). tools/check-wants.py runs each and makes sure its box's
+# rule is met by it, and is not met by the box as it starts or by an idle
+# program. These are never sent to a browser.
+#
+# `box` counts the page's boxes that have a rule, from 0.
+
+[[answer]]
+page = "02-names/01-naming.python.md"
+box = 0
+code = '''
+name = "Hana"
+age = 12
+town = "Edo"
+print(name)
+print(age)
+print(town)
+'''
+
+[[answer]]
+page = "02-names/01-naming.rust.md"
+box = 0
+code = '''
+fn main() {
+    let name = "Hana";
+    let age = 12;
+    let town = "Edo";
+    println!("{}", name);
+    println!("{}", age);
+    println!("{}", town);
+}
+'''
+
+[[answer]]
+page = "02-names/02-kinds.python.md"
+box = 0
+code = '''
+beads = 8
+word = "soroban"
+ready = True
+print(type(beads))
+print(type(word))
+print(type(ready))
+'''
+
+[[answer]]
+page = "02-names/02-kinds.rust.md"
+box = 0
+code = '''
+fn main() {
+    let beads: i32 = 8;
+    let mark: char = 'A';
+    let word: &str = "soroban";
+    let ready: bool = true;
+    println!("{} {} {} {}", beads, mark, word, ready);
+}
+'''
+
+[[answer]]
+page = "02-names/03-collide.python.md"
+box = 0
+code = '''
+print("beads: " + 8)
+'''
+
+[[answer]]
+page = "02-names/03-collide.rust.md"
+box = 0
+code = '''
+fn main() {
+    let mut count: i32 = "3";
+    let label: &str = "beads";
+    count = count + 1;
+    println!("{} {}", count, label);
+}
+'''
+
+[[answer]]
+page = "03-strokes/01-in-order.python.md"
+box = 0
+code = '''
+paid = 500
+cost = 120 * 3
+change = paid - cost
+print("change:", change)
+'''
+
+[[answer]]
+page = "03-strokes/01-in-order.rust.md"
+box = 0
+code = '''
+fn main() {
+    let cost = 120 * 3;
+    let paid = 500;
+    let change = paid - cost;
+    println!("change: {}", change);
+}
+'''
+
+[[answer]]
+page = "03-strokes/02-again.python.md"
+box = 0
+code = '''
+value = 1
+turns = 0
+while value < 1000:
+    value = value * 2
+    turns = turns + 1
+print(turns)
+'''
+
+[[answer]]
+page = "03-strokes/02-again.rust.md"
+box = 0
+code = '''
+fn main() {
+    let mut value = 1;
+    let mut turns = 0;
+    while value < 1000 {
+        value = value * 2;
+        turns = turns + 1;
+    }
+    println!("{}", turns);
+}
+'''
+
+[[answer]]
+page = "03-strokes/04-named.python.md"
+box = 0
+code = '''
+def is_even(n):
+    return n % 2 == 0
+
+for n in range(1, 11):
+    if is_even(n):
+        print(n)
+'''
+
+[[answer]]
+page = "03-strokes/04-named.python.md"
+box = 1
+code = '''
+def bigger(a, b):
+    if a > b:
+        return a
+    return b
+
+print(bigger(3, 8))
+print(bigger(8, 3))
+'''
+
+[[answer]]
+page = "03-strokes/04-named.rust.md"
+box = 0
+code = '''
+fn is_even(n: i32) -> bool {
+    n % 2 == 0
+}
+
+fn main() {
+    for n in 1..11 {
+        if is_even(n) {
+            println!("{}", n);
+        }
+    }
+}
+'''
+
+[[answer]]
+page = "03-strokes/04-named.rust.md"
+box = 1
+code = '''
+fn bigger(a: i32, b: i32) -> i32 {
+    if a > b { a } else { b }
+}
+
+fn main() {
+    println!("{}", bigger(3, 8));
+    println!("{}", bigger(8, 3));
+}
+'''
+
+[[answer]]
+page = "04-shelves/04-heap.python.md"
+box = 0
+code = '''
+beads = []
+value = 1
+while value <= 128:
+    beads.append(value)
+    value = value * 2
+print(beads)
+'''
+
+[[answer]]
+page = "04-shelves/04-heap.python.md"
+box = 1
+code = '''
+marks = [70, 85, 90]
+print(marks[3])
+'''
+
+[[answer]]
+page = "04-shelves/04-heap.rust.md"
+box = 0
+code = '''
+fn main() {
+    let mut beads = Vec::new();
+    let mut value = 1;
+    while value <= 128 {
+        beads.push(value);
+        value = value * 2;
+    }
+    println!("{:?}", beads);
+}
+'''

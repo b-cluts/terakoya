@@ -125,11 +125,15 @@ has for a beginner, which is the next page.
 Start with an empty list. Use a loop to put the eight bead values of a byte
 into it, from 1 up to 128, and print the list.
 
+<tera-want prints="\b1\D+2\D+4\D+8\D+16\D+32\D+64\D+128\b" has="\b(for|while)\b" lacking="It runs, but it does not yet print a list of the eight bead values, 1 up to 128, built with a loop."></tera-want>
+
 ```python-cell
 ```
 
 Then find out what happens when you ask for an item that is not there. Make a
 list of three items and print item number 3.
+
+<tera-want fails="IndexError" lacking="That ran without complaint. Make a list of three items and ask for item number 3, and see what the machine says."></tera-want>
 
 ```python-cell
 ```

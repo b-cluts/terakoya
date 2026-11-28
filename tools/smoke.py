@@ -418,8 +418,16 @@ def copybook(b):
     check("copybook: a program written and run does", got, "1 of 3 done on this page.")
     got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "print(nobody)\n")
     check("copybook: a program that fails does not", got, "1 of 3 done on this page.")
+    # This box has a rule of its own: three names, each printed.
     got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "print('mended')\n")
-    check("copybook: mended, it does", got, "2 of 3 done on this page.")
+    check("copybook: nor does one that runs but is not what the box asked for", got, "1 of 3 done on this page.")
+    check("copybook: the box says what is missing, and gives no mark",
+          b.js("return document.querySelector('.step-vary .tera-cell .status').textContent"),
+          lambda t: t.startswith("It runs. This box asks for three names"))
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "name = 'Hana'\nage = 12\ntown = 'Edo'\nprint(name, age, town)\n")
+    check("copybook: three names printed, in the student's own way, does", got, "2 of 3 done on this page.")
+    check("copybook: and then the box has nothing to add",
+          b.js("return document.querySelector('.step-vary .tera-cell .status').textContent"), "")
     got = b.js_async(RUN_IN, ".step-vary .tera-cell", 1, None)
     check("copybook: running the model to read fills the page", got, "This page is filled.")
     b.go("/names/naming.python.html")
@@ -430,6 +438,25 @@ def copybook(b):
     kept = b.js("return document.querySelector('.step-copy .tera-cell').code")
     check("copybook: until they clear the box", kept, "")
     check("copybook: which does not unfill the page", b.js(LEAF), "This page is filled.")
+
+    # A box whose task is to make the machine complain.
+    b.go("/names/collide.python.html")
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "print('all is well')\n")
+    check("copybook: a box that asks for an error is not done by a program that runs",
+          b.js("return document.querySelector('.step-vary .tera-cell .status').textContent"),
+          lambda t: t.startswith("That ran without complaint."))
+    before = got
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "print('beads: ' + 8)\n")
+    check("copybook: and is done by one the machine refuses", (before != got, "TypeError" in b.js("return document.querySelector('.step-vary .tera-cell .out').textContent")), (True, True))
+
+    # A box that asks for a particular function.
+    b.go("/strokes/named.python.html")
+    before = b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "for n in range(1, 11):\n    print(n)\n")
+    check("copybook: printing every number is not printing the even ones",
+          b.js("return document.querySelector('.step-vary .tera-cell').classList.contains('wanting')"), True)
+    got = b.js_async(RUN_IN, ".step-vary .tera-cell", 0,
+                     "def is_even(n):\n    return n % 2 == 0\n\nfor n in range(1, 11):\n    if is_even(n):\n        print(n)\n")
+    check("copybook: the function asked for, used as asked, is", (before != got, b.js("return document.querySelector('.step-vary .tera-cell').classList.contains('wanting')")), (True, False))
 
     b.go("/desk/desk.html")
     b.js_async(DESK, 0, ["echo Hana", "whoami", "hello"])
@@ -673,6 +700,23 @@ def rust_extras(b):
     b.js(SET_CELL, 0, "fn main() {\n    loop {}\n}\n")
     result = b.js_async(RUN_CELL, 0)
     check("rust: an endless program is stopped", result["out"], lambda out: "Stopped" in out)
+
+    # A Rust box with a rule: a function called is_even, printing the even numbers.
+    b.go("/strokes/named.rust.html")
+    wanting = "return document.querySelector('.step-vary .tera-cell').classList.contains('wanting')"
+    said = "return document.querySelector('.step-vary .tera-cell .status').textContent"
+    b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "fn main() {\n    for n in 1..11 {\n        println!(\"{}\", n);\n    }\n}\n")
+    check("rust: a program that runs but is not what the box asked for is told so",
+          (b.js(wanting), b.js(said)), lambda got: got[0] is True and got[1].startswith("It runs, but it is not yet a function called is_even"))
+    b.js_async(RUN_IN, ".step-vary .tera-cell", 0,
+               "fn is_even(n: i32) -> bool {\n    n % 2 == 0\n}\n\nfn main() {\n    for n in 1..11 {\n        if is_even(n) {\n            println!(\"{}\", n);\n        }\n    }\n}\n")
+    check("rust: the function asked for meets the rule", (b.js(wanting), b.js(said)), (False, ""))
+    b.go("/names/collide.rust.html")
+    b.js_async(RUN_IN, ".step-vary .tera-cell", 0, None)
+    check("rust: a box that asks to be broken is not done by running it whole", b.js(said), lambda t: t.startswith("That ran without complaint."))
+    b.js_async(RUN_IN, ".step-vary .tera-cell", 0, "fn main() {\n    let count: i32 = \"3\";\n    println!(\"{}\", count);\n}\n")
+    check("rust: and is done once Rust refuses it",
+          (b.js(wanting), "mismatched types" in b.js("return document.querySelector('.step-vary .tera-cell .out').textContent")), (False, True))
 
 
 

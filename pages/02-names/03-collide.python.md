@@ -138,6 +138,8 @@ The best way to stop fearing error messages is to cause them on purpose.
 In the box below, write a program that produces a `TypeError`. Read the
 message. Then change it to produce a `NameError`, and then a `SyntaxError`.
 
+<tera-want fails="Error" lacking="That ran without complaint. This box wants a program the machine refuses. Try adding a number to a piece of text."></tera-want>
+
 ```python-cell
 ```
 

@@ -157,6 +157,8 @@ fn main() {
 Start with an empty list. Use a loop to put the eight bead values of a byte
 into it, from 1 up to 128, and print the list.
 
+<tera-want prints="\b1\D+2\D+4\D+8\D+16\D+32\D+64\D+128\b" has="\b(for|while|loop)\b" lacking="It runs, but it does not yet print a list of the eight bead values, 1 up to 128, built with a loop."></tera-want>
+
 ```rust-cell
 fn main() {
 

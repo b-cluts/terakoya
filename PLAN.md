@@ -5,12 +5,15 @@ matters are spelled out further in [deploy/README.md](deploy/README.md).
 
 ## The school itself
 
-- **"Varied in the intended way."** A `vary` box now counts as done when the
-  student's program runs and is not the model. It does not check that they
-  made the change the page asked for. Each page's `vary` task needs a rule
-  of its own (what the program must now print, or contain), and the copybook
-  must hold the page unfilled until it is met. Agreed 2026-11-28 as the
-  real weakness in what a filled page means; to be closed.
+- **"Varied in the intended way": done for the boxes that ask for a
+  particular program** (2026-11-29). Seventeen of them now have a rule, and
+  `tools/check-wants.py` proves each one. Left as they were, on purpose:
+  boxes that are there to be read, predicted and run, and the soroban and
+  letters boxes, where any use is the right answer. Pages already filled
+  stay filled. Not done: the jj pages' and the desk pages' tasks already
+  check the real state of things, so they needed nothing; and the `copy`
+  boxes, where the student copies the model, still count any program that
+  runs.
 - **A self-check at the end of each subject.** Offered, never required: the
   questions "Find your place" already holds for that subject. Nothing is
   recorded, nothing goes to the ledger or the shihan, it is not needed for

@@ -141,6 +141,23 @@ or `::: vary` block counts, and so does every practice desk. The rules for
 when each is done are at the top of that file. A page with none of these can
 never be filled, so give every page at least one.
 
+A code box that asks for a particular program can be given a rule, by
+putting a `<tera-want>` element just before its code block:
+
+    <tera-want prints="\b10\b" has="\bwhile\b"
+               lacking="It runs, but it does not print the count yet."></tera-want>
+
+The box then counts as done only when a program is run that prints, holds
+or fails with what the rule says, and until then it tells the student what
+is missing, in words and with no mark. The top of `assets/js/cell.js`
+describes the rules. Keep them loose: a rule is there to tell an attempt at
+the task from no attempt, and any honest answer should pass. Boxes that are
+only there to be read and run, and devices to be explored, need none.
+
+`python3 tools/check-wants.py` proves every rule: an honest answer (kept in
+`tools/want-answers.toml`) meets it, and neither the box as it starts nor
+an idle program does.
+
 What the student writes in a code box is kept and put back when they return.
 `copybook.html` shows the whole book, counted for each brush separately.
 
