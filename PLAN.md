@@ -71,9 +71,21 @@ Open:
   only uses it to move commits between repositories. Git is not one file
   as jj is, so the image would start from a small base that already holds
   it.
-- **How the student changes files** between commands. A page needs them to
-  edit something for jj to notice: a few plain commands in the pod, or an
-  editor box in the page that writes the file.
+- **How the student changes files: with a real editor, in the pod.** Ruled
+  2026-11-28: vim, and whatever simple editors can be put beside it (nano
+  is what jj itself opens by default, and is the gentler one for a
+  beginner). Git is in the image in any case: students will have and use it
+  inside.
+- **That makes the window a real terminal.** An editor needs a live screen,
+  not a box that sends one command and shows the answer. So the practice
+  window for jj is a terminal in the page joined to a shell in the
+  student's pod: a terminal drawn in the browser (xterm.js, bundled and
+  committed as the code editor is), a small program in the pod that holds
+  the shell, and a live connection passed through the door, the site and
+  the keeper, none of which carry one today. It also means `jj describe`
+  with no `-m`, `jj split` and the like behave as they really do. The
+  page still reads the repository's state on the side, to draw the graph
+  and tick the goals.
 
 ## Deployment
 
