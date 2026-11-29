@@ -24,6 +24,69 @@ matters are spelled out further in [deploy/README.md](deploy/README.md).
   Nothing calls a model, and the battery has not been run against one.
 - **Checks the server witnesses.** The ledger records what browsers report.
 
+## Oku: the inner rooms
+
+Ruled and built 2026-11-29: rooms off the path for the curious, reached
+through a door marked with the 奥 seal, each with a way back to where the
+reader left (README.md, "Oku"). The core path to the dojo always comes
+first; the rooms are for what is well worth knowing besides.
+
+Eight rooms are written (`pages/oku/`), each with something to do, and every
+program in them is run by `tools/check-rooms.py`:
+
+| room | the question | doors on |
+|---|---|---|
+| `real-stack` | What is a shelf really made of? | the stack |
+| `overflow` | What stops a runaway stack, and what is the other overflow? | the stack, the heap |
+| `floating-point` | Why is 0.1 + 0.2 not 0.3? | kinds (Python), in order |
+| `bits` | What else can be done with a row of beads? | shorthand |
+| `negatives` | How can beads mean a number below zero? | columns, kinds (Rust), the overflow room |
+| `jumps` | What is a loop made of? | again |
+| `inside-a-program` | What is inside a program's file? | your program |
+| `by-hand` | Can you write the machine's instructions yourself? | the stack room |
+
+Still open:
+
+- **None of the rooms has been read by its master.** They were written in
+  one sitting, like the jj pages. `python3 tools/signoff.py` lists them.
+- **On the Pi** since 2026-11-29, and every Rust box in the rooms has been
+  run there, in a student's pod, on arm64.
+- **Is a room the right home for all of this?** (Asked 2026-11-29, not
+  settled.) Rooms suit a question that takes one sitting. Some of what is
+  listed below is a course in itself (how a processor is built, how an
+  operating system works) and may belong in a higher school, or a dojo,
+  with rooms as the first taste that tells a student they want it.
+- **A picture of the branches taken** (an idea, not ruled): somewhere in
+  the copybook, the path drawn as a trunk with a branch for each room the
+  student has been into and done something in. Wanted: that it reward
+  curiosity without becoming a score to click towards. Not designed.
+- **Rooms are not written per brush.** One page speaks of both languages.
+
+Rooms that could be written, in no order. Write one only when it can be a
+good room: a real question, answered truly, with something to do.
+
+- *Beads.* Letters beyond ASCII (UTF-8, and why a string's length is not
+  its letter count). Which end first (byte order; the rows page shows `0C`
+  first and does not say why). What a bead is made of: a switch, a gate, a
+  circuit that adds (likely a chain of rooms, or more than rooms).
+- *Names and kinds.* How big each kind is, and what fits. How Python's
+  whole numbers grow without limit. What a string really is: bytes and a
+  length.
+- *Strokes.* How fast is it: counting steps, timing a loop in each brush.
+  How print reaches the screen: asking the operating system. Where random
+  numbers come from.
+- *Shelves.* Who hands out heap boxes (an allocator). How Python tidies up
+  (counting references). What a list is underneath, and why adding at the
+  front is slow. Every program thinks it has all the memory (virtual
+  addresses).
+- *The desk.* What happens when you press Enter: finding the program,
+  starting it, its exit code. What a file is on the disk. Permissions.
+- *Changes.* How jj stores a change. What a fingerprint (a hash) is. How a
+  merge decides, and why some disagreements cannot be settled by a machine.
+- *Belonging to no page.* The people: Hopper and the first compiler, the
+  loom cards, why a bug is called a bug. The same small program in five
+  languages. Compiler and interpreter: why there are two brushes at all.
+
 ## The jj path
 
 Ruled 2026-11-28, and built the same day: a subject that teaches jujutsu

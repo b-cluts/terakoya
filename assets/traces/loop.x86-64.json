@@ -1,0 +1,660 @@
+{
+ "code": [
+  "total:",
+  "    mov   dword ptr [rsp - 12], edi",
+  "    mov   dword ptr [rsp - 8], 0",
+  "    mov   dword ptr [rsp - 4], 1",
+  "again:",
+  "    mov   eax, dword ptr [rsp - 12]",
+  "    cmp   dword ptr [rsp - 4], eax",
+  "    jle   body",
+  "    mov   eax, dword ptr [rsp - 8]",
+  "    ret",
+  "body:",
+  "    mov   eax, dword ptr [rsp - 8]",
+  "    add   eax, dword ptr [rsp - 4]",
+  "    mov   dword ptr [rsp - 8], eax",
+  "    mov   eax, dword ptr [rsp - 4]",
+  "    add   eax, 1",
+  "    mov   dword ptr [rsp - 4], eax",
+  "    jmp   again"
+ ],
+ "steps": [
+  {
+   "line": 2,
+   "say": "`total(2)` has been called. The argument arrived in `edi`, as arguments do on this machine. The function has three boxes of its own, which the compiler set aside for `n`, `sum` and `i`. The machine knows them only by where they are.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "?"
+      ],
+      [
+       "sum",
+       "?"
+      ],
+      [
+       "i",
+       "?"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "?"
+    ],
+    [
+     "last compare",
+     "none yet"
+    ]
+   ]
+  },
+  {
+   "line": 3,
+   "say": "The argument is put in the first box. That is `n`.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2",
+       "new"
+      ],
+      [
+       "sum",
+       "?"
+      ],
+      [
+       "i",
+       "?"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "?"
+    ],
+    [
+     "last compare",
+     "none yet"
+    ]
+   ]
+  },
+  {
+   "line": 4,
+   "say": "`let mut sum = 0;`",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "0",
+       "new"
+      ],
+      [
+       "i",
+       "?"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "?"
+    ],
+    [
+     "last compare",
+     "none yet"
+    ]
+   ]
+  },
+  {
+   "line": 6,
+   "say": "`let mut i = 1;` Now comes `while i <= n`. Look down the instructions for the word `while`. It is not there. What is there instead is a name for this place, `again`, so that the machine can be sent back to it.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "0"
+      ],
+      [
+       "i",
+       "1",
+       "new"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "?"
+    ],
+    [
+     "last compare",
+     "none yet"
+    ]
+   ]
+  },
+  {
+   "line": 8,
+   "say": "Two instructions have run. The first fetched `n` into `eax`. The second, `cmp`, compared `i` with it. `cmp` changes no box. It only leaves a note in the processor saying how the comparison came out: here, that 1 is less than or equal to 2.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "0"
+      ],
+      [
+       "i",
+       "1"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 12,
+   "say": "`jle` means jump if less or equal. It read the note, and the note said yes, so the machine jumped to `body`. Had the note said no, it would simply have gone on to the next line. That is all a decision is in a machine: a jump that is taken or not.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "0"
+      ],
+      [
+       "i",
+       "1"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 15,
+   "say": "`sum = sum + i;` took three instructions: fetch `sum`, add `i` to it, put the answer back.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "1",
+       "new"
+      ],
+      [
+       "i",
+       "1"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "1"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 18,
+   "say": "`i = i + 1;` took three more.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "1"
+      ],
+      [
+       "i",
+       "2",
+       "new"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 6,
+   "say": "`jmp` is a jump with no question asked. It went back up to `again`. This backward jump is the whole of the loop. Everything else you have seen is an ordinary run of instructions.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "1"
+      ],
+      [
+       "i",
+       "2"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 8,
+   "say": "The question is asked again, with the new `i`. 2 is less than or equal to 2.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "1"
+      ],
+      [
+       "i",
+       "2"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 12,
+   "say": "So the jump to `body` is taken a second time.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "1"
+      ],
+      [
+       "i",
+       "2"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 15,
+   "say": "`sum` becomes 3.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "3",
+       "new"
+      ],
+      [
+       "i",
+       "2"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "3"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 18,
+   "say": "`i` becomes 3.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "3"
+      ],
+      [
+       "i",
+       "3",
+       "new"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "3"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 6,
+   "say": "Back up again.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "3"
+      ],
+      [
+       "i",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "3"
+    ],
+    [
+     "last compare",
+     "i ≤ n"
+    ]
+   ]
+  },
+  {
+   "line": 8,
+   "say": "The question a third time. 3 is not less than or equal to 2, and the note says so.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "3"
+      ],
+      [
+       "i",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i > n"
+    ]
+   ]
+  },
+  {
+   "line": 9,
+   "say": "This time `jle` does nothing at all, and the machine goes on to the next line. The loop is over. It ended by a jump not being taken.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "3"
+      ],
+      [
+       "i",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "2"
+    ],
+    [
+     "last compare",
+     "i > n"
+    ]
+   ]
+  },
+  {
+   "line": 10,
+   "say": "`sum` is fetched into `eax`, where an answer is left for the caller, and `ret` goes back to whoever called. The answer is 3.",
+   "stack": [
+    {
+     "fn": "total's three boxes",
+     "names": [
+      [
+       "n",
+       "2"
+      ],
+      [
+       "sum",
+       "3"
+      ],
+      [
+       "i",
+       "3"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "edi",
+     "2"
+    ],
+    [
+     "eax",
+     "3"
+    ],
+    [
+     "last compare",
+     "i > n"
+    ]
+   ]
+  }
+ ]
+}

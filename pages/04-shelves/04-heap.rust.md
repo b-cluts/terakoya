@@ -90,6 +90,10 @@ A `String` is to text what a `Vec` is to numbers. In fact it is very nearly a
 `Vec<u8>`: a growing list of bytes, with a type that says to read them as
 letters. `len` counts the bytes.
 
+::: oku overflow
+What if a program writes past the end of its boxes?
+:::
+
 ## Who tidies up?
 
 On the stack, tidying is automatic: the shelf comes off. The heap has no such

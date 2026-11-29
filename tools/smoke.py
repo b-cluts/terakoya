@@ -12,6 +12,8 @@ zero only if every check passes.
 """
 
 import json
+import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -251,6 +253,8 @@ TRACES = {
     "/shelves/two-names.python.html": [5, 4],
     "/shelves/one-owner.rust.html": [5],
     "/shelves/lending.rust.html": [5],
+    "/oku/real-stack.html": [13, 13],
+    "/oku/jumps.html": [17],
 }
 
 WALK = """
@@ -786,6 +790,51 @@ def pager(b):
     check("after visiting a Rust page, the pager leads to Rust", shown, ["../names/naming.rust.html"])
 
 
+def oku(b):
+    """A door leads to its room, and the room leads back through that door."""
+    ways = """
+        return [...document.querySelectorAll('.oku-ways a')]
+            .filter(a => getComputedStyle(a).display !== 'none').map(a => a.getAttribute('href'));
+    """
+    b.go("/shelves/stack.python.html")
+    door = b.js("return document.querySelector('#door-real-stack a').href")
+    check("a door says where its reader is coming from", door.endswith("/oku/real-stack.html?from=shelves%2Fstack.python"), True)
+    b.go("/shelves/stack.rust.html")
+    b.go(door.removeprefix(BASE))
+    check("a room leads back through the door its reader came in by, whatever their brush",
+          b.js(ways), ["../shelves/stack.python.html#door-real-stack"])
+    check("a room is no page of the copybook", b.js("return document.querySelector('article[data-page], .leaf') === null"), True)
+    b.go("/oku/real-stack.html")
+    check("a room reached some other way leads back to the page for the reader's brush",
+          b.js(ways), ["../shelves/stack.rust.html#door-real-stack"])
+    b.go("/oku/real-stack.html?from=https://example.com,nowhere/at-all")
+    check("a trail that names nowhere known changes nothing", b.js(ways), ["../shelves/stack.rust.html#door-real-stack"])
+    b.go("/index.html")
+    check("the index lists the rooms", b.js("return document.querySelectorAll('.oku-list li a').length > 0"), True)
+
+
+ROOM_BOX = re.compile(r"(?:^<!-- (prints|fails): (.*?) -->\n)?^```(python|rust)-cell\n", re.S | re.M)
+
+
+def rooms(b, rust):
+    """Every code box in the oku rooms does what the line above it in the room's source says
+    (the same lines tools/check-rooms.py checks without a browser)."""
+    root = pathlib.Path(__file__).resolve().parent.parent
+    for source in sorted((root / "pages/oku").glob("*.md")):
+        boxes = ROOM_BOX.findall(source.read_text())
+        if not boxes:
+            continue
+        b.go(f"/oku/{source.stem}.html")
+        count = b.js("return document.querySelectorAll('.tera-cell').length")
+        check(f"oku {source.stem}: has {len(boxes)} boxes", count, len(boxes))
+        for index, (kind, pattern, lang) in enumerate(boxes):
+            if lang == "rust" and not rust:
+                continue
+            result = b.js_async(RUN_CELL, index)
+            good = result["failed"] == (kind == "fails") and re.search(pattern, result["out"]) is not None
+            check(f"oku {source.stem}: box {index + 1} ({lang}) {kind} /{pattern}/", good or result, True)
+
+
 def main():
     driver = subprocess.Popen(["geckodriver", "--port", "4444"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -803,7 +852,9 @@ def main():
             if rust_runner():
                 cells(browser, "rust", RUST)
                 rust_extras(browser)
+                rooms(browser, True)
             else:
+                rooms(browser, False)
                 print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py, or a server with a runner)")
             traces(browser)
             desk(browser)
@@ -816,6 +867,7 @@ def main():
             else:
                 print("skip the ledger: this server keeps none (use server/, see README.md)")
             pager(browser)
+            oku(browser)
         finally:
             browser.close()
     finally:

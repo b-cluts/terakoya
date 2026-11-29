@@ -26,6 +26,14 @@
 // A name's optional third entry, "moved", draws it struck through. A heap box
 // marked "gone" is drawn as given back. "heap" may be left out of a walk that
 // never uses it, and then the heap is not drawn at all.
+//
+// A walk through the machine's own instructions (the oku rooms have some) may
+// also give each step "regs", the registers that matter, as [name, value]
+// pairs; they are drawn under "in the processor". A register that has just
+// changed is marked. Such a walk may leave "out" out of every step, and then
+// "printed so far" is not drawn. Its shelves are memory as it really lies: a
+// name is whatever the walk calls a box, and a third entry of "new" marks a
+// box just written.
 
 const escapeHtml = (text) =>
   text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -63,16 +71,20 @@ class TeraTrace extends HTMLElement {
 
   #build() {
     const usesHeap = this.#trace.steps.some((step) => step.heap);
+    const usesRegs = this.#trace.steps.some((step) => step.regs);
+    const prints = this.#trace.steps.some((step) => step.out);
+    this.classList.toggle("machine", usesRegs);
     this.innerHTML = `
       <div class="scene">
         <ol class="code" aria-label="The program"></ol>
         <div class="memory">
           <div class="stack"><p class="region">the stack</p><div class="frames"></div></div>
           ${usesHeap ? '<div class="heap"><p class="region">the heap</p><div class="boxes"></div></div>' : ""}
+          ${usesRegs ? '<div class="regs"><p class="region">in the processor</p><div class="frame"></div></div>' : ""}
         </div>
       </div>
       <p class="say" aria-live="polite"></p>
-      <p class="printed"><span class="region">printed so far</span><span class="lines"></span></p>
+      ${prints ? '<p class="printed"><span class="region">printed so far</span><span class="lines"></span></p>' : ""}
       <div class="bar">
         <button type="button" class="back">Back</button>
         <button type="button" class="forward">Step</button>
@@ -84,6 +96,7 @@ class TeraTrace extends HTMLElement {
       code: find(".code"),
       frames: find(".frames"),
       boxes: find(".boxes"),
+      regs: find(".regs .frame"),
       say: find(".say"),
       printed: find(".printed .lines"),
       back: find(".back"),
@@ -141,9 +154,21 @@ class TeraTrace extends HTMLElement {
         : '<div class="empty">nothing here</div>';
     }
 
+    if (p.regs) {
+      const was = new Map(this.#at > 0 ? steps[this.#at - 1].regs || [] : []);
+      p.regs.innerHTML = (step.regs || [])
+        .map(([name, value]) => {
+          const changed = this.#at > 0 && was.get(name) !== value ? " new" : "";
+          return `<div class="name${changed}"><code>${escapeHtml(name)}</code><span>${escapeHtml(value)}</span></div>`;
+        })
+        .join("");
+    }
+
     p.say.innerHTML = prose(step.say);
-    const out = step.out || [];
-    p.printed.innerHTML = out.length ? out.map((line) => `<code>${escapeHtml(line)}</code>`).join("") : "<em>nothing</em>";
+    if (p.printed) {
+      const out = step.out || [];
+      p.printed.innerHTML = out.length ? out.map((line) => `<code>${escapeHtml(line)}</code>`).join("") : "<em>nothing</em>";
+    }
     p.back.disabled = this.#at === 0;
     p.forward.disabled = this.#at === steps.length - 1;
     p.count.textContent = `step ${this.#at + 1} of ${steps.length}`;

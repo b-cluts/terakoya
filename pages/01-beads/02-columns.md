@@ -171,6 +171,10 @@ so the bead worth one is the only thing that can make the total odd.
 </details>
 :::
 
+::: oku negatives
+How can beads mean a number below zero?
+:::
+
 ## What to keep
 
 - Each bead you add **doubles** the number of patterns.

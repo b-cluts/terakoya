@@ -1,0 +1,748 @@
+{
+ "code": [
+  "main:",
+  "    sub   sp, sp, #64",
+  "    stp   x29, x30, [sp, #48]",
+  "    add   x29, sp, #48",
+  "    mov   w0, #4",
+  "    bl    double",
+  "    mov   w8, w0",
+  "    str   w8, [sp, #12]",
+  "    ...",
+  "",
+  "double:",
+  "    stp   x29, x30, [sp, #-16]!",
+  "    mov   x29, sp",
+  "    lsl   w0, w0, #1",
+  "    ldp   x29, x30, [sp], #16",
+  "    ret"
+ ],
+ "steps": [
+  {
+   "line": 2,
+   "say": "The starter has just called `main`, and here is the first difference: the stack has not been touched. On this machine a call leaves the way back in a register, `x30`. `sp` is the address of the top of the stack.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f40"
+    ],
+    [
+     "x29",
+     "…f90"
+    ],
+    [
+     "x30",
+     "into the starter"
+    ],
+    [
+     "w0",
+     "?"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 3,
+   "say": "`main` takes all the room it will need at once: 64 boxes, by taking 64 from `sp`. The stack grows towards the smaller addresses here too. Nothing is written in the boxes yet.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f3f",
+       "main's 64 boxes",
+       "new"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f90"
+    ],
+    [
+     "x30",
+     "into the starter"
+    ],
+    [
+     "w0",
+     "?"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 4,
+   "say": "`stp` stores a pair. `main` is going to make a call of its own, which will overwrite `x30`, so it writes the way back down while it still has it, and the starter's bookmark `x29` beside it. The top sixteen of its boxes are now in use.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29",
+       "new"
+      ],
+      [
+       "…f38",
+       "way back (starter)",
+       "new"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f90"
+    ],
+    [
+     "x30",
+     "into the starter"
+    ],
+    [
+     "w0",
+     "?"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 5,
+   "say": "`x29` becomes `main`'s own bookmark, pointing at the pair just stored.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "into the starter"
+    ],
+    [
+     "w0",
+     "?"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 6,
+   "say": "The argument, 4, goes in a register, `w0`. This machine has agreed on a different register from the other, and it has agreed on eight of them for arguments where the other has six.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "into the starter"
+    ],
+    [
+     "w0",
+     "4"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 12,
+   "say": "`bl` put the address of line 7 in `x30` and jumped to `double`. Look at the stack: nothing has changed. There is a call in progress and no shelf for it yet.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "4"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 13,
+   "say": "Now there is. In one instruction `double` moved the top down sixteen boxes and stored the pair: `main`'s bookmark, and the way back. It is `double` itself that wrote the way back down, where on the other machine the `call` did it.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "…ef0",
+       "main's x29",
+       "new"
+      ],
+      [
+       "…ef8",
+       "way back (line 7)",
+       "new"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…ef0"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "4"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 14,
+   "say": "`double` sets its own bookmark. Its shelf is sixteen boxes holding two addresses, the same as on the other machine. There is no `n` on it and no `result`.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "…ef0",
+       "main's x29"
+      ],
+      [
+       "…ef8",
+       "way back (line 7)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…ef0"
+    ],
+    [
+     "x29",
+     "…ef0"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "4"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 15,
+   "say": "`lsl` slides every bead one column to the left. Each column is worth twice the one to its right, so that doubles the number. `w0` is where an argument arrives and also where an answer is left, so the 4 became the 8 without moving.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    },
+    {
+     "fn": "double",
+     "names": [
+      [
+       "…ef0",
+       "main's x29"
+      ],
+      [
+       "…ef8",
+       "way back (line 7)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…ef0"
+    ],
+    [
+     "x29",
+     "…ef0"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "8"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 16,
+   "say": "`ldp` loads the pair back into `x29` and `x30` and moves the top up sixteen boxes. The shelf is gone, and nothing was wiped: the boxes still hold what they held, and the next call will write over them.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "8"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 7,
+   "say": "`ret` jumped to the address in `x30`. It did not touch the stack at all.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "8"
+    ],
+    [
+     "w8",
+     "?"
+    ]
+   ]
+  },
+  {
+   "line": 8,
+   "say": "The answer is copied into `w8`, a register for odd jobs.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's 48 boxes"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "8"
+    ],
+    [
+     "w8",
+     "8"
+    ]
+   ]
+  },
+  {
+   "line": 9,
+   "say": "And from there into four of `main`'s boxes, twelve above the top. That is `answer`. The machine has no name for it, only that distance. The lines after this one print it.",
+   "stack": [
+    {
+     "fn": "the starter (it called main)",
+     "names": [
+      [
+       "…f40 up",
+       "its own"
+      ]
+     ]
+    },
+    {
+     "fn": "main",
+     "names": [
+      [
+       "…f00–…f2f",
+       "main's others"
+      ],
+      [
+       "…f0c",
+       "answer: 8",
+       "new"
+      ],
+      [
+       "…f30",
+       "starter's x29"
+      ],
+      [
+       "…f38",
+       "way back (starter)"
+      ]
+     ]
+    }
+   ],
+   "regs": [
+    [
+     "sp",
+     "…f00"
+    ],
+    [
+     "x29",
+     "…f30"
+    ],
+    [
+     "x30",
+     "line 7 of main"
+    ],
+    [
+     "w0",
+     "8"
+    ],
+    [
+     "w8",
+     "8"
+    ]
+   ]
+  }
+ ]
+}

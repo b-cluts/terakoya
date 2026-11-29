@@ -62,6 +62,10 @@ other. This is why a function's names stay inside it.
 **Last on, first off.** The shelf put on most recently is always the first to
 come off. Nothing is ever taken from the middle.
 
+::: oku real-stack
+What is a shelf really made of, inside the machine?
+:::
+
 That last point is why the stack is so quick. The machine never has to search
 for free boxes or remember which are in use. It keeps one number, the address
 of the top of the stack, and moves it up for a call and down for a return.
@@ -138,6 +142,10 @@ returned, and the pile reached the limit Python allows.
 
 When a stack outgrows its room, it is called a **stack overflow**. You may
 have heard the phrase. Now you know exactly what it means.
+
+::: oku overflow
+What stops the program when the stack runs out? And what is the other overflow?
+:::
 
 ::: vary
 In the program below, move one line: put `print(n)` **after** the call

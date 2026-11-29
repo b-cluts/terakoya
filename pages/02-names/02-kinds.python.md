@@ -27,6 +27,10 @@ after George Boole, who worked out the arithmetic of true and false in the
 There is a fourth you will meet soon: numbers with a decimal point, such as
 `1.5`, are a type of their own called `float`.
 
+::: oku floating-point
+Why is 0.1 + 0.2 not quite 0.3?
+:::
+
 ## Asking the machine
 
 You can ask what type a value is.

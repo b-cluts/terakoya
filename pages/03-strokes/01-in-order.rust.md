@@ -58,6 +58,10 @@ Look at the last row. Whole numbers divided give a whole number, and whatever
 is left over is dropped. An `i32` has no beads for a half. Numbers with a
 decimal point are a different type, and can wait.
 
+::: oku floating-point
+Why is 0.1 + 0.2 not quite 0.3?
+:::
+
 ## Following with a finger
 
 On the first page of names, the master said to go through a program one line

@@ -779,3 +779,130 @@ table.roster td.page-ahead::before { content: "○ "; }
 .shihan .desks { margin-top: 2.5rem; }
 .shihan .desks .desk-count { color: var(--ink-soft); }
 .shihan .desks table.roster td:last-child { width: auto; font-size: 0.8rem; color: var(--ink-soft); }
+
+/* -------------------------------------------------------------------- oku */
+
+/* Oku (奥): the inner rooms, off the path. Their colour is the one thing on
+   the site that is not paper, ink or seal-red: the dusk seen through a door
+   left ajar. It is meant to be noticed and never to insist. */
+
+:root { --oku: #4a3f8c; --oku-glow: #8f7fe0; }
+@media (prefers-color-scheme: dark) {
+  :root { --oku: #b9adf5; --oku-glow: #7a68d8; }
+}
+
+.oku-seal {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  flex: none;
+  border: 1px solid var(--oku);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--oku);
+  line-height: 1;
+}
+/* The aura: a soft light behind the seal that slowly comes and goes. */
+.oku-seal::before {
+  content: "";
+  position: absolute;
+  inset: -0.95em;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--oku-glow) 0%, var(--oku-glow) 35%, color-mix(in srgb, var(--oku-glow) 40%, transparent) 62%, transparent 100%);
+  opacity: 0.55;
+  animation: oku-breath 7s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes oku-breath {
+  0%, 100% { opacity: 0.38; transform: scale(0.88); }
+  50% { opacity: 0.72; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oku-seal::before { animation: none; }
+}
+
+.oku-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--oku);
+}
+
+/* A door: a quiet line in the page, and in the margin where there is one. */
+.oku-door { margin: 1.5rem 0; font-size: 0.85rem; line-height: 1.4; }
+.oku-door a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.3rem 0.4rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+.oku-door .oku-seal { font-size: 1.15rem; }
+.oku-door .oku-label { display: block; margin-bottom: 0.1rem; }
+.oku-door a:hover, .oku-door a:focus-visible { color: var(--ink); }
+.oku-door a:hover .oku-seal::before, .oku-door a:focus-visible .oku-seal::before {
+  animation: none;
+  opacity: 0.95;
+  transform: scale(1.22);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.oku-door a:focus-visible { outline-color: var(--oku); }
+/* The words come into being as the reader reaches the door (oku.js). */
+.oku-door .oku-words { transition: opacity 2.8s ease-in 0.5s, filter 2.8s ease-in 0.5s; }
+.oku-door.oku-unseen .oku-words { opacity: 0; filter: blur(3px); }
+.oku-door.oku-unseen a:hover .oku-words, .oku-door.oku-unseen a:focus-visible .oku-words {
+  opacity: 1;
+  filter: none;
+  transition-duration: 0.5s;
+  transition-delay: 0s;
+}
+/* Where the door was, when the reader comes back through it. */
+.oku-door:target { scroll-margin-top: 30vh; }
+.oku-door:target .oku-seal { background: color-mix(in srgb, var(--oku-glow) 22%, var(--paper)); }
+
+@media (min-width: 62rem) {
+  .oku-door {
+    float: right;
+    clear: right;
+    width: 9.5rem;
+    margin: 0.2rem -11.5rem 0.5rem 0;
+  }
+  .oku-door a { flex-direction: column; align-items: flex-start; gap: 0.9rem; padding: 0.6rem; }
+}
+
+/* A room. */
+.oku-mark { display: flex; align-items: center; gap: 0.9rem; margin: 2.5rem 0 1.4rem; padding-left: 0.6rem; }
+.oku-mark .oku-seal { font-size: 1.3rem; }
+.oku-room h1 { margin-top: 0; }
+.oku-note {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  border-left: 3px solid var(--oku);
+  padding-left: 0.9rem;
+  margin: 0 0 2rem;
+}
+.oku-room h2 { border-bottom: 1px solid color-mix(in srgb, var(--oku) 35%, transparent); padding-bottom: 0.15rem; }
+nav.oku-ways { flex-wrap: wrap; }
+nav.oku-ways a { color: var(--oku); }
+
+/* The list of rooms at the foot of the index. */
+.oku-list h2 { display: flex; align-items: center; gap: 0.8rem; margin-top: 3.5rem; }
+.oku-list h2 .oku-seal { font-size: 1rem; font-weight: 400; }
+.oku-list ul { padding-left: 1.4rem; }
+.oku-list .summary { display: block; font-size: 0.9rem; color: var(--ink-soft); }
+.oku-list a { color: var(--oku); }
+
+/* Walks through the machine's own instructions. */
+.tera-trace .regs .frame { border-style: dashed; border-bottom-width: 1px; background: none; }
+.tera-trace .name.new { color: var(--seal); }
+.tera-trace.machine .scene { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@media (max-width: 34rem) { .tera-trace.machine .scene { grid-template-columns: 1fr; } }
+.tera-trace.machine .name { font-size: 0.88em; }
+.tera-trace.machine .name code { white-space: nowrap; }
+
+@media print { .oku-door, .oku-ways { display: none; } }

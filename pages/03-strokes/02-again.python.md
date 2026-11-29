@@ -139,6 +139,10 @@ the kinds page. Before each turn the machine asks it. If the answer is
 That is why this prints 1024 and not 512. At 512 the answer was still `True`,
 so the body ran once more.
 
+::: oku jumps
+The machine has no `while`. So what is a loop made of?
+:::
+
 ## A loop with no end
 
 Something in the body of a `while` must, sooner or later, change the answer

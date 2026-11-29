@@ -67,6 +67,10 @@ printed.
 If you change `hello.rs`, the file `hello` does not change with it. You must
 compile again.
 
+::: oku inside-a-program
+What is actually inside a program's file?
+:::
+
 ## A program that reads
 
 Until now your programs have only written. Here is one that reads.

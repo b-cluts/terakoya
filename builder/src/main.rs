@@ -14,7 +14,17 @@
 //! ::: tehon        (also: copy, vary, master)
 //! Markdown, and devices such as <tera-soroban bits="1"></tera-soroban>.
 //! :::
+//!
+//! ::: oku real-stack
+//! A line to say what is behind the door. Leave it out to use the room's summary.
+//! :::
 //! ```
+//!
+//! The last of those is a door to an oku room (奥, the inner part of a house):
+//! a page in `pages/oku/` for the curious, off the path. A room is in no
+//! subject, has no place in the pager, the copybook or the letter, and is
+//! reached only through doors, each of which it leads back to. Nothing on the
+//! path may depend on one. Rooms may hold doors to deeper rooms.
 //!
 //! A page that differs by programming language is written once per brush, as
 //! sibling files: `01-naming.python.md` and `01-naming.rust.md`. Both are
@@ -79,6 +89,12 @@ struct Front {
     side_path: bool,
 }
 
+/// An oku room: a page off the path, reached through doors (`::: oku name`).
+struct Room {
+    front: Front,
+    body: String,
+}
+
 struct Page {
     /// The brush this page is written for, or `None` if it has no code in it.
     lang: Option<&'static str>,
@@ -115,6 +131,30 @@ fn build(root: &Path) -> Res<usize> {
     let subjects: SubjectsFile = read_toml(&root.join("pages/subjects.toml"))?;
     let subjects = subjects.subject;
 
+    // The rooms are read twice over: their front matter first, because a
+    // door shows its room's summary and a room may hold doors itself.
+    let mut room_src: BTreeMap<String, (PathBuf, Front, String)> = BTreeMap::new();
+    let oku = root.join("pages/oku");
+    if let Ok(rd) = fs::read_dir(&oku) {
+        for file in rd.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "md")) {
+            let src = read(&file)?;
+            let (front, body_src) = split_front(&src).map_err(|e| at(&file, e))?;
+            let front: Front = toml::from_str(front).map_err(|e| at(&file, e))?;
+            let name = file.file_stem().unwrap().to_string_lossy().into_owned();
+            if !name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+                return Err(at(&file, "a room's file name may hold only small letters, digits and hyphens (rooms are not written per brush)"));
+            }
+            room_src.insert(name, (file, front, body_src.to_string()));
+        }
+    }
+    let summaries: BTreeMap<String, String> =
+        room_src.iter().map(|(name, (_, front, _))| (name.clone(), front.summary.clone())).collect();
+    let mut rooms: BTreeMap<String, Room> = BTreeMap::new();
+    for (name, (file, front, body_src)) in room_src {
+        let body = render_body(&body_src, &credits, &summaries, "../").map_err(|e| at(&file, e))?;
+        rooms.insert(name, Room { front, body });
+    }
+
     let mut pages: Vec<Page> = Vec::new();
     let mut slots: Vec<Slot> = Vec::new();
     for (i, subject) in subjects.iter().enumerate() {
@@ -133,7 +173,7 @@ fn build(root: &Path) -> Res<usize> {
             let (front, body_src) = split_front(&src).map_err(|e| at(&file, e))?;
             let mut front: Front = toml::from_str(front).map_err(|e| at(&file, e))?;
             front.side_path |= subject.side_path;
-            let body = render_body(body_src, &credits, "../").map_err(|e| at(&file, e))?;
+            let body = render_body(body_src, &credits, &summaries, "../").map_err(|e| at(&file, e))?;
 
             let stem = file.file_stem().unwrap().to_string_lossy().into_owned();
             let (key, lang) = match stem.rsplit_once('.') {
@@ -187,17 +227,21 @@ fn build(root: &Path) -> Res<usize> {
             write(&dist.join(&pages[p].href), &html)?;
         }
     }
+    for (name, room) in &rooms {
+        let html = room_html(name, room, &rooms, &pages).map_err(|e| format!("pages/oku/{name}.md: {e}"))?;
+        write(&dist.join(format!("oku/{name}.html")), &html)?;
+    }
     for (subject, questions) in &sheets {
         let html = selfcheck_html(*subject, questions, &subjects, &slots, &pages);
         write(&dist.join(selfcheck_href(&subjects[*subject])), &html)?;
     }
-    write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages))?;
+    write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages, &rooms))?;
     write(&dist.join("copybook.html"), &copybook_html(&subjects, &slots, &pages))?;
     write(&dist.join("letter.html"), &letter_html())?;
     write(&dist.join("manifest.json"), &manifest_json(&subjects, &slots, &pages))?;
     write(&dist.join("placement.html"), &placement)?;
     write(&dist.join("credits.html"), &credits_html(&credits))?;
-    Ok(pages.len())
+    Ok(pages.len() + rooms.len())
 }
 
 // ---------------------------------------------------------------- credits
@@ -243,7 +287,7 @@ fn split_front(src: &str) -> Res<(&str, &str)> {
 }
 
 /// Renders a page body: plain markdown, interrupted by `:::` blocks.
-fn render_body(src: &str, credits: &BTreeMap<String, Credit>, root: &str) -> Res<String> {
+fn render_body(src: &str, credits: &BTreeMap<String, Credit>, rooms: &BTreeMap<String, String>, root: &str) -> Res<String> {
     let mut out = String::new();
     let mut prose = String::new();
     let mut block: Option<(String, String, String, usize)> = None; // name, arg, text, line
@@ -254,7 +298,7 @@ fn render_body(src: &str, credits: &BTreeMap<String, Credit>, root: &str) -> Res
             let rest = rest.trim();
             match (block.take(), rest.is_empty()) {
                 (Some((name, arg, text, _)), true) => {
-                    out.push_str(&render_block(&name, &arg, &text, credits, root)?);
+                    out.push_str(&render_block(&name, &arg, &text, credits, rooms, root).map_err(|e| format!("line {}: {e}", n + 1))?);
                 }
                 (None, false) => {
                     out.push_str(&md(&prose));
@@ -283,7 +327,14 @@ fn render_body(src: &str, credits: &BTreeMap<String, Credit>, root: &str) -> Res
     Ok(out)
 }
 
-fn render_block(name: &str, arg: &str, text: &str, credits: &BTreeMap<String, Credit>, root: &str) -> Res<String> {
+fn render_block(
+    name: &str,
+    arg: &str,
+    text: &str,
+    credits: &BTreeMap<String, Credit>,
+    rooms: &BTreeMap<String, String>,
+    root: &str,
+) -> Res<String> {
     let step = |label: &str| {
         format!("<section class=\"step step-{name}\"><p class=\"step-label\">{label}</p>\n{}</section>\n", md(text))
     };
@@ -306,8 +357,94 @@ fn render_block(name: &str, arg: &str, text: &str, credits: &BTreeMap<String, Cr
         "copy" => step("your copy"),
         "vary" => step("your variation"),
         "master" => format!("<aside class=\"master\"><p class=\"step-label\">the master</p>\n{}</aside>\n", md(text)),
-        other => return Err(format!("unknown block `::: {other}` (known: figure, tehon, copy, vary, master)")),
+        "oku" => {
+            let summary = rooms.get(arg).ok_or_else(|| format!("`::: oku {arg}`: there is no pages/oku/{arg}.md"))?;
+            let words = if text.trim().is_empty() { esc(summary) } else { md_inline(text.trim()) };
+            door_html(arg, &words, root)
+        }
+        other => return Err(format!("unknown block `::: {other}` (known: figure, tehon, copy, vary, master, oku)")),
     })
+}
+
+// ---------------------------------------------------------------- oku
+
+/// A door: the seal and a line of words, which lead to a room. Its id is
+/// where the room's way back returns to. `assets/js/oku.js` adds to the link
+/// where the reader came from.
+fn door_html(room: &str, words: &str, root: &str) -> String {
+    format!(
+        "<aside class=\"oku-door\" id=\"{}\"><a href=\"{root}oku/{room}.html\">\
+         <span class=\"oku-seal\" lang=\"ja\" aria-hidden=\"true\">奥</span>\
+         <span class=\"oku-words\"><span class=\"oku-label\">oku · an inner room</span> {words}</span></a></aside>\n",
+        door_id(room)
+    )
+}
+
+fn door_id(room: &str) -> String {
+    format!("door-{room}")
+}
+
+/// A room's page. Its ways back are every place that holds a door to it;
+/// `assets/js/oku.js` keeps only the one the reader came through.
+fn room_html(name: &str, room: &Room, rooms: &BTreeMap<String, Room>, pages: &[Page]) -> Res<String> {
+    let holds = |body: &str| body.contains(&format!("id=\"{}\"", door_id(name)));
+    let mut ways = String::new();
+    for page in pages.iter().filter(|page| holds(&page.body)) {
+        let lang = page.lang.map(|l| format!(" data-lang=\"{l}\"")).unwrap_or_default();
+        ways.push_str(&format!(
+            "<a class=\"prev\" data-from=\"{}\"{lang} href=\"../{}#{}\"><span class=\"dir\">back to the path</span> {}</a>",
+            page_id(page),
+            page.href,
+            door_id(name),
+            esc(&page.front.title)
+        ));
+    }
+    for (other, from) in rooms.iter().filter(|(other, from)| *other != name && holds(&from.body)) {
+        ways.push_str(&format!(
+            "<a class=\"prev\" data-from=\"oku/{other}\" data-room href=\"{other}.html#{}\"><span class=\"dir\">back to the room before</span> {}</a>",
+            door_id(name),
+            esc(&from.front.title)
+        ));
+    }
+    if ways.is_empty() {
+        return Err("no page has a door to this room (`::: oku name`), so nobody could reach it or get back".into());
+    }
+    let main = format!(
+        "<article class=\"page oku-room\" data-room=\"oku/{name}\">\n\
+         <p class=\"oku-mark\"><span class=\"oku-seal\" lang=\"ja\" aria-hidden=\"true\">奥</span> \
+         <span class=\"oku-label\">oku · an inner room</span></p>\n\
+         <h1>{}</h1>\n<p class=\"lede\">{}</p>\n\
+         <p class=\"oku-note\">This room is off the path, for the curious. Nothing later depends on it, \
+         and nothing in it goes in your copybook. Stay as long as you like.</p>\n\
+         {}</article>\n<nav class=\"pager oku-ways\">{ways}</nav>\n",
+        esc(&room.front.title),
+        esc(&room.front.summary),
+        room.body,
+    );
+    let crumb = "<span class=\"crumb\"><span lang=\"ja\">奥</span> oku</span>";
+    Ok(shell(&format!("{} · terakoya", esc(&room.front.title)), "../", None, crumb, &main))
+}
+
+/// The rooms, listed quietly at the foot of the index.
+fn room_list(rooms: &BTreeMap<String, Room>) -> String {
+    if rooms.is_empty() {
+        return String::new();
+    }
+    let items: String = rooms
+        .iter()
+        .map(|(name, room)| {
+            format!(
+                "<li><a href=\"oku/{name}.html\">{}</a><span class=\"summary\">{}</span></li>\n",
+                esc(&room.front.title),
+                esc(&room.front.summary)
+            )
+        })
+        .collect();
+    format!(
+        "<section class=\"subject oku-list\"><h2><span class=\"oku-seal\" lang=\"ja\">奥</span> Oku: the inner rooms</h2>\n\
+         <p>Rooms off the path, for the curious. You will pass their doors as you go. \
+         None is required, and nothing later depends on any of them.</p>\n<ul>\n{items}</ul>\n</section>\n"
+    )
 }
 
 // ---------------------------------------------------------------- templates
@@ -339,6 +476,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/placement.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/selfcheck.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/letter.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/oku.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}\
          <a class=\"book\" href=\"{root}copybook.html\">your copybook</a></header>\n\
@@ -498,13 +636,14 @@ fn page_list(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     main
 }
 
-fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page], rooms: &BTreeMap<String, Room>) -> String {
     let main = format!(
         "<article class=\"page\">\n<h1><span lang=\"ja\">寺子屋</span> the terakoya</h1>\n\
          <p class=\"lede\">Letters, numbers, and the first strokes. The school at the foot of the path.</p>\n\
          <p class=\"door\">Not sure where to begin? <a href=\"placement.html\">Find your place</a>. \
-         <span class=\"placed\" hidden></span></p>\n{}</article>\n",
-        page_list(subjects, slots, pages)
+         <span class=\"placed\" hidden></span></p>\n{}{}</article>\n",
+        page_list(subjects, slots, pages),
+        room_list(rooms)
     );
     shell("terakoya", "", None, "", &main)
 }

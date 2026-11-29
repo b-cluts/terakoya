@@ -57,6 +57,10 @@ Two things happened there that the stack could not have done. The list
 **grew** after it was made. And when the name was tied to a new list, the old
 one was taken away by itself.
 
+::: oku overflow
+What if a program writes past the end of its boxes?
+:::
+
 ## Who tidies up?
 
 On the stack, tidying is automatic: the shelf comes off. The heap has no such

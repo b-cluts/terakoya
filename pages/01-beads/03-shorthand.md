@@ -144,6 +144,10 @@ ten.
 </details>
 :::
 
+::: oku bits
+What else can be done with a row of beads, besides counting?
+:::
+
 ## Where you will meet it
 
 Hex turns up wherever people need to write bytes down. One place you may

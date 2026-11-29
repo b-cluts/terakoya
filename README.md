@@ -47,11 +47,17 @@ on your machine: it sets each one out, does the page's task, and makes sure
 every goal ends up met. The pages are written for jj 0.47.1, and it says
 which jj it ran.
 
+`python3 tools/signoff.py` shows which pages their master has read and
+signed off, which have been changed since they were signed, and which are
+still to read. `python3 tools/signoff.py sign 06-changes/01` signs one off.
+The record is `signed-off.toml`; the top of the script says the rest.
+
 ## Layout
 
 | Path | What it holds |
 |---|---|
 | `pages/` | The lessons, one folder per subject, plus `subjects.toml` |
+| `pages/oku/` | The inner rooms: pages off the path, reached through doors |
 | `assets/` | Styles, scripts and images, copied into the site as they are |
 | `credits.toml` | Author, licence and source for every image |
 | `builder/` | The Rust program that turns the above into `dist/` |
@@ -60,6 +66,7 @@ which jj it ran.
 | `keeper/` | The Rust program that gives each student a runner pod of their own |
 | `terminal/` | The Rust program that holds a student's shell, for the jj path's terminal window |
 | `PLAN.md` | What is agreed but not yet built |
+| `signed-off.toml` | Which pages their master has read and signed off |
 | `BILL-OF-MATERIALS.md` | Every outside thing the school is made of: version, source, licence |
 | `vendor/`, `.cargo/` | The Rust libraries' source, so that nothing is fetched to build |
 | `deploy/` | Putting it all on a k3s cluster |
@@ -130,6 +137,36 @@ A page whose front matter says `side_path = true` is marked as one the
 reader may walk past. A subject in `subjects.toml` may say the same, and
 then all its pages are side paths: the letter of introduction does not wait
 for them, and "Find your place" asks nothing about them.
+
+`python3 tools/check-rooms.py` runs every code box in the oku rooms (below)
+and checks that each does what its room says it will.
+
+**Oku** (奥, the inner part of a house) are rooms off the path, for the
+curious: what a stack really looks like in the machine, and the like. A room
+is a page in `pages/oku/`, written like any other but in no subject. It has
+no place in the pager, the copybook, the ledger or the letter. A page leads
+to one with a door:
+
+    ::: oku real-stack
+    A line to say what is behind the door.
+    :::
+
+The door is drawn as the 奥 seal, in the margin where there is one, and its
+words come into being as the reader reaches it. Write the line as the
+question the room answers. Leave it out and the door shows the room's
+summary. The room leads back to
+the door its reader came in by (`assets/js/oku.js` says how), and the index
+lists every room at its foot. The rules: nothing on the path may depend on a
+room; a room nobody has a door to fails the build; rooms may hold doors to
+deeper rooms; and a room is not written per brush, so one that touches both
+languages speaks of both. A room should give its reader something to do,
+not only something to read.
+
+A code box in a room is outside the copybook, so each one says in a comment
+on the line before it what comes of running it as it stands
+(`<!-- prints: ^42\n$ -->` or `<!-- fails: IndexError -->`). The comment
+does not show on the page; `tools/check-rooms.py` and `tools/smoke.py` hold
+the room to it.
 
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes

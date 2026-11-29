@@ -51,6 +51,10 @@ Dividing has a wrinkle, which is why it is written with two strokes here. A
 single `/` also divides, but its answer is a number with a decimal point,
 such as `3.5`. That is a fourth type of value, and it can wait.
 
+::: oku floating-point
+Why is 0.1 + 0.2 not quite 0.3?
+:::
+
 ## Following with a finger
 
 On the first page of names, the master said to go through a program one line

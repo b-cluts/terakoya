@@ -69,6 +69,10 @@ may be negative.
 Rust wants to know this because it sets aside exactly that many beads for the
 value, and no more.
 
+::: oku negatives
+How can beads mean a number below zero?
+:::
+
 ## Why the machine cares
 
 Because the type decides how the beads are **read**.

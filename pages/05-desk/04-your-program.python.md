@@ -40,6 +40,10 @@ So the command has the shape you already know: the name of a program, and an
 argument. The program is `python3`, and the argument is the name of the file
 holding **your** program.
 
+::: oku inside-a-program
+What is actually inside a program's file?
+:::
+
 ## A program that reads
 
 Until now your programs have only written. Here is one that reads.
