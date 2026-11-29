@@ -27,8 +27,18 @@
 #
 # To move to a newer Rust: `podman manifest inspect docker.io/library/rust:TAG`
 # lists the digest for each architecture.
+#
+# SETTINGS, as in the Containerfile beside this one (--build-arg, or the
+# environment of tools/build-image.sh):
+#
+# BUILDER      an image with Rust, to compile the runner with.
+# RUNNER_BASE  the image students' programs are built and run in. It must
+#              hold rustc and a C compiler to link with (cc), and nothing in
+#              it is run during the build. Left unset, it is the pinned
+#              official image for the machine the build is for.
 ARG TARGETARCH
 ARG BUILDER=docker.io/library/rust@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33
+ARG RUNNER_BASE=rust-${TARGETARCH}
 
 FROM docker.io/library/rust@sha256:a4a93336fc1d0e50059899e760e2d214ce8efc1beec7b38f634c4217c94dc8ec AS rust-arm64
 FROM docker.io/library/rust@sha256:6014030547c3168bb80e700b7aaf653fbb92e5ac1e2712c49a1c9ec1beea49d8 AS rust-amd64
@@ -36,6 +46,8 @@ FROM docker.io/library/rust@sha256:6014030547c3168bb80e700b7aaf653fbb92e5ac1e271
 FROM --platform=$BUILDPLATFORM $BUILDER AS build
 ARG TARGETARCH
 WORKDIR /src
+COPY .cargo .cargo
+COPY vendor vendor
 COPY runner runner
 RUN set -eu; \
     case "$TARGETARCH" in \
@@ -43,13 +55,13 @@ RUN set -eu; \
       amd64) target=x86_64-unknown-linux-musl ;; \
       *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    rustup target add "$target"; \
+    rustup target list --installed | grep -qx "$target" || rustup target add "$target"; \
     RUSTFLAGS="-C linker=rust-lld" \
-      cargo build --release --locked --manifest-path runner/Cargo.toml --target "$target"; \
+      cargo build --release --locked --offline --manifest-path runner/Cargo.toml --target "$target"; \
     cp "runner/target/$target/release/terakoya-runner" /terakoya-runner
 
 
-FROM rust-$TARGETARCH
+FROM $RUNNER_BASE
 
 COPY --from=build /terakoya-runner /usr/local/bin/terakoya-runner
 

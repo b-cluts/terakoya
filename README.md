@@ -17,8 +17,8 @@ site works with no network.
 Then open <http://localhost:8000>. The first line builds the site, and the
 second serves it.
 
-Building needs Rust and nothing from the network beyond the builder's own
-crates. Pyodide (Python compiled to WebAssembly, which runs the Python cells
+Building needs Rust and nothing from the network: the Rust libraries are in
+`vendor/` (`tools/vendor-crates.sh` regathers them after a change). Pyodide (Python compiled to WebAssembly, which runs the Python cells
 in the browser) is committed in `assets/vendor/pyodide/`, 13 MB, exactly as
 its project released it. `tools/fetch-vendor.sh --check` proves that, and
 the top of that script says how to move to a newer release.
@@ -60,6 +60,8 @@ which jj it ran.
 | `keeper/` | The Rust program that gives each student a runner pod of their own |
 | `terminal/` | The Rust program that holds a student's shell, for the jj path's terminal window |
 | `PLAN.md` | What is agreed but not yet built |
+| `BILL-OF-MATERIALS.md` | Every outside thing the school is made of: version, source, licence |
+| `vendor/`, `.cargo/` | The Rust libraries' source, so that nothing is fetched to build |
 | `deploy/` | Putting it all on a k3s cluster |
 | `Containerfile`, `Containerfile.runner`, `Containerfile.jj` | The container images |
 | `editor/` | The source of the code editor's bundle, built only when it changes |

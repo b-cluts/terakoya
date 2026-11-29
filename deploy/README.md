@@ -99,6 +99,54 @@ that the brush cannot be reached. Everything else works.
 **A new key.** Delete the secret, make it again as in step 3, and restart
 the site.
 
+## Building where there is no internet
+
+Everything of ours can be built from a clone of this repository with no
+network, given a few things that must already be there. What they are, with
+versions and licences, is in [BILL-OF-MATERIALS.md](../BILL-OF-MATERIALS.md).
+
+**What a clone already has:** all the source; the Rust libraries
+(`vendor/`); Pyodide (`assets/vendor/pyodide/`); the two browser bundles
+(`assets/editor/`). Building the site by itself
+(`cargo run --release --manifest-path builder/Cargo.toml`) needs only Rust.
+
+**What the image builds reach for,** and the setting that points each
+somewhere else. Give the settings to `tools/build-image.sh` in the
+environment:
+
+| Setting | What it must be | Which images need it |
+|---|---|---|
+| `BUILDER` | An image with Rust and cargo, which already has the Rust target for the cluster's machines (`aarch64-` or `x86_64-unknown-linux-musl`). For the jj image it must be Alpine. | all three |
+| `RUNNER_BASE` | An image with `rustc` and a C compiler (`cc`). This is what students' Rust is built and run in, so its Rust should be the version the pages were checked with (1.100). | runner |
+| `ALPINE_MIRROR`, `ALPINE_BRANCH` | A mirror of Alpine's packages, and which branch. | jj |
+| `JJ_SOURCE` | Somewhere holding jj's published release archive. It is checked against a pinned checksum wherever it comes from. | jj |
+| `OAUTH2_PROXY_IMAGE`, `KUBECTL_IMAGE`, `DEX_IMAGE` | These three are other projects' images, fetched whole and not built. Each setting is a full image reference to fetch in place of the public one. | `signin` |
+
+For example, with a registry inside at `registry.inside`:
+
+    BUILDER=registry.inside/rust:1.100-alpine \
+    RUNNER_BASE=registry.inside/rust:1.100-slim \
+    ALPINE_MIRROR=https://mirror.inside/alpine \
+    JJ_SOURCE=https://files.inside/jj \
+    PREFIX=registry.inside/terakoya ARCH=amd64 tools/build-image.sh
+
+Then name the images you built in `k3s/kustomization.yaml` and
+`signin/kustomization.yaml` (`newName`, `newTag`), and in the two pod
+templates, `signin/student-pod.json` and `signin/jj-pod.json`, which name
+theirs inside the file.
+
+The two other projects' images need not be those exact ones. Anything that
+runs oauth2-proxy will do for the door, and anything whose entry point is
+`kubectl` will do beside the keeper.
+
+**How far this has been tried.** The site image and the runner image were
+built with networking switched off, for the build machine's own kind of
+machine, with the base images already present: both built. The jj image was
+not tried that way, since it needs a package mirror to stand in for
+Alpine's. Building for a different kind of machine than the build machine
+needs the builder image to hold that Rust target already; with the public
+image it is fetched, which needs the network.
+
 ## Signing in
 
 `deploy/k3s` lets anyone on the network in, and a copybook is whoever its

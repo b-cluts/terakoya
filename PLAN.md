@@ -70,6 +70,16 @@ Still open:
 
 ## Deployment
 
+- **Getting it inside the airgap.** Images built outside may not be allowed
+  in (said 2026-11-29; not settled). So the school can now be built inside
+  from a clone: the Rust libraries and Pyodide are committed, and every
+  base image and download in the image builds is a setting
+  (deploy/README.md, "Building where there is no internet").
+  BILL-OF-MATERIALS.md lists everything to ask about. Still to find out,
+  inside: what stands in for the Rust images, Alpine's packages and jj's
+  release; whether other projects' official images (the sign-in proxy,
+  kubectl) may come in; what kind of machine the cluster is.
+
 - **GitLab sign-in**, inside the airgap. The door is built and tried against
   a stand-in; it has never met a real GitLab.
 - **https**, which the sign-in cookie needs before real use.

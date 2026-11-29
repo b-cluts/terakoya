@@ -1,0 +1,15 @@
+# The Rust libraries these programs use are kept in this repository, in
+# vendor/, so that everything builds where there is no network. Cargo is told
+# here to look there and nowhere else.
+#
+# To change or update a library: edit the Cargo.toml concerned, let cargo
+# write its Cargo.lock (that step needs the network), then gather the sources
+# again and commit them:
+#
+#   tools/vendor-crates.sh
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"
