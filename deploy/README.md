@@ -41,7 +41,6 @@ is a secret you make by hand.
 
 On a desk machine, from the top of the repository:
 
-    tools/fetch-vendor.sh
     tools/build-image.sh
 
 This makes both images for arm64 and writes them to `dist-image/` as files:

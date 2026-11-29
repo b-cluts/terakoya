@@ -22,8 +22,7 @@
 #
 # Needs podman (or docker with buildx: CONTAINER=docker) and the network: it
 # fetches the Rust image and the crates. It needs no emulator, even when the
-# image is for another kind of machine (the Containerfile says why). Pyodide
-# must already be in assets/vendor/ (tools/fetch-vendor.sh).
+# image is for another kind of machine (the Containerfile says why).
 #
 # Other settings:
 #   PREFIX=registry.lan:5000   name the images for a registry of yours

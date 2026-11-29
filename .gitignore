@@ -1,6 +1,5 @@
 /dist/
 /builder/target/
-/assets/vendor/
 /server/target/
 /runner/target/
 /keeper/target/

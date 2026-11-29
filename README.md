@@ -11,16 +11,17 @@ site works with no network.
 
 ## Build and read
 
-    tools/fetch-vendor.sh
     cargo run --release --manifest-path builder/Cargo.toml
     python3 tools/dev-server.py
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. The first line builds the site, and the
+second serves it.
 
-The first line fetches Pyodide (Python compiled to WebAssembly, which runs the
-Python cells in the browser). It is pinned to one release and checked against
-a checksum, and it only needs running once. The second builds the site. The
-third serves it.
+Building needs Rust and nothing from the network beyond the builder's own
+crates. Pyodide (Python compiled to WebAssembly, which runs the Python cells
+in the browser) is committed in `assets/vendor/pyodide/`, 13 MB, exactly as
+its project released it. `tools/fetch-vendor.sh --check` proves that, and
+the top of that script says how to move to a newer release.
 
 `tools/dev-server.py` also compiles and runs the Rust cells, using the `rustc`
 on your machine. It runs whatever program it is sent, with only a time and
