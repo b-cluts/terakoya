@@ -75,6 +75,10 @@ You never have to think about it. That ease is a large part of why Python is
 pleasant to begin with. It has a cost, which is that Python is doing this
 counting all the time, behind everything you write.
 
+::: oku lists
+A list has neighbours on both sides. So where does it find room to grow?
+:::
+
 ## Outlasting a call
 
 Here is the other thing the heap is for.
@@ -160,7 +164,7 @@ Counting from zero trips everyone for a while. It helps to read `marks[2]` as
 "two steps along from the start" and not as "the second one".
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - **The heap** is room handed out on request, for as long as it is wanted.
 - The value goes on the heap. The name holds its **address**, drawn as →.

@@ -835,6 +835,38 @@ def rooms(b, rust):
             check(f"oku {source.stem}: box {index + 1} ({lang}) {kind} /{pattern}/", good or result, True)
 
 
+def core(b):
+    """The patch of core memory: half a pulse turns nothing, two halves turn one ring, and reading wipes."""
+    b.go("/oku/core-memory.html")
+    b.js_async("const done = arguments[0]; customElements.whenDefined('tera-core').then(() => done(true));")
+    got = b.js("""
+        const [write, read] = document.querySelectorAll('tera-core');
+        const out = {};
+        write.press('one'); out.none = write.said;
+        write.choose('row', 0); write.press('one'); out.half = [write.said, write.pattern];
+        write.choose('col', 0); write.press('one'); out.both = write.pattern;
+        write.press('zero'); out.back = write.pattern;
+        write.choose('row', 0); write.choose('col', 0);  // let go of both wires
+        for (const i of [0, 1, 2, 3]) { write.choose('row', i); write.choose('col', i); write.press('one'); write.choose('row', i); write.choose('col', i); }
+        out.goal = [write.pattern, write.classList.contains('met')];
+        const before = read.pattern;
+        read.choose('row', 0); read.choose('col', 1); read.press('read');
+        out.wiped = [before[1], read.pattern[1], read.said.includes('kick')];
+        read.press('back'); out.restored = read.pattern === before;
+        read.choose('col', 1); read.choose('col', 0); read.press('read');
+        out.zero = [read.pattern === before, read.said.includes('felt nothing')];
+        return out;
+    """)
+    check("core: with no wire chosen nothing is pulsed", "No wire is chosen" in got["none"], True)
+    check("core: half a pulse turns no ring", ["Half a pulse" in got["half"][0], got["half"][1]], [True, "0" * 16])
+    check("core: two halves turn the one ring where the wires cross", got["both"], "1" + "0" * 15)
+    check("core: and the other pulse turns it back", got["back"], "0" * 16)
+    check("core: the goal is known when it is made", got["goal"], ["1000010000100001", True])
+    check("core: reading a 1 wipes it, and the sense wire feels it", got["wiped"], ["1", "0", True])
+    check("core: putting it back restores what was there", got["restored"], True)
+    check("core: reading a 0 changes nothing and is felt as nothing", got["zero"], [True, True])
+
+
 def main():
     driver = subprocess.Popen(["geckodriver", "--port", "4444"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -868,6 +900,7 @@ def main():
                 print("skip the ledger: this server keeps none (use server/, see README.md)")
             pager(browser)
             oku(browser)
+            core(browser)
         finally:
             browser.close()
     finally:

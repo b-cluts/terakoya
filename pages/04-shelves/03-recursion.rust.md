@@ -234,7 +234,7 @@ you cannot say them, the trouble is not in the writing. You have not yet
 decided what the function is.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - **Recursion** is a function calling itself on a smaller version of its own
   problem.

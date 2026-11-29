@@ -194,7 +194,7 @@ long line written all at once and not working is hard to mend. A line grown a
 piece at a time never goes far wrong.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Every program has an **output**, which goes to the screen, and an
   **input**, which comes from the keyboard, unless you say otherwise.

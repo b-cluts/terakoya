@@ -36,6 +36,10 @@ electricity down the wires flips it from one direction to the other. Then it
 stays that way, even with the power switched off, until another pulse flips it
 back.
 
+::: oku core-memory
+There are hundreds of rings on those wires. How is just one of them flipped, and how is it read?
+:::
+
 So each ring is a thing that can be one of two ways. This patch has 256 rings,
 sixteen rows of sixteen. The whole board has four patches, so it remembers
 1,024 separate two-way things.
@@ -97,7 +101,7 @@ If you found three, look again for the one with both beads down. Nothing
 moved, so it is easy to miss. It still counts.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A **bit** is a thing that is one of two ways.
 - We write the two ways as **0** and **1**. Those are names, not amounts.

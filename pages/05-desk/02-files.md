@@ -161,6 +161,10 @@ and shows you the choices.
 This is not only a convenience. If Tab will not complete a name, the file is
 not there, and you have found that out before making the mistake.
 
+::: oku fingerprints
+How could you tell that two files are exactly the same, without comparing them?
+:::
+
 ## Copying, renaming, removing
 
 | Command | What it does |
@@ -223,7 +227,7 @@ serious mistake at a terminal is not a wrong command. It is the right
 command, in the wrong folder.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A **file** is a named run of bytes that lasts when the power is off. A
   **folder** holds files and other folders.

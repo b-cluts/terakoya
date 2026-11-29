@@ -185,7 +185,7 @@ say, the same way every time, and what you said stays on the screen to be
 read again. After a few weeks most people find they prefer it.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A **terminal** is a window of text: you type a line, the machine answers
   below.

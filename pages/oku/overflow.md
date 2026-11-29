@@ -131,9 +131,11 @@ What the neighbour is decides how bad it will be.
 Think about that second one. If the boxes were being filled with something
 a stranger sent, a name typed into a form, say, then a stranger who sent
 exactly the wrong name could choose where the program goes next. This is
-not a tale. In 1988 a program spread itself across a large part of the
-young internet in a day, and one of its ways in was this: a program that
-read a line of text into a fixed row of boxes without checking its length.
+not a tale. In 1988 a program copied itself from machine to machine across
+the young internet, reaching thousands of them within a day: by the usual
+estimate, about one in ten of all the machines then joined to it. One of
+its ways in was this: a program that read a line of text into a fixed row
+of boxes without checking its length.
 For decades afterwards it was among the commonest ways machines were broken
 into.
 
@@ -156,7 +158,7 @@ it is kept in, and that is called overflow too. It has a room of its own.
 What happens when a number outgrows its beads?
 :::
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A stack overflow is a write into a fence at the end of the stack's room.
   The processor catches it; nobody was counting.

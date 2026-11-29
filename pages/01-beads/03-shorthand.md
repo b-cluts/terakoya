@@ -166,7 +166,7 @@ this page is written `B23A2B`:
 A good deal of red, and a little green and blue. Check the first one
 yourself: B is eleven, so `B2` is eleven sixteens and two ones.
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - **Hex** is a shorthand for writing bits. It changes nothing about the bits.
 - One hex digit stands for **four** bits. The digits run 0 to 9, then A to F

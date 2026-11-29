@@ -31,7 +31,7 @@ through a door marked with the 奥 seal, each with a way back to where the
 reader left (README.md, "Oku"). The core path to the dojo always comes
 first; the rooms are for what is well worth knowing besides.
 
-Eight rooms are written (`pages/oku/`), each with something to do, and every
+Fifteen rooms are written (`pages/oku/`), each with something to do, and every
 program in them is run by `tools/check-rooms.py`:
 
 | room | the question | doors on |
@@ -44,6 +44,13 @@ program in them is run by `tools/check-rooms.py`:
 | `jumps` | What is a loop made of? | again |
 | `inside-a-program` | What is inside a program's file? | your program |
 | `by-hand` | Can you write the machine's instructions yourself? | the stack room |
+| `beyond-ascii` | How do 寺子屋 and é fit into bytes? | letters |
+| `byte-order` | Why is the 12 kept the wrong way round? | rows |
+| `sizes` | How many boxes does a number need? | rows |
+| `lists` | Where does a list find room to grow? | the heap |
+| `chance` | How does a machine roll a die? | sometimes |
+| `fingerprints` | How can you tell two files are the same without comparing them? | files |
+| `core-memory` | How is one ring among hundreds flipped, and how is it read? | the bit |
 
 Still open:
 
@@ -65,24 +72,20 @@ Still open:
 Rooms that could be written, in no order. Write one only when it can be a
 good room: a real question, answered truly, with something to do.
 
-- *Beads.* Letters beyond ASCII (UTF-8, and why a string's length is not
-  its letter count). Which end first (byte order; the rows page shows `0C`
-  first and does not say why). What a bead is made of: a switch, a gate, a
-  circuit that adds (likely a chain of rooms, or more than rooms).
-- *Names and kinds.* How big each kind is, and what fits. How Python's
-  whole numbers grow without limit. What a string really is: bytes and a
-  length.
-- *Strokes.* How fast is it: counting steps, timing a loop in each brush.
-  How print reaches the screen: asking the operating system. Where random
-  numbers come from.
-- *Shelves.* Who hands out heap boxes (an allocator). How Python tidies up
-  (counting references). What a list is underneath, and why adding at the
-  front is slow. Every program thinks it has all the memory (virtual
-  addresses).
-- *The desk.* What happens when you press Enter: finding the program,
-  starting it, its exit code. What a file is on the disk. Permissions.
-- *Changes.* How jj stores a change. What a fingerprint (a hash) is. How a
+- *Ready to write, needing nothing new.* How Python tidies up (counting
+  references). Who hands out heap boxes (Rust can show a freed box being
+  used again). How print reaches the screen: asking the operating system
+  directly (a deeper room off `by-hand`). How fast is it: timing a loop in
+  each brush, teaching comparison and not the numbers.
+- *Needing the real terminal, so only where there are pods.* What happens
+  when you press Enter: finding the program, starting it, its exit code.
+  What a file is on the disk. Permissions. How jj stores a change. How a
   merge decides, and why some disagreements cannot be settled by a machine.
+- *Needing a new device.* What a bead is made of: a switch, a gate, a
+  circuit that adds, with gates the student wires. The best candidate for
+  more than a room.
+- *Probably for a higher school.* Every program thinks it has all the
+  memory (virtual addresses): little a student can do from inside a pod.
 - *Belonging to no page.* The people: Hopper and the first compiler, the
   loom cards, why a bug is called a bug. The same small program in five
   languages. Compiler and interpreter: why there are two brushes at all.

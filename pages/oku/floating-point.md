@@ -175,7 +175,7 @@ change = paid - price
 print(change == 0.3)
 ```
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A float is 64 beads, with columns worth a half, a quarter, an eighth.
   Most numbers with a point do not fit exactly, and the nearest one is kept.

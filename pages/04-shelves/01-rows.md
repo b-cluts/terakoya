@@ -68,6 +68,10 @@ This is the full meaning of the sentence from the kinds page: *a type is a
 way of reading beads*. The type says how many boxes to take, and what they
 mean together.
 
+::: oku byte-order
+Why is the 12 kept the wrong way round?
+:::
+
 ## Addresses are numbers too
 
 An address is a number, so it can be written down in beads like any other. A
@@ -90,6 +94,10 @@ as "a note of where to look".
 
 When you see an address written out, it will be in hex, and it will look
 something like `0x7ffd4a3c91b0`. It is only a box number.
+
+::: oku sizes
+How many boxes does a number need, and how far can it count?
+:::
 
 ## Who decides which boxes?
 
@@ -160,7 +168,7 @@ puzzles you, ask where the value is and who is keeping its address. Much of
 what looks like magic stops looking like it.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - **Memory** is a long row of boxes, one byte each.
 - Each box has a number, its **address**.

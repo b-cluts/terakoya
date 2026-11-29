@@ -174,7 +174,7 @@ person and useless in a pipe. `greet.py` chats, and `double.py` does not.
 Most of the tools you will come to rely on are like `double.py`.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A program is a **file** of text. A Python program's name ends in `.py`.
 - `python3 name.py` runs it.

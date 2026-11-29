@@ -186,7 +186,7 @@ you have understood it. If you are wrong, you have found the exact thing you
 did not understand, which is worth more.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - One instruction is called a **statement**, and ends with `;`.
 - The machine begins at the top of `main` and carries out statements **in

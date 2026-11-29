@@ -141,7 +141,7 @@ The edge is real, and it has cost a great deal.
   themselves in 1901. Most have been moved to 64 beads by now, which is
   enough for some hundreds of thousands of millions of years.
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Make the leftmost column worth minus its usual value, and beads can go
   below zero. That is two's complement.

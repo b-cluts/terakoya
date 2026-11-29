@@ -95,6 +95,12 @@ markdown, a page can use these blocks:
     The master's model. Also: copy, vary, master.
     :::
 
+Where a page ends with what its reader should take away, that section is
+headed `## <span lang="ja">心得</span> kokoroe · to carry with you`
+(*kokoroe*: what the heart has grasped, the word for the precepts on a
+dojo's wall). The jj pages end on the master's word and have no such
+section.
+
 A fenced code block whose language is `python-cell` or `rust-cell` becomes a
 box the reader can edit and run. Leave it empty for the reader to fill. A
 plain `python` or `text` block stays a read-only listing.
@@ -167,6 +173,12 @@ on the line before it what comes of running it as it stands
 (`<!-- prints: ^42\n$ -->` or `<!-- fails: IndexError -->`). The comment
 does not show on the page; `tools/check-rooms.py` and `tools/smoke.py` hold
 the room to it.
+
+`<tera-core size="4"></tera-core>` is a patch of core memory to practise
+on: rings on wires, where half a pulse turns nothing and two halves turn
+the one ring at the crossing. With `read` it shows the sense wire and reads
+a ring the way it was really read, by wiping it. Its attributes are at the
+top of `assets/js/core.js`.
 
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes

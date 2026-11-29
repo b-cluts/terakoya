@@ -175,7 +175,7 @@ so the bead worth one is the only thing that can make the total odd.
 How can beads mean a number below zero?
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Each bead you add **doubles** the number of patterns.
 - Each column is worth **twice** the column to its right: 1, 2, 4, 8, and

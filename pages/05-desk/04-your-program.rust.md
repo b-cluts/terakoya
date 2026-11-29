@@ -225,7 +225,7 @@ person and useless in a pipe. Most of the tools you will come to rely on stay
 silent until they have an answer.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A program is a **file** of text. A Rust program's name ends in `.rs`.
 - `rustc name.rs` **compiles** it, checking it and making a new file the

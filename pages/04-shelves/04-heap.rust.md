@@ -118,6 +118,10 @@ before the program runs.
 That answer comes with rules about owners, and they are what Rust is known
 for. They are the next two pages.
 
+::: oku lists
+A list has neighbours on both sides. So where does it find room to grow?
+:::
+
 ## Outlasting a call
 
 Here is the other thing the heap is for.
@@ -204,7 +208,7 @@ Counting from zero trips everyone for a while. It helps to read `marks[2]` as
 "two steps along from the start" and not as "the second one".
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - **The heap** is room handed out on request, for as long as it is wanted.
 - The value goes on the heap. The name holds its **address**, drawn as →.

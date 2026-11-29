@@ -98,6 +98,10 @@ print the word `clap`. The others are printed alone.
 The first few lines should be `1`, `2`, `3 clap`, `4`.
 :::
 
+::: oku chance
+A machine only follows rules. So how does it roll a die?
+:::
+
 ## More than two ways
 
 For three or more cases, put `elif` between the `if` and the `else`. It is
@@ -205,7 +209,7 @@ value just before the `if`, and read the question aloud with that value in
 it. The answer is usually plain at once.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - `if question:` does its body only when the answer is `True`.
 - `else:` takes every other case. One of the two always happens.

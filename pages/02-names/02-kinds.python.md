@@ -164,7 +164,7 @@ When a program does something odd with a value, the first question is always
 the same: what type is it? Ask with `type(...)`. Do not guess.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Every value has a **type**, which says how its beads are to be read.
 - Three to begin with: `int` for whole numbers, `str` for text, `bool` for

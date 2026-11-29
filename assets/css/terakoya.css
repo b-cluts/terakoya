@@ -906,3 +906,56 @@ nav.oku-ways a { color: var(--oku); }
 .tera-trace.machine .name code { white-space: nowrap; }
 
 @media print { .oku-door, .oku-ways { display: none; } }
+
+/* ---------------------------------------------------- a patch of core memory */
+
+.tera-core {
+  display: block;
+  margin: 1.5rem 0;
+  padding: 0.9rem 1rem 0.8rem;
+  border: 2px solid var(--wood);
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 0.92rem;
+}
+.tera-core svg { display: block; width: 100%; max-width: 19rem; margin: 0 auto 0.6rem; overflow: visible; }
+.tera-core .wire { stroke-width: 2; transition: stroke 0.2s, stroke-width 0.2s; }
+.tera-core .wire.across { stroke: #3f7d5b; }
+.tera-core .wire.down { stroke: var(--ink-soft); }
+.tera-core .wire.chosen { stroke-width: 4; }
+.tera-core .wire.live { stroke: var(--seal); stroke-width: 5; }
+.tera-core .sense { fill: none; stroke: var(--seal); stroke-width: 1.5; opacity: 0.55; stroke-linejoin: round; transition: opacity 0.2s, stroke-width 0.2s; }
+.tera-core .sense.kicked { opacity: 1; stroke-width: 4; }
+.tera-core .ring circle { fill: var(--paper); stroke: var(--bead); stroke-width: 6; transition: fill 0.3s, stroke 0.3s; }
+.tera-core .ring text { font-family: var(--mono); font-size: 13px; fill: var(--ink); pointer-events: none; }
+.tera-core .ring.one circle { fill: var(--bead-up); stroke: var(--bead); }
+.tera-core .ring.one text { fill: var(--paper); }
+.tera-core .ring.crossed circle { stroke: var(--seal); }
+.tera-core .ring.live circle { animation: core-stir 0.3s ease-in-out 3; }
+.tera-core .ring.turned circle { animation: core-turn 0.8s ease-out; }
+@keyframes core-stir { 50% { stroke-width: 8; } }
+@keyframes core-turn { 0% { stroke-width: 12; } 100% { stroke-width: 6; } }
+.tera-core .end { cursor: pointer; }
+.tera-core .end circle { fill: var(--paper-deep); stroke: var(--wood); stroke-width: 1.5; }
+.tera-core .end text { font-size: 13px; fill: var(--ink); pointer-events: none; }
+.tera-core .end.chosen circle { fill: var(--seal); stroke: var(--seal); }
+.tera-core .end.chosen text { fill: var(--paper); }
+.tera-core .end:focus-visible { outline: none; }
+.tera-core .end:focus-visible circle { stroke: var(--seal); stroke-width: 3; }
+.tera-core .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.tera-core button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tera-core button:disabled { opacity: 0.4; cursor: default; }
+.tera-core .say { margin: 0.8rem 0 0.2rem; min-height: 4.8em; }
+.tera-core .note { margin: 0; min-height: 1.5em; color: var(--seal); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .tera-core .ring.live circle, .tera-core .ring.turned circle { animation: none; }
+}

@@ -157,9 +157,9 @@ at a time.
 
 So when a Python function is called, there is a frame for it, exactly as the
 stack page drew it: it holds the function's names and remembers where to go
-back to. But the interpreter keeps that frame as a value of its own, in
-another part of memory (the heap, which the path comes to soon), and keeps
-track of which frame is on top. It is last on and first off
+back to. But that frame is not on the machine's stack. The interpreter
+keeps Python's frames in a stretch of memory it sets aside for them, and
+keeps track itself of which frame is on top. It is last on and first off
 because the interpreter makes it so.
 
 Underneath, the interpreter is itself a program made of the machine's
@@ -167,7 +167,7 @@ instructions, with a stack like the ones above. So a Python program has
 both: the frames you can see, kept by the interpreter, and beneath them the
 interpreter's own.
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 Nothing here is needed for the pages ahead. If you keep anything, keep this:
 

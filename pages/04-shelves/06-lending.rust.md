@@ -225,7 +225,7 @@ the message, find the two loans it names, and ask which of them should have
 ended sooner.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - `&value` **lends** a value. The borrower gets a note of where it is, and
   owns nothing.

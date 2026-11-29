@@ -125,7 +125,7 @@ back.
 Now change the `while` into an `if` (it will run the body once at most) and
 run it again. Which of the two jumps has gone?
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - The machine has a comparison and a jump. `if`, `else`, `while` and `for`
   are all built from them.

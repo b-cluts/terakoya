@@ -164,7 +164,7 @@ was compiled for a made-up processor, with instructions of its own, which
 every browser knows how to carry out. That is how the same Python runs in
 any browser on any real machine.
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A language can let you write the processor's instructions directly. Rust
   does, inside `asm!` and `unsafe`.

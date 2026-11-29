@@ -161,7 +161,11 @@ Type `寺` into the box above and count its bytes. You will meet Unicode
 properly another day. For now it is enough to know that the idea has not
 changed: a table, agreed on by everyone, that turns characters into numbers.
 
-## What to keep
+::: oku beyond-ascii
+How do 寺子屋 and é fit into bytes?
+:::
+
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A computer stores a letter by storing a **number** from an agreed table.
 - The table almost everything uses is **ASCII**. In it, A is 65, or `0x41`.

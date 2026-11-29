@@ -234,7 +234,7 @@ one too early or stops one too late. Trace the first turn and the last turn
 by hand. The middle looks after itself.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A **loop** repeats its **body**, the statements between its curly brackets.
 - `for name in 0..n { }` goes round `n` times, with the name holding 0, then

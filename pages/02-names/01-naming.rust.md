@@ -193,7 +193,7 @@ and say what each name holds after each line. That is not a beginner's trick.
 Everybody who writes programs does it.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A **program** is writing that tells the machine what to do, one line at a
   time, top to bottom.

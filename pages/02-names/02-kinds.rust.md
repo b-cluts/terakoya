@@ -178,7 +178,7 @@ the same: what type is it? In Rust you can always find out, because you can
 write the type down yourself and see whether Rust agrees.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Every value has a **type**, which says how its beads are to be read.
 - In Rust a name has one type, fixed before the program runs.

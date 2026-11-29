@@ -201,7 +201,7 @@ What changes with practice is how long you spend alarmed before you start
 reading. Bring that down to nothing.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - An **error message** is the machine telling you what does not fit. It is
   help, not blame.

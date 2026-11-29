@@ -238,7 +238,7 @@ and the line where you used the old name. Decide which of the two you did not
 mean.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Every heap value has exactly **one owner**.
 - `let b = a;` on a `String` or a `Vec` **moves** it: `b` becomes the owner,

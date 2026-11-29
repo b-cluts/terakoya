@@ -186,7 +186,7 @@ down: one line of paper for each call that has not yet returned, newest at
 the top. People who have written programs for thirty years still do this.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Each call to a function gets a **frame**: a shelf holding its parameters
   and its own names.

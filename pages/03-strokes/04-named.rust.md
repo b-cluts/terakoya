@@ -283,7 +283,7 @@ Give a function a name that says what it hands back or what it does:
 function, it is probably doing two things, and wants to be two functions.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A **function** is a set of statements with a name. `main` is the one the
   machine calls to begin.

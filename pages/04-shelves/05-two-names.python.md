@@ -193,7 +193,7 @@ When a list changes and you cannot see who changed it, look for a second name
 leading to it. It is nearly always an alias you forgot you had made.
 :::
 
-## What to keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A name holds a note of where its value is. `b = a` copies the **note**, not
   the value.

@@ -168,7 +168,7 @@ been doing for you all along.
 They are for working on many small numbers at once, side by side, and not
 for one enormous one.)
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A shift left doubles and a shift right halves. A rotation loses nothing.
 - *And* keeps, *or* raises, *xor* swaps: each with a mask that says which

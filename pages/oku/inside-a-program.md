@@ -137,7 +137,7 @@ make. Rust does the turning once, beforehand, for one kind of machine, and
 the result runs fast. Python does it every time, wherever it is, and the
 result runs anywhere.
 
-## What you might keep
+## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - A compiled program is a file of bytes: instructions, fixed values, and a
   table of contents saying where each is.
