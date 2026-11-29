@@ -87,6 +87,11 @@ struct Front {
     /// A side path: a page the reader may walk past without losing the thread.
     #[serde(default)]
     side_path: bool,
+    /// A page to look things up in, with nothing on it to practise. It has
+    /// its place in the pager and the lists, but it is no page of the
+    /// copybook: it is never filled, counted or reported.
+    #[serde(default)]
+    reference: bool,
 }
 
 /// An oku room: a page off the path, reached through doors (`::: oku name`).
@@ -539,7 +544,9 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
     // later page written only for the other brush does not count.
     let more = slots[s + 1..].iter().any(|later| {
         later.subject == slot.subject
-            && later.variants.iter().any(|&v| page.lang.is_none() || pages[v].lang.is_none() || pages[v].lang == page.lang)
+            && later.variants.iter().any(|&v| {
+                !pages[v].front.reference && (page.lang.is_none() || pages[v].lang.is_none() || pages[v].lang == page.lang)
+            })
     });
     let offer = if !more && checked.contains(&slot.subject) {
         format!(
@@ -570,11 +577,18 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
         }
         None => String::new(),
     };
-    let side = if page.front.side_path { "<p class=\"side-path\">a side path</p>\n" } else { "" };
+    let side = if page.front.reference {
+        "<p class=\"side-path\">for looking things up</p>\n"
+    } else if page.front.side_path {
+        "<p class=\"side-path\">a side path</p>\n"
+    } else {
+        ""
+    };
+    // A page of the copybook says which. A reference page is not one.
+    let mark = if page.front.reference { String::new() } else { format!(" data-page=\"{}\"", page_id(page)) };
     let main = format!(
-        "<article class=\"page\" data-page=\"{}\">\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n{offer}\
+        "<article class=\"page\"{mark}>\n{side}<h1>{}</h1>\n<p class=\"lede\">{}</p>\n{brushes}{}</article>\n{offer}\
          <nav class=\"pager\">{}{}</nav>\n",
-        page_id(page),
         esc(&page.front.title),
         esc(&page.front.summary),
         page.body,
@@ -592,6 +606,9 @@ fn page_id(page: &Page) -> &str {
 /// A link to a page, carrying what the copybook script needs to mark it.
 fn page_link(page: &Page, text: &str) -> String {
     let lang = page.lang.map(|l| format!(" data-lang=\"{l}\"")).unwrap_or_default();
+    if page.front.reference {
+        return format!("<a href=\"{}\">{text}</a>", page.href);
+    }
     let side = if page.front.side_path { " data-side" } else { "" };
     format!("<a href=\"{}\" data-page=\"{}\"{lang}{side}>{text}</a>", page.href, page_id(page))
 }
@@ -624,7 +641,13 @@ fn page_list(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
                         .collect();
                     format!("{} <span class=\"brushes\">{}</span>", esc(&first.front.title), each.join(" · "))
                 };
-                let side = if first.front.side_path { " <span class=\"side-path\">a side path</span>" } else { "" };
+                let side = if first.front.reference {
+                    " <span class=\"side-path\">for looking things up</span>"
+                } else if first.front.side_path {
+                    " <span class=\"side-path\">a side path</span>"
+                } else {
+                    ""
+                };
                 main.push_str(&format!(
                     "<li>{links}{side}<span class=\"summary\">{}</span></li>\n",
                     esc(&first.front.summary)
@@ -655,6 +678,7 @@ fn manifest_json(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String
     let list: Vec<serde_json::Value> = slots
         .iter()
         .flat_map(|slot| slot.variants.iter().map(move |&p| (slot.subject, &pages[p])))
+        .filter(|(_, page)| !page.front.reference)
         .map(|(subject, page)| {
             serde_json::json!({
                 "id": page_id(page),

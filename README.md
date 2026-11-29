@@ -180,6 +180,11 @@ the one ring at the crossing. With `read` it shows the sense wire and reads
 a ring the way it was really read, by wiping it. Its attributes are at the
 top of `assets/js/core.js`.
 
+A page whose front matter says `reference = true` is for looking things
+up: it has its place in the pager and the lists, but it is no page of the
+copybook, so it needs nothing to practise on and is never filled, counted
+or reported. The jj subject ends with one, holding every command.
+
 Devices are written as HTML elements, for example
 `<tera-soroban bits="8" show="places value"></tera-soroban>`. Its attributes
 are documented at the top of `assets/js/soroban.js`.

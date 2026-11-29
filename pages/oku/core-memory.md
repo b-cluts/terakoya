@@ -134,7 +134,7 @@ still called a **core dump**.
 
 The other is the idea you just used: memory as a grid, in which a row and
 a column together choose one place. The memory in a machine today is laid
-out the same way. The rings have become parts too small to see, and they
+out the same way. The rings have become parts too small to see, they
 are no longer magnets, and you would find the grid at once.
 
 One thing has been lost. A ring keeps its direction with the power off.

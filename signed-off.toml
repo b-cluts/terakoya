@@ -1,2 +1,10 @@
 # Pages their master has read and signed off. Written by tools/signoff.py;
 # see the top of that file. Each fingerprint is of a file as it was read.
+
+["01-beads/01-the-bit.md"]
+signed = "2026-11-29"
+"pages/01-beads/01-the-bit.md" = "2ee24da225cd5508"
+
+["oku/core-memory.md"]
+signed = "2026-11-29"
+"pages/oku/core-memory.md" = "2e544117b897a311"

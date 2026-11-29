@@ -106,6 +106,11 @@ disagree. Each page's task has been done at the real terminal on the Pi by
 the browser test, and against jj on a desk machine by
 `tools/check-terms.py`.
 
+A sixteenth page teaches nothing new: it holds every command from the
+fifteen in one place, for looking things up, and is no page of the
+copybook. The jj pages have no kokoroe sections, by ruling (2026-11-30):
+they end on the master's word, and that page does the remembering.
+
 On the last two pages the student has a classmate, played by the desk: a script
 on the practice shelf that adds a change of its own when the student's push
 arrives. So fetching, a refused push and the fork that follows are all met
