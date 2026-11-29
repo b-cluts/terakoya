@@ -774,3 +774,8 @@ table.roster td.page-ahead::before { content: "○ "; }
 }
 .selfcheck .check-result { outline: none; margin-top: 1.5rem; padding-top: 0.5rem; border-top: 1px solid var(--rule); }
 @media print { .self-check { display: none; } }
+
+/* The shihan's roster: who is at a desk (a pod of their own) just now. */
+.shihan .desks { margin-top: 2.5rem; }
+.shihan .desks .desk-count { color: var(--ink-soft); }
+.shihan .desks table.roster td:last-child { width: auto; font-size: 0.8rem; color: var(--ink-soft); }

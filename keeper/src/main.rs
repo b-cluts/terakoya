@@ -20,7 +20,8 @@
 //! program, or opening a terminal, starts the pod if need be. The other
 //! terminal requests only reach a pod that is already there, so a window
 //! left open in a browser does not bring a removed pod back, and does not
-//! count as the student being busy. `GET /healthz` says "ok".
+//! count as the student being busy. `GET /healthz` says "ok", and
+//! `GET /desks` lists who has a pod just now, for the shihan's pages.
 //!
 //! HOW IT TALKS TO THE CLUSTER. It speaks plain HTTP to `kubectl proxy`,
 //! which runs beside it in the same pod and holds the pod's credentials. So
@@ -231,7 +232,13 @@ struct Place {
     /// Requests now using this place. While there are any, the pod is not
     /// taken away.
     busy: AtomicUsize,
+    /// Those of them that are the student doing something: a program
+    /// running, a key pressed. A terminal window merely waiting for output
+    /// is not among these.
+    working: AtomicUsize,
     last_used: Mutex<Instant>,
+    /// When the student was given this place (or when this keeper found it).
+    since: Instant,
 }
 
 #[derive(Clone)]
@@ -300,7 +307,9 @@ impl Keeper {
                 Arc::new(Place {
                     pod: Mutex::new(Some(Pod { name: found.name, address: None })),
                     busy: AtomicUsize::new(0),
+                    working: AtomicUsize::new(0),
                     last_used: Mutex::new(Instant::now()),
+                    since: Instant::now(),
                 }),
             );
             kept += 1;
@@ -325,7 +334,9 @@ impl Keeper {
         let place = Arc::new(Place {
             pod: Mutex::new(None),
             busy: AtomicUsize::new(1),
+            working: AtomicUsize::new(0),
             last_used: Mutex::new(Instant::now()),
+            since: Instant::now(),
         });
         places.insert(key(kind, student), place.clone());
         Ok(place)
@@ -397,6 +408,9 @@ impl Keeper {
             Err(Trouble::Full) => return full(),
             Err(_) => return answer(410, "your desk has been put away"),
         };
+        if counts {
+            place.working.fetch_add(1, Ordering::SeqCst);
+        }
         let mut last = answer(503, "your desk could not be made ready");
         // Twice: a pod that has gone away since last time is replaced once.
         for _ in 0..2 {
@@ -436,6 +450,7 @@ impl Keeper {
         }
         if counts {
             *place.last_used.lock().unwrap() = Instant::now();
+            place.working.fetch_sub(1, Ordering::SeqCst);
         }
         place.busy.fetch_sub(1, Ordering::SeqCst);
         // A place with no pod holds a desk for nobody: give it back.
@@ -470,6 +485,31 @@ impl Keeper {
         taken.len()
     }
 
+    /// Who has a desk just now, for the shihan's pages: the site asks, and
+    /// shows it behind the shihan's key. Names of pods and of students, how
+    /// long each has had theirs and how long since they last used it.
+    fn desks(&self) -> (u16, Vec<u8>) {
+        let places = self.places.lock().unwrap();
+        let mut desks: Vec<Value> = places
+            .iter()
+            .map(|(whose, place)| {
+                let (kind, student) = whose.split_once('\0').unwrap_or(("", whose));
+                json!({
+                    "student": student,
+                    "kind": kind,
+                    // Not waited for: a pod being started is simply not named yet.
+                    "pod": place.pod.try_lock().ok().and_then(|pod| pod.as_ref().map(|p| p.name.clone())),
+                    "idle": place.last_used.lock().unwrap().elapsed().as_secs(),
+                    "since": place.since.elapsed().as_secs(),
+                    "busy": place.working.load(Ordering::SeqCst) > 0,
+                })
+            })
+            .collect();
+        desks.sort_by(|a, b| (a["student"].as_str(), a["kind"].as_str()).cmp(&(b["student"].as_str(), b["kind"].as_str())));
+        let answer = json!({ "max": self.max_pods, "idle_after": self.idle.as_secs(), "desks": desks });
+        (200, answer.to_string().into_bytes())
+    }
+
     /// `path` is the path with its query, as it is to be passed on.
     fn handle(&self, method: &str, path: &str, student: Option<&str>, body: &[u8]) -> (u16, Vec<u8>) {
         let ok = |s: &&str| !s.is_empty() && s.len() <= 100 && !s.chars().any(|c| c.is_control());
@@ -477,6 +517,7 @@ impl Keeper {
         let bare = path.split('?').next().unwrap_or("");
         let (kind, start, counts) = match (method, bare) {
             ("GET", "/healthz") => return (200, b"\"ok\"".to_vec()),
+            ("GET", "/desks") => return self.desks(),
             ("POST", "/api/run") => ("rust", true, true),
             ("POST", "/api/term/open") => ("jj", true, true),
             // A window waiting for output is not the student doing anything.
@@ -886,6 +927,30 @@ mod tests {
         term(&k, "POST", "input", "hana");
         std::thread::sleep(Duration::from_millis(70));
         assert_eq!(k.reap(), 0);
+    }
+
+    #[test]
+    fn the_desks_in_use_can_be_listed() {
+        let cluster = Pretend::new(10);
+        let k = keeper(&cluster, 7, Duration::from_secs(600));
+        run(&k, "taro");
+        run(&k, "hana");
+        term(&k, "POST", "open", "hana");
+        let (status, body) = k.handle("GET", "/desks", None, b"");
+        assert_eq!(status, 200);
+        let got: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!((got["max"].as_u64(), got["idle_after"].as_u64()), (Some(7), Some(600)));
+        let seen: Vec<(String, String)> = got["desks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| (d["student"].as_str().unwrap().to_string(), d["kind"].as_str().unwrap().to_string()))
+            .collect();
+        let want = [("hana", "jj"), ("hana", "rust"), ("taro", "rust")].map(|(s, k)| (s.to_string(), k.to_string()));
+        assert_eq!(seen, want);
+        let first = &got["desks"][0];
+        assert!(first["pod"].as_str().unwrap().starts_with("jj-"));
+        assert_eq!((first["busy"].as_bool(), first["idle"].as_u64().map(|s| s < 5)), (Some(false), Some(true)));
     }
 
     #[test]

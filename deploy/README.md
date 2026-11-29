@@ -269,8 +269,13 @@ terminal on a page and removed after 15 minutes without a keystroke; a
 browser window left open does not keep it. Both kinds count toward the cap
 of 30.
 
-`kubectl -n terakoya-students get pods -L terakoya/kind` shows who has a pod,
-and of which kind. The annotation
+The shihan's roster page says who is at a desk now: how many of the 30 are
+taken, and for each one the student, the kind, how long they have had it and
+when they last used it. A student's own page says the same of them. (After
+the keeper itself restarts, "has had it" counts from the restart.)
+
+`kubectl -n terakoya-students get pods -L terakoya/kind` shows the same from
+the cluster's side. The annotation
 `terakoya/student-id` on each says whose it is.
 
 Without the door there is no trustworthy name to give a pod to, so

@@ -341,6 +341,15 @@ def main():
         check("and with a wrong key", outside("/shihan/", {**signed, **basic("not-the-key-at-all")})[0], 401)
         roster = outside("/shihan/", {**signed, **basic(KEY)})
         check("with the key they open", roster[0], 200)
+        if "Desks in use now" in roster[2]:
+            desks = roster[2].split("Desks in use now")[1]
+            check("the roster says how many desks are taken, and of how many", desks, lambda t: " of 30 taken" in t)
+            check("and who is at one: both students, at a Rust desk and at a jj terminal",
+                  desks, lambda t: "hana@example.org" in t and "taro@example.org" in t and "<td>Rust</td>" in t and "<td>jj terminal</td>" in t)
+            one = outside("/shihan/student?id=" + desks.split("student?id=")[1].split('"')[0], {**signed, **basic(KEY)})
+            check("a student's own page says they are at a desk now", one[2], lambda t: "At a desk now:" in t)
+        else:
+            print("skip the desks: this door has no keeper behind it")
         check("the roster has both, under the names the door gave",
               roster[2], lambda t: "hana@example.org<" in t and "taro@example.org<" in t and "Someone Else" not in t)
 

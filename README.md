@@ -193,6 +193,9 @@ to everyone. The key must be at least 16 characters. The server speaks plain
 HTTP, so put TLS in front of it before the key crosses a network you do not
 trust.
 
+Where each student has a pod of their own (below), the roster also says
+who is at a desk now and how many are taken.
+
 **The ledger** is `ledger.jsonl`, one line per event, only ever added to:
 `named`, `page_begun`, `page_filled`. Keep it on storage that lasts. It
 holds page ids, times and names, and nothing a student wrote. The roster

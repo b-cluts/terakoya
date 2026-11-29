@@ -73,8 +73,9 @@ Still open:
 - **GitLab sign-in**, inside the airgap. The door is built and tried against
   a stand-in; it has never met a real GitLab.
 - **https**, which the sign-in cookie needs before real use.
-- **Showing the shihan the pods**: who has one now, and how full the
-  school is. Today that is `kubectl` only.
+- **Showing the shihan the pods: done** (2026-11-29). The roster says who
+  is at a desk now. Not done: letting the shihan put a desk away from the
+  page.
 - **A second Pi**, and a registry on the cluster so images need not be
   carried to each Pi by hand.
 - **A name of its own** for the school on the home network.

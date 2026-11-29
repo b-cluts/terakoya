@@ -554,13 +554,19 @@ impl App {
             resp.headers.push(("WWW-Authenticate", "Basic realm=\"terakoya shihan\", charset=\"UTF-8\"".into()));
             return resp;
         }
+        // Asked before the ledger is taken: the keeper may be slow to answer,
+        // and students' reports must not wait on it.
+        let desks = match req.path.as_str() {
+            "/shihan" | "/shihan/" | "/shihan/student" => self.desks(),
+            _ => Desks::None,
+        };
         let ledger = self.ledger.lock().unwrap();
         match req.path.as_str() {
-            "/shihan" | "/shihan/" => Resp::html(200, self.roster(&ledger.book)),
+            "/shihan" | "/shihan/" => Resp::html(200, self.roster(&ledger.book, &desks)),
             "/shihan/student" => {
                 let id = query(&req.query, "id").unwrap_or_default();
                 match ledger.book.students.get(&id) {
-                    Some(student) => Resp::html(200, self.one(&id, student)),
+                    Some(student) => Resp::html(200, self.one(&id, student, &desks)),
                     None => Resp::html(404, shell("No such copybook", "<p>The ledger has no copybook by that id.</p>")),
                 }
             }
@@ -588,7 +594,94 @@ impl App {
             .any(|p| p.lang.as_deref() == Some(brush) && student.pages.contains_key(&p.id))
     }
 
-    fn roster(&self, book: &Book) -> String {
+    /// Who has a pod of their own just now, as the keeper tells it.
+    fn desks(&self) -> Desks {
+        let Some(runner) = &self.runner else { return Desks::None };
+        // Only where a door names the students is there a keeper to ask; a
+        // lone runner shared by all has no desks to list.
+        if self.user_header.is_none() {
+            return Desks::Shared;
+        }
+        let told = ask_runner(runner, "GET", "/desks", None, b"")
+            .ok()
+            .filter(|(status, _)| *status == 200)
+            .and_then(|(_, body)| serde_json::from_slice::<serde_json::Value>(&body).ok());
+        let Some(told) = told else { return Desks::Unknown };
+        let list = told["desks"]
+            .as_array()
+            .map(|desks| {
+                desks
+                    .iter()
+                    .filter_map(|d| {
+                        Some(Desk {
+                            student: d["student"].as_str()?.to_string(),
+                            kind: d["kind"].as_str()?.to_string(),
+                            pod: d["pod"].as_str().map(String::from),
+                            idle: d["idle"].as_u64()?,
+                            since: d["since"].as_u64()?,
+                            busy: d["busy"].as_bool().unwrap_or(false),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Desks::Own {
+            max: told["max"].as_u64().unwrap_or(0),
+            idle_after: told["idle_after"].as_u64().unwrap_or(0),
+            list,
+        }
+    }
+
+    /// The part of the roster that says who is at a desk now.
+    fn desks_html(&self, book: &Book, desks: &Desks) -> String {
+        match desks {
+            Desks::None => String::new(),
+            Desks::Shared => "<section class=\"desks\"><h2>Desks</h2>\n<p>Rust programs here are run in one runner \
+                shared by all, so there are no desks of anyone's own to show.</p></section>\n"
+                .to_string(),
+            Desks::Unknown => "<section class=\"desks\"><h2>Desks</h2>\n<p>The keeper did not answer, so who has \
+                a desk just now cannot be shown. Students' work is not affected by this page failing.</p></section>\n"
+                .to_string(),
+            Desks::Own { max, idle_after, list } => {
+                let mut html = format!(
+                    "<section class=\"desks\"><h2>Desks in use now</h2>\n\
+                     <p class=\"desk-count\">{} of {max} taken. A desk is a pod of the student's own: one for Rust, \
+                     one for the jj terminal. It is put away after {} without use.</p>\n",
+                    list.len(),
+                    span(*idle_after)
+                );
+                if !list.is_empty() {
+                    html.push_str(
+                        "<table class=\"roster\">\n<thead><tr><th>Student</th><th>Desk</th><th>Has had it</th>\
+                         <th>Last used</th><th>Pod</th></tr></thead>\n<tbody>\n",
+                    );
+                    for desk in list {
+                        let who = match book.students.get(&desk.student) {
+                            Some(student) => format!(
+                                "<a href=\"/shihan/student?id={}\">{}</a>",
+                                esc(&desk.student),
+                                label(&desk.student, student)
+                            ),
+                            // At a desk, with nothing yet in the ledger.
+                            None => format!("<code>{}</code>", esc(&desk.student)),
+                        };
+                        html.push_str(&format!(
+                            "<tr><td>{who}</td><td>{}</td><td>{}</td><td>{}</td><td><code>{}</code></td></tr>\n",
+                            desk_name(&desk.kind),
+                            span(desk.since),
+                            if desk.busy { "in use this moment".to_string() } else { format!("{} ago", span(desk.idle)) },
+                            esc(desk.pod.as_deref().unwrap_or("being made ready")),
+                        ));
+                    }
+                    html.push_str("</tbody></table>\n");
+                }
+                html.push_str("</section>\n");
+                html
+            }
+        }
+    }
+
+    fn roster(&self, book: &Book, desks: &Desks) -> String {
         let mut rows: Vec<(&String, &Student)> = book.students.iter().collect();
         rows.sort_by(|a, b| b.1.last.cmp(&a.1.last));
         let mut main = format!(
@@ -620,11 +713,12 @@ impl App {
             }
             main.push_str("</tbody></table>\n");
         }
+        main.push_str(&self.desks_html(book, desks));
         main.push_str(CAVEAT);
         shell("The shihan's roster", &main)
     }
 
-    fn one(&self, id: &str, student: &Student) -> String {
+    fn one(&self, id: &str, student: &Student, desks: &Desks) -> String {
         let mut main = format!(
             "<p class=\"lede\">First seen {}, last seen {}.</p>\n<p><a href=\"/shihan/\">Back to the roster</a></p>\n",
             when(&student.first),
@@ -634,6 +728,16 @@ impl App {
             let (filled, of) = self.length(student, brush);
             let held = if self.holds(student, brush) { "" } else { " (no page opened in this brush)" };
             main.push_str(&format!("<p class=\"length\">{}: {filled} of {of} pages filled{held}</p>\n", esc(name)));
+        }
+        if let Desks::Own { list, .. } = desks {
+            for desk in list.iter().filter(|desk| desk.student == id) {
+                main.push_str(&format!(
+                    "<p class=\"length\">At a desk now: {}, for {}, last used {}.</p>\n",
+                    desk_name(&desk.kind),
+                    span(desk.since),
+                    if desk.busy { "this moment".to_string() } else { format!("{} ago", span(desk.idle)) }
+                ));
+            }
         }
         for letter in self.letters(student) {
             if letter["due"] == true {
@@ -670,6 +774,46 @@ impl App {
         main.push_str(CAVEAT);
         shell(&format!("The copybook of {}", label(id, student)), &main)
     }
+}
+
+/// What the keeper says of who has a pod of their own.
+enum Desks {
+    /// No runner at all: nothing to say.
+    None,
+    /// One runner shared by everybody.
+    Shared,
+    /// There is a keeper, and it did not answer.
+    Unknown,
+    Own { max: u64, idle_after: u64, list: Vec<Desk> },
+}
+
+struct Desk {
+    student: String,
+    kind: String,
+    pod: Option<String>,
+    /// Seconds since it was last used, and since the student was given it.
+    idle: u64,
+    since: u64,
+    busy: bool,
+}
+
+/// What a kind of pod is called on the shihan's pages.
+fn desk_name(kind: &str) -> String {
+    match kind {
+        "rust" => "Rust".to_string(),
+        "jj" => "jj terminal".to_string(),
+        other => esc(other),
+    }
+}
+
+/// A length of time, said roughly: "40 seconds", "12 minutes", "3 hours".
+fn span(seconds: u64) -> String {
+    let (n, unit) = match seconds {
+        0..=89 => (seconds, "second"),
+        90..=5399 => ((seconds + 30) / 60, "minute"),
+        _ => ((seconds + 1800) / 3600, "hour"),
+    };
+    format!("{n} {unit}{}", if n == 1 { "" } else { "s" })
 }
 
 const CAVEAT: &str = "<section class=\"keeping\"><h2>What this record is</h2>\n\
@@ -1288,6 +1432,74 @@ mod tests {
         let got = stand_in.join().unwrap();
         assert!(got.starts_with("GET /api/term/output?session=1&from=0 HTTP/1.0\r\n"), "{got}");
         assert!(got.contains("\r\nX-Terakoya-Student: hana\r\n"), "{got}");
+    }
+
+    /// A stand-in keeper that answers one request with `body`.
+    fn keeper_saying(body: &'static str) -> (String, std::thread::JoinHandle<String>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let thread = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut got = Vec::new();
+            let mut buf = [0u8; 1024];
+            while !got.ends_with(b"\r\n\r\n") {
+                let n = stream.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+            }
+            write!(stream, "HTTP/1.0 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+            String::from_utf8(got).unwrap()
+        });
+        (address, thread)
+    }
+
+    #[test]
+    fn the_shihan_sees_who_is_at_a_desk() {
+        let (address, keeper) = keeper_saying(
+            r#"{"max":30,"idle_after":900,"desks":[
+                {"student":"hana","kind":"jj","pod":"jj-1","idle":40,"since":700,"busy":false},
+                {"student":"hana","kind":"rust","pod":null,"idle":0,"since":2,"busy":true},
+                {"student":"newcomer","kind":"rust","pod":"rust-9","idle":5400,"since":7200,"busy":false}]}"#,
+        );
+        let mut app = app(Some("x-forwarded-user"));
+        app.runner = Some(address);
+        app.name_headers = vec!["x-name".into()];
+        let who = [("x-forwarded-user", "hana"), ("x-name", "Hana of Edo")];
+        app.handle(&req("POST", "/api/copybook/events", &who, r#"{"events":[{"kind":"page_begun","page":"beads/the-bit"}]}"#));
+
+        let roster = shihan(&app, "/shihan/");
+        assert!(keeper.join().unwrap().starts_with("GET /desks HTTP/1.0\r\n"));
+        assert!(roster.contains("3 of 30 taken"), "{roster}");
+        assert!(roster.contains("put away after 15 minutes without use"));
+        assert!(roster.contains(">Hana of Edo</a></td><td>jj terminal</td><td>12 minutes</td><td>40 seconds ago</td><td><code>jj-1</code>"));
+        assert!(roster.contains("<td>Rust</td><td>2 seconds</td><td>in use this moment</td><td><code>being made ready</code>"));
+        assert!(roster.contains("<code>newcomer</code></td><td>Rust</td><td>2 hours</td><td>2 hours ago</td>"), "one at a desk who is not yet in the ledger");
+
+        // And on the student's own page.
+        let (address, keeper) = keeper_saying(r#"{"max":30,"idle_after":900,"desks":[{"student":"hana","kind":"jj","pod":"jj-1","idle":40,"since":700,"busy":false}]}"#);
+        app.runner = Some(address);
+        let one = shihan(&app, "/shihan/student?id=hana");
+        keeper.join().unwrap();
+        assert!(one.contains("At a desk now: jj terminal, for 12 minutes, last used 40 seconds ago."), "{one}");
+    }
+
+    #[test]
+    fn the_roster_still_comes_when_the_keeper_does_not_answer() {
+        let mut app = app(Some("x-forwarded-user"));
+        let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().to_string();
+        app.runner = Some(gone);
+        assert!(shihan(&app, "/shihan/").contains("The keeper did not answer"));
+        // A lone shared runner, with no door: said plainly, and nobody is asked.
+        let mut plain = super::tests::app(None);
+        plain.runner = Some("127.0.0.1:1".into());
+        assert!(shihan(&plain, "/shihan/").contains("one runner shared by all"));
+        // No runner at all: nothing is said of desks.
+        assert!(!shihan(&super::tests::app(None), "/shihan/").contains("Desks"));
+    }
+
+    #[test]
+    fn lengths_of_time_are_said_roughly() {
+        assert_eq!([span(0), span(1), span(89), span(90), span(900), span(5399), span(5400), span(86400)],
+                   ["0 seconds", "1 second", "89 seconds", "2 minutes", "15 minutes", "90 minutes", "2 hours", "24 hours"]);
     }
 
     #[test]
