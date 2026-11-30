@@ -480,8 +480,8 @@ def copybook(b):
     check("copybook: the book marks pages filled and ahead", got[:4],
           ["page-filled", "page-filled", "page-ahead", "page-ahead"])
     check("copybook: it counts each brush for itself", got[4:], [
-        "With the Python brush: 3 of 19 pages filled.",
-        "With the Rust brush: 2 of 20 pages filled.",
+        "The first path, with the Python brush: 3 of 19 pages filled.",
+        "The first path, with the Rust brush: 2 of 20 pages filled.",
     ])
     b.js("localStorage.removeItem('copybook')")
 
@@ -682,15 +682,19 @@ def letter(b, get, name):
     b.go("/letter.html")
     got = b.js_async(LETTER)
     check("letter: none while pages are ahead", got,
-          lambda got: not got["letters"] and "not written yet" in got["state"] and "1 of " in got["state"])
+          lambda got: not got["letters"] and "No letter is written" in got["state"] and "1 of " in got["state"])
 
-    # Fill the rest of the Rust path by telling the ledger so, as the browser would.
+    # Fill the rest of the first path, in Rust, by telling the ledger so, as the browser would.
     manifest = json.loads(get("/manifest.json")[1])
-    path = [p["id"] for p in manifest["pages"] if p["lang"] in (None, "rust") and not p["side"]]
-    body = json.dumps({"events": [{"kind": "page_filled", "page": page} for page in path]}).encode()
-    request = urllib.request.Request(BASE + "/api/copybook/events", data=body, method="POST")
-    request.add_header("X-Copybook-Id", b.js("return localStorage.getItem('copybook-id')"))
-    urllib.request.urlopen(request, timeout=10).read()
+
+    def fill(way):
+        path = [p["id"] for p in manifest["pages"] if p["path"] == way and p["lang"] in (None, "rust") and not p["side"]]
+        body = json.dumps({"events": [{"kind": "page_filled", "page": page} for page in path]}).encode()
+        request = urllib.request.Request(BASE + "/api/copybook/events", data=body, method="POST")
+        request.add_header("X-Copybook-Id", b.js("return localStorage.getItem('copybook-id')"))
+        urllib.request.urlopen(request, timeout=10).read()
+
+    fill(0)
 
     b.go("/letter.html")
     got = b.js_async(LETTER)
@@ -703,6 +707,29 @@ def letter(b, get, name):
     b.go("/copybook.html")
     time.sleep(1)
     check("letter: the copybook points to it", b.js("return document.querySelector('.letter-due').hidden"), False)
+
+    # A branch has a letter of its own, to its own dojo.
+    branch = next((w for w, path in enumerate(manifest["paths"])
+                   if w and path["letter"] and any(p["path"] == w for p in manifest["pages"])), None)
+    if branch is None:
+        print("skip letter: no branch has a letter yet")
+        return
+    fill(branch)
+    b.go("/letter.html")
+    got = b.js_async(LETTER)
+    check("letter: a branch that is full has a letter of its own", len(got["letters"]), 2)
+    text = got["letters"][1] if len(got["letters"]) > 1 else ""
+    check("letter: it carries the name and names its path, and no brush", text,
+          lambda text: f"carried by {name}," in text and manifest["paths"][branch]["title"] in text
+          and "brush" not in text and "Receive them kindly" in text)
+    b.go("/copybook.html")
+    # The book's counts are the browser's own, and this browser filled none of the branch.
+    check("copybook: a branch is counted by itself",
+          b.js("return document.querySelector('.book-way:not([data-first]) .way-count').textContent"),
+          f"0 of {sum(1 for p in manifest['pages'] if p['path'] == branch)} pages filled.")
+    check("copybook: and the first path's count leaves the branch out",
+          b.js("return document.querySelector('[data-length=rust] .count').textContent"),
+          lambda said: f"of {sum(1 for p in manifest['pages'] if p['path'] == 0 and p['lang'] in (None, 'rust') and not p['side'])} pages" in said)
 
 
 def editor(b):
@@ -810,7 +837,13 @@ def oku(b):
     b.go("/oku/real-stack.html?from=https://example.com,nowhere/at-all")
     check("a trail that names nowhere known changes nothing", b.js(ways), ["../shelves/stack.rust.html#door-real-stack"])
     b.go("/index.html")
-    check("the index lists the rooms", b.js("return document.querySelectorAll('.oku-list li a').length > 0"), True)
+    check("the front page leads to the rooms", b.js("return document.querySelector('.oku-way a').getAttribute('href')"), "oku/index.html")
+    check("a path not yet written is shown with nothing to follow",
+          b.js("return [...document.querySelectorAll('.way-ahead')].every((w) => w.closest('.ways-ahead') && !w.querySelector('a'))"), True)
+    check("and a path that is written can be opened",
+          b.js("return document.querySelectorAll('.way:not(.way-ahead) h2 a').length >= 2"), True)
+    b.go("/oku/index.html")
+    check("the rooms have a page that lists them", b.js("return document.querySelectorAll('.oku-list li a').length > 0"), True)
 
 
 ROOM_BOX = re.compile(r"(?:^<!-- (prints|fails): (.*?) -->\n)?^```(python|rust)-cell\n", re.S | re.M)

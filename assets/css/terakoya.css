@@ -222,8 +222,59 @@ tera-soroban.met .frame { border-color: var(--seal); }
 
 /* ---------------------------------------------------------------- index */
 
-.subject h2 { margin-top: 2.25rem; }
+.subject h2, .subject h3 { margin-top: 2.25rem; }
 .subject > p { color: var(--ink-soft); }
+.book-way > h2 { margin-top: 3rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--rule); }
+.book-way .subject h3 { margin-top: 1.75rem; font-size: 1.05rem; }
+.page > .ahead { font-size: 0.9rem; font-style: italic; color: var(--ink-soft); }
+
+/* ------------------------------------------------- the foot of the path */
+
+/* A path: its character in the margin like a seal, and its words beside. */
+.way {
+  display: flex;
+  gap: 1.1rem;
+  align-items: flex-start;
+  margin: 1.25rem 0;
+  padding: 1rem 1.1rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.way-kanji {
+  flex: none;
+  width: 2.6rem;
+  font-size: 2rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--seal);
+}
+.way-body { min-width: 0; }
+.way h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+.way h2 a { color: var(--ink); text-decoration-color: var(--rule); }
+.way h2 a:hover, .way h2 a:focus-visible { text-decoration-color: var(--seal); }
+.way p { margin: 0 0 0.5rem; }
+.way-subjects, .way-note, .way-length { font-size: 0.88rem; color: var(--ink-soft); }
+.way-note { font-style: italic; }
+.way .way-length { margin-bottom: 0; }
+.way-facts { margin: 0 0 0.5rem; font-size: 0.88rem; }
+.way-facts div { display: flex; gap: 0.6rem; }
+.way-facts dt { flex: none; width: 4.6rem; color: var(--ink-soft); }
+.way-facts dd { margin: 0; }
+/* The first path stands a little larger than its branches. */
+.front > .way:first-of-type { background: var(--paper-deep); border-color: var(--wood); }
+.front > .way:first-of-type h2 { font-size: 1.35rem; }
+.front > .way:first-of-type .way-kanji { font-size: 2.4rem; }
+/* Still to come: dimmed and set apart, with nothing to follow. */
+.ways-ahead { margin-top: 2.75rem; padding-top: 0.25rem; border-top: 1px solid var(--rule); }
+.ways-ahead .ways-head { margin-top: 1.5rem; font-size: 1.05rem; color: var(--ink-soft); }
+.way-ahead { border-style: dashed; color: var(--ink-soft); opacity: 0.72; }
+.way-ahead .way-kanji { color: var(--ink-soft); }
+.way-ahead h2 { font-weight: 400; }
+.ways-head { margin-top: 2.75rem; }
+.ways-note { font-size: 0.95rem; color: var(--ink-soft); }
+.oku-way { margin-top: 2.5rem; }
+.way-page > .way-facts { margin-bottom: 1.25rem; }
+header.site .crumb a, header.site a.crumb { color: inherit; text-decoration-color: var(--rule); }
 .subject .ahead { font-size: 0.85rem; font-style: italic; }
 ol.copybook { padding-left: 1.4rem; }
 ol.copybook .summary { display: block; font-size: 0.9rem; color: var(--ink-soft); }
@@ -891,8 +942,6 @@ nav.oku-ways { flex-wrap: wrap; }
 nav.oku-ways a { color: var(--oku); }
 
 /* The list of rooms at the foot of the index. */
-.oku-list h2 { display: flex; align-items: center; gap: 0.8rem; margin-top: 3.5rem; }
-.oku-list h2 .oku-seal { font-size: 1rem; font-weight: 400; }
 .oku-list ul { padding-left: 1.4rem; }
 .oku-list .summary { display: block; font-size: 0.9rem; color: var(--ink-soft); }
 .oku-list a { color: var(--oku); }
@@ -959,3 +1008,6 @@ nav.oku-ways a { color: var(--oku); }
 @media (prefers-reduced-motion: reduce) {
   .tera-core .ring.live circle, .tera-core .ring.turned circle { animation: none; }
 }
+
+/* A branch's own count in the copybook. */
+.book .way-count { margin: 0.6rem 0 0; font-weight: bold; }

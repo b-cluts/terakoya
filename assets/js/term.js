@@ -1,5 +1,6 @@
 // <tera-term> — a real terminal in the page, joined to a shell in a pod of
-// the student's own, with jj in it.
+// the student's own, with jj in it. The jj pages use it, and the shell
+// pages, which have no use for the picture of the repository.
 //
 // Unlike <tera-desk>, nothing here is pretend. What is typed goes to a real
 // shell; editors work; jj is the real jj. The school's server passes it all
@@ -39,7 +40,10 @@
 // student might go through the page, each of which must end the same.
 //
 // Beside the terminal the element draws the repository's changes as jj has
-// them, redrawn whenever the terminal goes quiet.
+// them, redrawn whenever the terminal goes quiet. A desk that says
+// `"picture": false` has no such picture: it is a terminal and its goals.
+// `"page"` names the page a desk is on, where that is not the jj page of
+// the desk's own name ("shell/real-prompt"); only the tests read it.
 //
 // Event:
 //   desk-change       detail: { met: true } once every goal has been met
@@ -229,7 +233,7 @@ class TeraTerm extends HTMLElement {
       <p class="word" role="status">Nothing is running yet. The terminal is a real one, started for you when you ask.</p>
       <div class="work" hidden>
         <div class="screen"></div>
-        <div class="side"><p class="side-title">the changes, as jj has them</p><div class="changes"></div></div>
+        ${this.#spec.picture === false ? "" : `<div class="side"><p class="side-title">the changes, as jj has them</p><div class="changes"></div></div>`}
       </div>
       ${goals.length ? `<ul class="goals">${goals.map((g) => `<li>${escapeHtml(g.say)}</li>`).join("")}</ul>` : ""}`;
     this.#parts = {
@@ -359,8 +363,9 @@ class TeraTerm extends HTMLElement {
   async #look() {
     if (!this.#session) return;
     const goals = this.#spec.goals || [];
+    const picture = this.#spec.picture !== false;
     const script = [
-      STATE,
+      picture ? STATE : "",
       'echo "@@goals"',
       ...goals.map((g) => `( ${g.check}\n) >/dev/null 2>&1; echo $?`),
     ].join("\n");
@@ -372,10 +377,12 @@ class TeraTerm extends HTMLElement {
     }
     if (found.status !== 200 || !found.answer) return;
     const [state, results = ""] = found.answer.stdout.split("@@goals\n");
-    this.#changes = parse(state);
-    this.#parts.changes.innerHTML = this.#changes.length
-      ? draw(this.#changes)
-      : `<p class="none">There is no repository here yet.</p>`;
+    if (picture) {
+      this.#changes = parse(state);
+      this.#parts.changes.innerHTML = this.#changes.length
+        ? draw(this.#changes)
+        : `<p class="none">There is no repository here yet.</p>`;
+    }
     results
       .split("\n")
       .filter(Boolean)

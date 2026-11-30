@@ -309,10 +309,13 @@ function marks() {
     if (s !== "ahead") link.title = s === "filled" ? "filled" : "begun";
   }
 
-  // The copybook page: one line of counts for each brush.
+  // The copybook page: one line of counts for each brush, for the first
+  // path. Where the book is not set out by path, every page counts.
+  const first = document.querySelector(".book-way[data-first]");
+  const trunk = first ? links.filter((a) => first.contains(a)) : links;
   for (const line of document.querySelectorAll("[data-length]")) {
     const brush = line.dataset.length;
-    const mine = links.filter((a) => !a.dataset.lang || a.dataset.lang === brush);
+    const mine = trunk.filter((a) => !a.dataset.lang || a.dataset.lang === brush);
     const main = mine.filter((a) => !a.hasAttribute("data-side"));
     const count = (set) => set.filter((a) => stateOf(a.dataset.page) === "filled").length;
     const touched = mine.some((a) => a.dataset.lang && stateOf(a.dataset.page) !== "ahead");
@@ -323,7 +326,19 @@ function marks() {
     line.querySelector(".count").textContent =
       `${filled} of ${main.length} pages filled` +
       (side ? `, and ${side} side path${side === 1 ? "" : "s"}` : "") +
-      (filled === main.length ? ". The copybook is full." : ".");
+      (filled === main.length ? ". The first path is walked." : ".");
+  }
+
+  // And each branch counted by itself, for the brush the reader holds.
+  for (const way of document.querySelectorAll(".book-way:not([data-first])")) {
+    const line = way.querySelector(".way-count .count");
+    if (!line) continue;
+    const brush = document.documentElement.dataset.brush;
+    const mine = links.filter(
+      (a) => way.contains(a) && !a.hasAttribute("data-side") && (!a.dataset.lang || a.dataset.lang === brush),
+    );
+    const filled = mine.filter((a) => stateOf(a.dataset.page) === "filled").length;
+    line.textContent = `${filled} of ${mine.length} pages filled` + (filled === mine.length ? ". This path is walked." : ".");
   }
 
   const fresh = document.querySelector("button.fresh-copybook");

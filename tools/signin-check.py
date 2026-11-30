@@ -241,13 +241,15 @@ def terminal(b):
 
 
 def walks(b):
-    """Every jj page's task, done at the real terminal in the pod: the walk
+    """Every terminal page's task, done at the real terminal in the pod: the walk
     each desk gives (tools/check-terms.py checks the same walks against the
     jj on this machine)."""
     desks = sorted((Path(__file__).resolve().parent.parent / "assets/terms").glob("*.json"))
     for desk in desks:
         spec = json.loads(desk.read_text())
-        b.go(f"/changes/{desk.stem}.html")
+        # A desk belongs to the jj page of its own name unless it says otherwise.
+        page = f"/{spec.get('page', 'changes/' + desk.stem)}.html"
+        b.go(page)
         b.js_async(WAIT, "term.querySelector('.open')")
         b.js("document.querySelector('tera-term .open').click()")
         if b.js_async(WAIT, "term.running && /\\$ $/.test(term.screenText)") is not True:
@@ -265,7 +267,7 @@ def walks(b):
         if "keys" not in spec:
             continue
         # The page's own way, key by key, where it is not a row of commands.
-        b.go(f"/changes/{desk.stem}.html")
+        b.go(page)
         b.js_async(WAIT, "term.querySelector('.open')")
         b.js("document.querySelector('tera-term .open').click()")
         b.js_async(WAIT, "term.running && /\\$ $/.test(term.screenText)")

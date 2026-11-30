@@ -78,8 +78,20 @@ const MAX_ANSWER: usize = 1024 * 1024;
 struct Manifest {
     /// `[id, name]` pairs, e.g. `["python", "Python"]`.
     brushes: Vec<(String, String)>,
+    /// The school's paths: the first path first, then its branches. A
+    /// site built before there were paths has none, and is all one path.
+    #[serde(default)]
+    paths: Vec<PathInfo>,
     subjects: Vec<String>,
     pages: Vec<PageInfo>,
+}
+
+#[derive(Deserialize, Clone)]
+struct PathInfo {
+    id: String,
+    title: String,
+    /// Is a letter of introduction written for those who fill it?
+    letter: bool,
 }
 
 #[derive(Deserialize, Clone)]
@@ -88,16 +100,31 @@ struct PageInfo {
     title: String,
     /// Index into `subjects`.
     subject: usize,
+    /// Index into `paths`.
+    #[serde(default)]
+    path: usize,
     lang: Option<String>,
     side: bool,
 }
 
 impl Manifest {
-    /// The pages a reader holding `brush` walks, side paths left out.
-    fn path<'a>(&'a self, brush: &'a str) -> impl Iterator<Item = &'a PageInfo> {
+    /// The pages of path `way` that a reader holding `brush` walks, side
+    /// paths left out.
+    fn way<'a>(&'a self, way: usize, brush: &'a str) -> impl Iterator<Item = &'a PageInfo> {
         self.pages
             .iter()
-            .filter(move |p| !p.side && p.lang.as_deref().is_none_or(|l| l == brush))
+            .filter(move |p| p.path == way && !p.side && p.lang.as_deref().is_none_or(|l| l == brush))
+    }
+
+    /// Is any page of this path written for one brush only? Where none is,
+    /// the path is the same walk whatever brush its reader holds.
+    fn brushed(&self, way: usize) -> bool {
+        self.pages.iter().any(|p| p.path == way && p.lang.is_some())
+    }
+
+    /// The branches that have pages: `(index, path)`.
+    fn branches(&self) -> impl Iterator<Item = (usize, &PathInfo)> {
+        self.paths.iter().enumerate().skip(1).filter(|(w, _)| self.pages.iter().any(|p| p.path == *w))
     }
 }
 
@@ -501,34 +528,52 @@ impl App {
 
     // -------------------------------------------------------------- letter
 
-    /// For each brush: is the path full, and when was its last page filled?
-    /// A letter is due for a brush when every page on its path is filled.
+    /// For each path that has a letter: is the path full, and when was its
+    /// last page filled? A letter is due when every page of the path that a
+    /// reader holding one brush walks is filled. The first path's letters
+    /// come first, one for each brush. A branch has one for each brush too,
+    /// unless none of its pages is written for a brush: then it has one
+    /// letter, which names no brush.
     fn letters(&self, student: &Student) -> Vec<serde_json::Value> {
-        self.manifest
-            .brushes
-            .iter()
-            .map(|(brush, name)| {
-                let (filled, of) = self.length(student, brush);
-                let done = |p: &PageInfo| student.pages.get(&p.id).and_then(|s| s.filled.clone());
-                let on = self.manifest.path(brush).filter_map(done).max();
-                let side: Vec<&str> = self
-                    .manifest
-                    .pages
-                    .iter()
-                    .filter(|p| p.side && p.lang.as_deref().is_none_or(|l| l == brush) && done(p).is_some())
-                    .map(|p| p.title.as_str())
-                    .collect();
-                serde_json::json!({
-                    "brush": brush,
-                    "brush_name": name,
-                    "due": of > 0 && filled == of,
-                    "filled": filled,
-                    "of": of,
-                    "on": on.map(|at| at.chars().take(10).collect::<String>()),
-                    "side": side,
-                })
+        let done = |p: &PageInfo| student.pages.get(&p.id).and_then(|s| s.filled.clone());
+        let one = |way: usize, id: &str, title: &str, brush: Option<&(String, String)>| {
+            // A path with no brush of its own is walked the same with any.
+            let held = brush.map(|(id, _)| id.as_str()).unwrap_or("");
+            let (filled, of) = self.length_on(way, student, held);
+            let on = self.manifest.way(way, held).filter_map(done).max();
+            let side: Vec<&str> = self
+                .manifest
+                .pages
+                .iter()
+                .filter(|p| p.path == way && p.side && p.lang.as_deref().is_none_or(|l| l == held) && done(p).is_some())
+                .map(|p| p.title.as_str())
+                .collect();
+            serde_json::json!({
+                "path": id,
+                "path_title": title,
+                "brush": brush.map(|(id, _)| id),
+                "brush_name": brush.map(|(_, name)| name),
+                "due": of > 0 && filled == of,
+                "filled": filled,
+                "of": of,
+                "on": on.map(|at| at.chars().take(10).collect::<String>()),
+                "side": side,
             })
-            .collect()
+        };
+        let (first_id, first_title) = match self.manifest.paths.first() {
+            Some(path) => (path.id.as_str(), path.title.as_str()),
+            None => ("first", "the school"),
+        };
+        let mut letters: Vec<serde_json::Value> =
+            self.manifest.brushes.iter().map(|brush| one(0, first_id, first_title, Some(brush))).collect();
+        for (w, path) in self.manifest.branches().filter(|(_, path)| path.letter) {
+            if self.manifest.brushed(w) {
+                letters.extend(self.manifest.brushes.iter().map(|brush| one(w, &path.id, &path.title, Some(brush))));
+            } else {
+                letters.push(one(w, &path.id, &path.title, None));
+            }
+        }
+        letters
     }
 
     fn letter(&self, req: &Req) -> Resp {
@@ -580,10 +625,26 @@ impl App {
         }
     }
 
-    /// `(filled, of)` on the path a reader holding `brush` walks.
+    /// `(filled, of)` on the first path, as a reader holding `brush` walks it.
     fn length(&self, student: &Student, brush: &str) -> (usize, usize) {
+        self.length_on(0, student, brush)
+    }
+
+    /// `(filled, of)` on the path `way`, as a reader holding `brush` walks it.
+    fn length_on(&self, way: usize, student: &Student, brush: &str) -> (usize, usize) {
         let filled = |p: &&PageInfo| student.pages.get(&p.id).is_some_and(|s| s.filled.is_some());
-        (self.manifest.path(brush).filter(filled).count(), self.manifest.path(brush).count())
+        (self.manifest.way(way, brush).filter(filled).count(), self.manifest.way(way, brush).count())
+    }
+
+    /// `(filled, of)` on a branch, for the roster. Where the branch differs
+    /// by brush, it is counted for the brush the student is further along in.
+    fn branch_length(&self, way: usize, student: &Student) -> (usize, usize) {
+        self.manifest
+            .brushes
+            .iter()
+            .map(|(brush, _)| self.length_on(way, student, brush))
+            .max_by_key(|(filled, _)| *filled)
+            .unwrap_or((0, 0))
     }
 
     /// Has the student touched any page written for this brush?
@@ -701,12 +762,20 @@ impl App {
             for (_, name) in &self.manifest.brushes {
                 main.push_str(&format!("<th>{}</th>", esc(name)));
             }
+            for (_, path) in self.manifest.branches() {
+                main.push_str(&format!("<th>{}</th>", esc(short(&path.title))));
+            }
             main.push_str("<th>Last seen</th></tr></thead>\n<tbody>\n");
             for (id, student) in rows {
                 main.push_str(&format!("<tr><td><a href=\"/shihan/student?id={}\">{}</a></td>", esc(id), label(id, student)));
                 for (brush, _) in &self.manifest.brushes {
                     let (filled, of) = self.length(student, brush);
                     let class = if self.holds(student, brush) { "" } else { " class=\"unheld\"" };
+                    main.push_str(&format!("<td{class}>{filled} of {of}</td>"));
+                }
+                for (w, _) in self.manifest.branches() {
+                    let (filled, of) = self.branch_length(w, student);
+                    let class = if filled > 0 { "" } else { " class=\"unheld\"" };
                     main.push_str(&format!("<td{class}>{filled} of {of}</td>"));
                 }
                 main.push_str(&format!("<td>{}</td></tr>\n", when(&student.last)));
@@ -729,6 +798,10 @@ impl App {
             let held = if self.holds(student, brush) { "" } else { " (no page opened in this brush)" };
             main.push_str(&format!("<p class=\"length\">{}: {filled} of {of} pages filled{held}</p>\n", esc(name)));
         }
+        for (w, path) in self.manifest.branches() {
+            let (filled, of) = self.branch_length(w, student);
+            main.push_str(&format!("<p class=\"length\">{}: {filled} of {of} pages filled</p>\n", esc(short(&path.title))));
+        }
         if let Desks::Own { list, .. } = desks {
             for desk in list.iter().filter(|desk| desk.student == id) {
                 main.push_str(&format!(
@@ -741,9 +814,15 @@ impl App {
         }
         for letter in self.letters(student) {
             if letter["due"] == true {
+                // The first path's letter is known by its brush, a branch's by its path.
+                let which = match letter["brush_name"].as_str() {
+                    Some(brush) if letter["path"] == self.manifest.paths.first().map_or("first", |p| p.id.as_str()) => brush.to_string(),
+                    Some(brush) => format!("{} ({brush})", short(letter["path_title"].as_str().unwrap_or(""))),
+                    None => short(letter["path_title"].as_str().unwrap_or("")).to_string(),
+                };
                 main.push_str(&format!(
                     "<p class=\"length\">A letter of introduction is due: {}, last page filled {}.</p>\n",
-                    esc(letter["brush_name"].as_str().unwrap_or("")),
+                    esc(&which),
                     esc(letter["on"].as_str().unwrap_or(""))
                 ));
             }
@@ -1093,6 +1172,12 @@ fn main() {
     }
 }
 
+/// A path's title without what follows its colon: "Changes" from
+/// "Changes: keeping history with jj".
+fn short(title: &str) -> &str {
+    title.split(':').next().unwrap_or(title).trim()
+}
+
 // --------------------------------------------------------------------- tests
 
 #[cfg(test)]
@@ -1103,19 +1188,31 @@ mod tests {
     const ID: &str = "0123456789abcdef0123";
 
     fn app(user_header: Option<&str>) -> App {
-        let page = |id: &str, lang: Option<&str>, side| PageInfo {
+        let on = |path: usize, id: &str, lang: Option<&str>, side| PageInfo {
             id: id.into(),
             title: format!("Title of {id}"),
             subject: 0,
+            path,
             lang: lang.map(String::from),
             side,
         };
+        let page = |id: &str, lang: Option<&str>, side| on(0, id, lang, side);
+        let path = |id: &str, title: &str, letter| PathInfo { id: id.into(), title: title.into(), letter };
         App {
             site: PathBuf::from("/nonexistent"),
             manifest: Manifest {
                 brushes: vec![("python".into(), "Python".into()), ("rust".into(), "Rust".into())],
+                paths: vec![
+                    path("first", "The first path", true),
+                    path("changes", "Changes: keeping history", true),
+                    path("unsung", "Unsung: a branch with no letter", false),
+                    path("ahead", "Ahead: not yet written", true),
+                ],
                 subjects: vec!["Beads".into()],
                 pages: vec![
+                    on(1, "changes/history", None, false),
+                    on(1, "changes/standing", None, false),
+                    on(2, "unsung/only", None, false),
                     page("beads/the-bit", None, false),
                     page("names/naming.python", Some("python"), false),
                     page("names/naming.rust", Some("rust"), false),
@@ -1226,6 +1323,37 @@ mod tests {
         assert!(one.contains("class=\"page-begun\">begun "));
         let resp = app.handle(&req("GET", "/shihan/student?id=nobody", &[("authorization", &basic(KEY))], ""));
         assert_eq!(resp.status, 404);
+    }
+
+    #[test]
+    fn a_branch_has_a_letter_of_its_own() {
+        let app = app(None);
+        let ask = |app: &App| {
+            let resp = app.handle(&req("GET", "/api/copybook/letter", &[("x-copybook-id", ID)], ""));
+            serde_json::from_slice::<serde_json::Value>(&resp.body).unwrap()
+        };
+        let before = ask(&app);
+        let letters = before["letters"].as_array().unwrap();
+        assert_eq!(letters.len(), 3, "two brushes of the first path, and the one branch with a letter and pages");
+        assert_eq!(letters[2]["path"], "changes");
+        assert_eq!(letters[2]["brush"], serde_json::Value::Null, "a branch with no brush of its own names none");
+        assert_eq!(letters[2]["of"], 2);
+
+        report(&app, ID, r#"{"name":"Hana","events":[
+            {"kind":"page_filled","page":"changes/history"},
+            {"kind":"page_filled","page":"unsung/only"}]}"#);
+        assert_eq!(ask(&app)["letters"][2]["due"], false);
+        report(&app, ID, r#"{"events":[{"kind":"page_filled","page":"changes/standing"}]}"#);
+        let after = ask(&app);
+        assert_eq!(after["letters"][2]["due"], true, "the branch is full, though the first path is untouched");
+        assert_eq!(after["letters"][0]["due"], false);
+        assert_eq!(after["letters"][0]["filled"], 0, "a branch's pages are not counted on the first path");
+        let one = shihan(&app, &format!("/shihan/student?id={ID}"));
+        assert!(one.contains("A letter of introduction is due: Changes,"), "{one}");
+        assert!(one.contains("Changes: 2 of 2 pages filled"));
+        assert!(one.contains("Unsung: 1 of 1 pages filled"));
+        let roster = shihan(&app, "/shihan/");
+        assert!(roster.contains("<th>Changes</th><th>Unsung</th><th>Last seen</th>"), "{roster}");
     }
 
     #[test]

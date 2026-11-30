@@ -24,6 +24,114 @@ matters are spelled out further in [deploy/README.md](deploy/README.md).
   Nothing calls a model, and the battery has not been run against one.
 - **Checks the server witnesses.** The ledger records what browsers report.
 
+## Paths: the first path and its branches
+
+Agreed 2026-11-30. The school is no longer one line of subjects. It has a
+**first path** (beads, names, strokes, shelves, the desk), which everything
+else stands on, and **branches** off it, each leading to one dojo's door.
+The dojos drill Kubernetes and the shell, so the school gets a branch for
+each, beside the jj branch already written. More will follow.
+
+Built the same day: the paths are named in `pages/subjects.toml`, and each
+subject says which it is on. The front page is now the foot of the path: the
+first path, then a card for each branch saying what it teaches, what it
+assumes and which dojo it leads to. Each path has a page of its own
+(`path-<id>.html`) holding its subjects and pages. The rooms' list has moved
+to `oku/index.html`. The copybook is set out path by path, and the header
+of every page leads back to its path. No page changed its address or its
+id, so the ledger and the sign-offs stand.
+
+The paths' names and characters are ruled (2026-11-30): 初 the first path,
+殻 the shell, 変 changes, 舵 the helm (Kubernetes is the Greek for a
+helmsman).
+
+Also built that day: **a letter for each branch**. The server writes one
+when every page of a branch is filled, whatever has been done on the first
+path. The jj branch has its letter, to the master of the jj dojo; its words
+are in `pages/subjects.toml`. The first path's count and letter no longer
+take in the branches, and the shihan's roster has a column for each branch
+that has pages.
+
+Still open:
+
+- **Paths not yet written are shown apart**, under "Still to come", dimmed
+  and with nothing to click (ruled 2026-11-30). The shell and helm
+  branches are there now, and move up among the branches by themselves
+  when their first page is written.
+- **The jj letter's words have not been read by their master.** Nor has
+  the first path's letter been looked at again: it still says where to
+  begin its carrier ("the shell dojo, with the jj dojo after it"), which
+  the branches' own letters now say better.
+- **A branch's letter does not ask for the first path.** That follows from
+  "advice, never a lock", and wants a ruling all the same: a student could
+  carry a jj letter having never filled a page of the first path.
+- **The shell branch has no letter yet**, having one page. Write it when
+  the ladder is done.
+- **"Find your place" asks about the first path only.** A branch could have
+  questions of its own, which would also give it a self-check.
+- **The jj pages are no longer marked "a side path".** Being on a branch
+  is what keeps them out of the first path's count and letter.
+- **Advice, never a lock.** What a branch assumes is stated and not
+  enforced. A student on the jj branch who has not met the desk is told so
+  and let in.
+
+### The shell branch (begun 2026-11-30: one page)
+
+Bash at a real terminal, picking up where the desk subject (a pretend
+terminal) leaves off. It uses the jj branch's machinery: the terminal
+window, without the picture of the repository (`"picture": false` in the
+desk's file), and the same pod. Like jj, it works only where there are pods.
+
+One page is written, as a sample to try before the rest: `07-shell/01`,
+"A real prompt" (the shell is a program; `type`, `--help`, `help`). Its
+task is walked by `tools/check-terms.py` here and by `tools/signin-check.py`
+at the real terminal on the Pi.
+
+The ladder from there, to be argued page by page: quoting and expansion;
+pipes and redirection for real; the tools that work on text (grep, sed, cut,
+sort); permissions; variables and exit codes; `if`, `for` and `while`; a
+first script; functions and arguments; processes and signals.
+
+Still open:
+
+- **The pod's everyday commands are BusyBox's**, not the GNU ones most
+  machines have: `ls`, `grep`, `sed`, `sort` and the rest are smaller and
+  take fewer letters. The first page says so and makes a lesson of it. For
+  the text tools it matters more (`sed` and `grep` differ in ways a student
+  would trip on), so before those pages are written decide whether the
+  image gains the GNU tools, which makes it larger and adds to the bill of
+  materials. There are no manual pages in the image either (`man`).
+- **The pod is the jj pod**, and the shihan's roster calls a student at a
+  shell page "at a jj desk".
+- Waits on the list of what the shell dojo drills, to settle where it stops.
+
+### The helm branch: containers and Kubernetes (not started)
+
+In two halves. **Containers:** what one is (a process with walls), images
+and layers, running one, building one, registries. Taught as a standard
+with several tools, not as Docker: podman, containerd (what k3s and most
+clusters run), `crictl` and `nerdctl`, buildah and skopeo. **The cluster:**
+what it is for, `kubectl get`, `describe` and `logs`, pods, YAML,
+deployments, services, config and secrets, and finding out why something is
+broken.
+
+To prove before any page is written:
+
+- **A cluster for each student.** Proposed: a namespace of their own on the
+  real cluster, a pod holding `kubectl`, and an account that can touch only
+  that namespace, under a quota. Not a cluster inside a pod, which needs
+  privileges students should not have. The cost: nodes and cluster-wide
+  things can be read about and not touched.
+- **Containers inside a student's pod.** Rootless podman in a locked-down
+  pod is untried on the Pi. If it cannot be done safely, the containers
+  half is taught at a pretend desk with drawn devices, and the first real
+  container a student runs is a pod.
+- **Images inside the airgap.** Students can pull only what is already
+  there, so the pages need a small fixed set.
+
+Waits on: the list of what the Kubernetes dojo drills, and which tools it
+has students use (docker or podman, which `kubectl`).
+
 ## Oku: the inner rooms
 
 Ruled and built 2026-11-29: rooms off the path for the curious, reached

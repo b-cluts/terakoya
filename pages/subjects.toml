@@ -1,8 +1,90 @@
-# The terakoya's subjects, in the order they are taught.
+# The terakoya's paths and subjects.
+#
+# A path is a way through the school: the first path, which everything else
+# stands on, and the branches off it, each leading to one dojo's door. The
+# first one listed is the first path. A path may be announced before any of
+# its subjects are written.
+#
+# `id` names the path in addresses (path-<id>.html) and in each subject's
+# `path`. `leads` says where the path ends, `assumes` what its reader should
+# already have, and `note` is an optional line shown with it.
+#
+# A branch may have a letter of introduction, written when its pages are all
+# filled: `letter_to` is whom it is addressed to, and `letter` (markdown) is
+# what its carrier practised. The opening, with the name and the date, and
+# the close are the same for every letter and are added by the builder. The
+# first path's letter is in the builder, because it differs by brush.
+
+[[path]]
+id = "first"
+kanji = "初"
+name = "the first path"
+title = "The first path"
+summary = "Bits and bytes, names and kinds, the first programs, where values live, and the terminal. Everything else in the school stands on this."
+assumes = "Nothing. Begin here if you have never written a program."
+leads = "Every branch, and the hall of your own brush."
+
+[[path]]
+id = "shell"
+kanji = "殻"
+name = "the shell"
+title = "The shell: working at a real prompt"
+summary = "Bash at a real terminal: commands, pipes, the tools that work on text, and scripts of your own."
+assumes = "The desk, the last subject of the first path."
+leads = "The shell dojo."
+note = "Its pages need a terminal of your own, which the school gives where it has a sign-in door."
+
+[[path]]
+id = "changes"
+kanji = "変"
+name = "changes"
+title = "Changes: keeping history with jj"
+summary = "Keeping every version of your work, with jj, at a real terminal."
+assumes = "The desk, the last subject of the first path."
+leads = "The jj dojo."
+note = "Its pages need a terminal of your own, which the school gives where it has a sign-in door."
+letter_to = "To the master of the jj dojo, further up the path."
+letter = """
+They came to learn to keep the history of their work. Every page gave them
+a task at a real terminal, with jj itself, and this is what they practised
+there, each task by their own hand.
+
+- **Making changes.** They learned that with jj they are always standing in
+  a change. They described their changes, and made one after another.
+- **Looking back and going back.** They read old changes and old versions of
+  a file, mended a change long after making it, and began a second line of
+  work.
+- **Tidying.** They folded one change into another, threw one away, split a
+  change in two, and split a single file line by line.
+- **Losing nothing.** They took back a mistake with undo, and read the
+  operation log.
+- **Sending.** They put a bookmark on a change and pushed their history to
+  another place. They picked out changes by where they stand, what they say
+  and who made them, and moved a change from one place in the history to
+  another.
+- **Disagreeing.** They met a conflict, and mended its markers by hand. They
+  fetched a classmate's work, had a push refused, and settled a line that
+  they and the classmate had both changed.
+
+They are ready to be asked more, and to prove at your door what they
+practised here.
+"""
+
+[[path]]
+id = "helm"
+kanji = "舵"
+name = "the helm"
+title = "The helm: containers and Kubernetes"
+summary = "What a container is, how an image is built and run, and working with a Kubernetes cluster."
+assumes = "The shell path."
+leads = "The Kubernetes dojo."
+
+# The subjects, in the order they are taught within their path.
 # `dir` is the folder under pages/ that holds the subject's pages.
 
 [[subject]]
 dir = "01-beads"
+path = "first"
 kanji = "算盤"
 name = "beads"
 title = "Beads: how machines count"
@@ -10,6 +92,7 @@ summary = "The soroban. One bead, then columns of beads, then what the beads can
 
 [[subject]]
 dir = "02-names"
+path = "first"
 kanji = "名"
 name = "names"
 title = "Names: values and their kinds"
@@ -17,6 +100,7 @@ summary = "Giving a value a name, and why the machine cares what kind of value i
 
 [[subject]]
 dir = "03-strokes"
+path = "first"
 kanji = "筆"
 name = "strokes"
 title = "Strokes: the first programs"
@@ -24,6 +108,7 @@ summary = "A line that does something, then lines in order, repeated, chosen, an
 
 [[subject]]
 dir = "04-shelves"
+path = "first"
 kanji = "棚"
 name = "shelves"
 title = "Shelves: where values live"
@@ -31,17 +116,24 @@ summary = "Memory, the stack of work in progress, and the heap beside it."
 
 [[subject]]
 dir = "05-desk"
+path = "first"
 kanji = "机"
 name = "the desk"
 title = "The desk: the terminal itself"
 summary = "The prompt, files and folders, and programs that read and write."
 
-# Off the main path for now: its pages need a terminal in a pod of the
-# student's own, which only a school with a sign-in door can give.
 [[subject]]
 dir = "06-changes"
+path = "changes"
 kanji = "変"
 name = "changes"
 title = "Changes: keeping history with jj"
 summary = "Keeping every version of your work, with jj, at a real terminal."
-side_path = true
+
+[[subject]]
+dir = "07-shell"
+path = "shell"
+kanji = "殻"
+name = "the shell"
+title = "The shell: working at a real prompt"
+summary = "Bash at a real terminal: how the shell reads a line, and what the programs it starts can do."

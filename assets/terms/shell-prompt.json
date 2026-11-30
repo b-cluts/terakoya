@@ -1,0 +1,32 @@
+{
+ "page": "shell/real-prompt",
+ "picture": false,
+ "setup": "mkdir notes && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > notes/pond.txt && printf 'ink\\nbrush\\npaper\\n' > list.txt && printf 'You found it. Names that begin with a dot are left out unless you ask for them.\\n' > .note",
+ "goals": [
+  {
+   "say": "Ask the shell what cd is: type cd",
+   "check": "grep -Eq '^ *type +(.* )?cd *$' ~/.bash_history"
+  },
+  {
+   "say": "Ask ls what it can do: ls --help",
+   "check": "grep -Eq '^ *ls +--help' ~/.bash_history"
+  },
+  {
+   "say": "List the desk one name to a line",
+   "check": "grep -Eq '^ *ls +(.* )?-[A-Za-z]*1' ~/.bash_history"
+  },
+  {
+   "say": "Find the file whose name begins with a dot, and read it",
+   "check": "grep -Eq '^ *(cat|less|more|head|tail|nano|vim?) +(.* )?(\\./)?\\.note' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "type ls",
+  "type cd",
+  "ls --help",
+  "ls -1",
+  "ls -a",
+  "cat .note",
+  "help cd"
+ ]
+}

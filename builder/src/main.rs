@@ -4,6 +4,10 @@
 //! `assets/`, and writes a static site to `dist/`. No network, no runtime
 //! dependencies: the output is plain files any web server can hand out.
 //!
+//! `pages/subjects.toml` names the school's paths and the subjects on each.
+//! The front page is where a reader chooses a path, and each path has a page
+//! of its own that lists its subjects and pages.
+//!
 //! Beyond plain markdown, a page may use fenced blocks:
 //!
 //! ```text
@@ -63,19 +67,52 @@ struct Credit {
 
 #[derive(Deserialize)]
 struct SubjectsFile {
+    #[serde(rename = "path")]
+    ways: Vec<Way>,
     subject: Vec<Subject>,
+}
+
+/// A path through the school (`[[path]]` in `subjects.toml`): the first
+/// path, or a branch off it that leads to one dojo's door. Called a way
+/// here, since `Path` is taken.
+#[derive(Deserialize)]
+struct Way {
+    /// Names the path in addresses and in each subject's `path`.
+    id: String,
+    kanji: String,
+    name: String,
+    title: String,
+    summary: String,
+    /// What its reader should already have.
+    assumes: String,
+    /// Where it ends.
+    leads: String,
+    /// A further line to show with it.
+    note: Option<String>,
+    /// For a branch: the words of its letter of introduction, in markdown.
+    /// They go between the letter's opening and its close, and say what
+    /// its carrier practised. A branch without them has no letter. The
+    /// first path's letter differs by brush, and is written in
+    /// `letter_html`.
+    letter: Option<String>,
+    /// For a branch with a letter: whom the letter is addressed to.
+    letter_to: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Subject {
     dir: String,
+    /// The `id` of the path this subject belongs to.
+    path: String,
+    /// Which of the ways that is. Worked out when the file is read.
+    #[serde(skip)]
+    way: usize,
     kanji: String,
     name: String,
     title: String,
     summary: String,
-    /// A subject off the main path: every page of it is a side path, the
-    /// letter of introduction does not wait for it, and "Find your place"
-    /// asks nothing about it unless questions are written.
+    /// A subject its path's readers may walk past: every page of it is a
+    /// side path, and the path's letter does not wait for it.
     #[serde(default)]
     side_path: bool,
 }
@@ -134,7 +171,32 @@ fn build(root: &Path) -> Res<usize> {
     let credits: BTreeMap<String, Credit> = read_toml(&root.join("credits.toml"))?;
     check_credits(root, &credits)?;
     let subjects: SubjectsFile = read_toml(&root.join("pages/subjects.toml"))?;
-    let subjects = subjects.subject;
+    let ways = subjects.ways;
+    let mut subjects = subjects.subject;
+    if ways.is_empty() {
+        return Err("pages/subjects.toml: there is no [[path]]".into());
+    }
+    for (i, way) in ways.iter().enumerate() {
+        if !way.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') || way.id.is_empty() {
+            return Err(format!("pages/subjects.toml: a path's id may hold only small letters, digits and hyphens, and `{}` does not", way.id));
+        }
+        if ways[..i].iter().any(|w| w.id == way.id) {
+            return Err(format!("pages/subjects.toml: two paths are called `{}`", way.id));
+        }
+    }
+    for way in &ways[1..] {
+        if way.letter.is_some() != way.letter_to.is_some() {
+            return Err(format!("pages/subjects.toml: the path `{}` needs both `letter` and `letter_to`, or neither", way.id));
+        }
+    }
+    if ways[0].letter.is_some() {
+        return Err("pages/subjects.toml: the first path's letter is written in the builder, since it differs by brush".into());
+    }
+    for subject in &mut subjects {
+        subject.way = ways.iter().position(|w| w.id == subject.path).ok_or_else(|| {
+            format!("pages/subjects.toml: `{}` is on the path `{}`, and there is no such path", subject.dir, subject.path)
+        })?;
+    }
 
     // The rooms are read twice over: their front matter first, because a
     // door shows its room's summary and a room may hold doors itself.
@@ -146,6 +208,9 @@ fn build(root: &Path) -> Res<usize> {
             let (front, body_src) = split_front(&src).map_err(|e| at(&file, e))?;
             let front: Front = toml::from_str(front).map_err(|e| at(&file, e))?;
             let name = file.file_stem().unwrap().to_string_lossy().into_owned();
+            if name == "index" {
+                return Err(at(&file, "`index` is the list of the rooms, so no room may be called that"));
+            }
             if !name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
                 return Err(at(&file, "a room's file name may hold only small letters, digits and hyphens (rooms are not written per brush)"));
             }
@@ -228,7 +293,7 @@ fn build(root: &Path) -> Res<usize> {
 
     for (s, slot) in slots.iter().enumerate() {
         for &p in &slot.variants {
-            let html = page_html(p, s, &slots, &pages, &subjects[slot.subject], &checked);
+            let html = page_html(p, s, &slots, &pages, &subjects[slot.subject], &ways, &checked);
             write(&dist.join(&pages[p].href), &html)?;
         }
     }
@@ -237,13 +302,21 @@ fn build(root: &Path) -> Res<usize> {
         write(&dist.join(format!("oku/{name}.html")), &html)?;
     }
     for (subject, questions) in &sheets {
-        let html = selfcheck_html(*subject, questions, &subjects, &slots, &pages);
+        let html = selfcheck_html(*subject, questions, &subjects, &ways, &slots, &pages);
         write(&dist.join(selfcheck_href(&subjects[*subject])), &html)?;
     }
-    write(&dist.join("index.html"), &index_html(&subjects, &slots, &pages, &rooms))?;
-    write(&dist.join("copybook.html"), &copybook_html(&subjects, &slots, &pages))?;
-    write(&dist.join("letter.html"), &letter_html())?;
-    write(&dist.join("manifest.json"), &manifest_json(&subjects, &slots, &pages))?;
+    write(&dist.join("index.html"), &index_html(&ways, &subjects, &slots, &pages, &rooms))?;
+    // A path with no pages yet is shown on the front page as still to come,
+    // and has no page of its own until it has something to list.
+    for (w, way) in ways.iter().enumerate().filter(|(w, _)| *w == 0 || way_length(*w, &subjects, &slots, &pages) > 0) {
+        write(&dist.join(way_href(way)), &way_html(w, &ways, &subjects, &slots, &pages))?;
+    }
+    if !rooms.is_empty() {
+        write(&dist.join("oku/index.html"), &rooms_html(&rooms))?;
+    }
+    write(&dist.join("copybook.html"), &copybook_html(&ways, &subjects, &slots, &pages))?;
+    write(&dist.join("letter.html"), &letter_html(&ways))?;
+    write(&dist.join("manifest.json"), &manifest_json(&ways, &subjects, &slots, &pages))?;
     write(&dist.join("placement.html"), &placement)?;
     write(&dist.join("credits.html"), &credits_html(&credits))?;
     Ok(pages.len() + rooms.len())
@@ -426,31 +499,36 @@ fn room_html(name: &str, room: &Room, rooms: &BTreeMap<String, Room>, pages: &[P
         esc(&room.front.summary),
         room.body,
     );
-    let crumb = "<span class=\"crumb\"><span lang=\"ja\">奥</span> oku</span>";
-    Ok(shell(&format!("{} · terakoya", esc(&room.front.title)), "../", None, crumb, &main))
+    Ok(shell(&format!("{} · terakoya", esc(&room.front.title)), "../", None, OKU_CRUMB, &main))
 }
 
-/// The rooms, listed quietly at the foot of the index.
-fn room_list(rooms: &BTreeMap<String, Room>) -> String {
-    if rooms.is_empty() {
-        return String::new();
-    }
+/// Every room, on a page of its own (`oku/index.html`).
+fn rooms_html(rooms: &BTreeMap<String, Room>) -> String {
     let items: String = rooms
         .iter()
         .map(|(name, room)| {
             format!(
-                "<li><a href=\"oku/{name}.html\">{}</a><span class=\"summary\">{}</span></li>\n",
+                "<li><a href=\"{name}.html\">{}</a><span class=\"summary\">{}</span></li>\n",
                 esc(&room.front.title),
                 esc(&room.front.summary)
             )
         })
         .collect();
-    format!(
-        "<section class=\"subject oku-list\"><h2><span class=\"oku-seal\" lang=\"ja\">奥</span> Oku: the inner rooms</h2>\n\
-         <p>Rooms off the path, for the curious. You will pass their doors as you go. \
-         None is required, and nothing later depends on any of them.</p>\n<ul>\n{items}</ul>\n</section>\n"
-    )
+    let main = format!(
+        "<article class=\"page oku-list\">\n\
+         <p class=\"oku-mark\"><span class=\"oku-seal\" lang=\"ja\" aria-hidden=\"true\">奥</span> \
+         <span class=\"oku-label\">oku · the inner rooms</span></p>\n\
+         <h1>Oku: the inner rooms</h1>\n\
+         <p class=\"lede\">Rooms off the path, for the curious.</p>\n\
+         <p>You will pass their doors as you go, and each is best entered from its door, where its \
+         question comes up. None is required, nothing later depends on any of them, and nothing in \
+         them goes in your copybook.</p>\n<ul>\n{items}</ul>\n</article>\n"
+    );
+    shell("Oku: the inner rooms · terakoya", "../", None, OKU_CRUMB, &main)
 }
+
+/// The header's note of where a room is: a way to the list of them all.
+const OKU_CRUMB: &str = "<a class=\"crumb\" href=\"index.html\"><span lang=\"ja\">奥</span> oku</a>";
 
 // ---------------------------------------------------------------- templates
 
@@ -537,7 +615,21 @@ fn pager_links(s: usize, forward: bool, from: &Page, slots: &[Slot], pages: &[Pa
     }
 }
 
-fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subject, checked: &[usize]) -> String {
+/// The header's note of where a page is: its path, which leads to that
+/// path's own page, and its subject.
+fn crumb(subject: &Subject, ways: &[Way], root: &str) -> String {
+    let way = &ways[subject.way];
+    format!(
+        "<span class=\"crumb\"><a href=\"{root}{}\"><span lang=\"ja\">{}</span> {}</a> · <span lang=\"ja\">{}</span> {}</span>",
+        way_href(way),
+        esc(&way.kanji),
+        esc(&way.name),
+        esc(&subject.kanji),
+        esc(&subject.name)
+    )
+}
+
+fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subject, ways: &[Way], checked: &[usize]) -> String {
     let slot = &slots[s];
     let page = &pages[p];
     // Is this the last page of the subject for the reader who is on it? A
@@ -559,11 +651,7 @@ fn page_html(p: usize, s: usize, slots: &[Slot], pages: &[Page], subject: &Subje
     } else {
         String::new()
     };
-    let crumb = format!(
-        "<span class=\"crumb\"><span lang=\"ja\">{}</span> {}</span>",
-        esc(&subject.kanji),
-        esc(&subject.name)
-    );
+    let crumb = crumb(subject, ways, "../");
     let brushes = match page.lang {
         Some(lang) => {
             let others: String = slot
@@ -613,12 +701,13 @@ fn page_link(page: &Page, text: &str) -> String {
     format!("<a href=\"{}\" data-page=\"{}\"{lang}{side}>{text}</a>", page.href, page_id(page))
 }
 
-/// Every subject and its pages, in order. The index and the copybook share it.
-fn page_list(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+/// The subjects of one path and their pages, in order, under headings of
+/// the level `h`. A path's own page and the copybook share it.
+fn page_list(way: usize, h: u8, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     let mut main = String::new();
-    for (i, s) in subjects.iter().enumerate() {
+    for (i, s) in subjects.iter().enumerate().filter(|(_, s)| s.way == way) {
         main.push_str(&format!(
-            "<section class=\"subject\"><h2><span lang=\"ja\">{}</span> {}</h2>\n<p>{}</p>\n",
+            "<section class=\"subject\"><h{h}><span lang=\"ja\">{}</span> {}</h{h}>\n<p>{}</p>\n",
             esc(&s.kanji),
             esc(&s.title),
             esc(&s.summary)
@@ -660,21 +749,136 @@ fn page_list(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     main
 }
 
-fn index_html(subjects: &[Subject], slots: &[Slot], pages: &[Page], rooms: &BTreeMap<String, Room>) -> String {
+/// Where a path's own page lives, below `dist/`.
+fn way_href(way: &Way) -> String {
+    format!("path-{}.html", way.id)
+}
+
+/// How much of a path is written: its pages, not counting those that are
+/// only for looking things up.
+fn way_length(way: usize, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> usize {
+    slots.iter().filter(|slot| subjects[slot.subject].way == way && !pages[slot.variants[0]].front.reference).count()
+}
+
+/// What a path assumes and where it leads, with its note if it has one.
+fn way_facts(way: &Way) -> String {
+    let note = way.note.as_ref().map(|n| format!("<p class=\"way-note\">{}</p>\n", esc(n))).unwrap_or_default();
+    format!(
+        "<dl class=\"way-facts\">\n<div><dt>Assumes</dt><dd>{}</dd></div>\n\
+         <div><dt>Leads to</dt><dd>{}</dd></div>\n</dl>\n{note}",
+        esc(&way.assumes),
+        esc(&way.leads)
+    )
+}
+
+/// The front page: the foot of the path, where a student chooses their way.
+/// The first path stands alone at the top, and the branches follow it.
+fn index_html(ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page], rooms: &BTreeMap<String, Room>) -> String {
+    let card = |w: usize| {
+        let way = &ways[w];
+        let n = way_length(w, subjects, slots, pages);
+        let length = match n {
+            0 => String::new(),
+            1 => "<p class=\"way-length\">1 page</p>\n".to_string(),
+            n => format!("<p class=\"way-length\">{n} pages</p>\n"),
+        };
+        // The subjects are named only where there are several to name.
+        let mine: Vec<&Subject> = subjects.iter().filter(|s| s.way == w).collect();
+        let named = if mine.len() > 1 {
+            let each: Vec<String> = mine
+                .iter()
+                .map(|s| format!("<span lang=\"ja\">{}</span> {}", esc(&s.kanji), esc(&s.name)))
+                .collect();
+            format!("<p class=\"way-subjects\">{}</p>\n", each.join(" · "))
+        } else {
+            String::new()
+        };
+        format!(
+            "<section class=\"way{}\">\n<span class=\"way-kanji\" lang=\"ja\" aria-hidden=\"true\">{}</span>\n\
+             <div class=\"way-body\">\n<h2>{}</h2>\n<p class=\"way-summary\">{}</p>\n{named}{}{length}</div>\n</section>\n",
+            if n == 0 { " way-ahead" } else { "" },
+            esc(&way.kanji),
+            // A path with nothing written is named, and leads nowhere yet.
+            if n == 0 && w != 0 { esc(&way.title) } else { format!("<a href=\"{}\">{}</a>", way_href(way), esc(&way.title)) },
+            esc(&way.summary),
+            way_facts(way),
+        )
+    };
+    let written = |w: &usize| way_length(*w, subjects, slots, pages) > 0;
+    let open: String = (1..ways.len()).filter(written).map(card).collect();
+    let ahead: String = (1..ways.len()).filter(|w| !written(w)).map(card).collect();
+    let open = if open.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<h2 class=\"ways-head\">The branches</h2>\n\
+             <p class=\"ways-note\">Each branch leaves the first path and climbs to the door of one dojo. \
+             Take the ones you need, in the order that suits you. None is locked.</p>\n{open}"
+        )
+    };
+    // What is announced and not yet written: shown, so that a student sees
+    // what is coming, and set apart, dimmed, with nothing to follow.
+    let ahead = if ahead.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<section class=\"ways-ahead\">\n<h2 class=\"ways-head\">Still to come</h2>\n\
+             <p class=\"ways-note\">Branches that are planned and not yet written. \
+             There is nothing to open here yet.</p>\n{ahead}</section>\n"
+        )
+    };
+    let branches = format!("{open}{ahead}");
+    let oku = if rooms.is_empty() {
+        String::new()
+    } else {
+        "<p class=\"oku-door oku-way\"><a href=\"oku/index.html\">\
+         <span class=\"oku-seal\" lang=\"ja\" aria-hidden=\"true\">奥</span>\
+         <span><span class=\"oku-label\">oku · the inner rooms</span>\
+         Rooms off the path, for the curious. You will pass their doors as you go.</span></a></p>\n"
+            .to_string()
+    };
     let main = format!(
-        "<article class=\"page\">\n<h1><span lang=\"ja\">寺子屋</span> the terakoya</h1>\n\
-         <p class=\"lede\">Letters, numbers, and the first strokes. The school at the foot of the path.</p>\n\
-         <p class=\"door\">Not sure where to begin? <a href=\"placement.html\">Find your place</a>. \
-         <span class=\"placed\" hidden></span></p>\n{}{}</article>\n",
-        page_list(subjects, slots, pages),
-        room_list(rooms)
+        "<article class=\"page front\">\n<h1><span lang=\"ja\">寺子屋</span> the terakoya</h1>\n\
+         <p class=\"lede\">The school at the foot of the path. Choose where to begin.</p>\n\
+         {}\
+         <p class=\"door\">Not sure where on the first path to begin? <a href=\"placement.html\">Find your place</a>. \
+         <span class=\"placed\" hidden></span></p>\n{branches}{oku}</article>\n",
+        card(0),
     );
     shell("terakoya", "", None, "", &main)
 }
 
+/// A path's own page: what it is, and its subjects and pages in order.
+fn way_html(w: usize, ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    let way = &ways[w];
+    let list = page_list(w, 2, subjects, slots, pages);
+    let list = if list.is_empty() {
+        "<p class=\"ahead\">This path is not yet written.</p>\n".to_string()
+    } else {
+        list
+    };
+    let place = if w == 0 {
+        "<p class=\"door\">Not sure where to begin? <a href=\"placement.html\">Find your place</a>. \
+         <span class=\"placed\" hidden></span></p>\n"
+    } else {
+        ""
+    };
+    let main = format!(
+        "<article class=\"page way-page\">\n<h1><span lang=\"ja\">{}</span> {}</h1>\n\
+         <p class=\"lede\">{}</p>\n{}{place}{list}</article>\n\
+         <nav class=\"pager\"><a class=\"prev\" href=\"index.html\"><span class=\"dir\">back</span> The foot of the path</a>\
+         <span class=\"next\"></span></nav>\n",
+        esc(&way.kanji),
+        esc(&way.title),
+        esc(&way.summary),
+        way_facts(way),
+    );
+    shell(&format!("{} · terakoya", esc(&way.title)), "", None, "", &main)
+}
+
 /// Every page in reading order, for the server: it counts a student's filled
 /// pages against this, and refuses reports about pages that do not exist.
-fn manifest_json(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+fn manifest_json(ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     let list: Vec<serde_json::Value> = slots
         .iter()
         .flat_map(|slot| slot.variants.iter().map(move |&p| (slot.subject, &pages[p])))
@@ -684,6 +888,7 @@ fn manifest_json(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String
                 "id": page_id(page),
                 "title": page.front.title,
                 "subject": subject,
+                "path": subjects[subject].way,
                 "lang": page.lang,
                 "side": page.front.side_path,
             })
@@ -691,17 +896,43 @@ fn manifest_json(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String
         .collect();
     let manifest = serde_json::json!({
         "brushes": BRUSHES,
+        // The first of these is the first path. `letter` says whether a
+        // letter of introduction is written for those who fill it.
+        "paths": ways.iter().enumerate().map(|(w, way)| serde_json::json!({
+            "id": way.id,
+            "title": way.title,
+            "letter": w == 0 || way.letter.is_some(),
+        })).collect::<Vec<_>>(),
         "subjects": subjects.iter().map(|s| s.title.as_str()).collect::<Vec<_>>(),
         "pages": list,
     });
     format!("{manifest:#}\n")
 }
 
-fn copybook_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+fn copybook_html(ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+    // Path by path, leaving out any that has no pages yet.
+    let list: String = ways
+        .iter()
+        .enumerate()
+        .filter(|(w, _)| slots.iter().any(|slot| subjects[slot.subject].way == *w))
+        .map(|(w, way)| {
+            format!(
+                "<section class=\"book-way\" data-way=\"{}\"{}><h2><span lang=\"ja\">{}</span> {}</h2>\n{}{}</section>\n",
+                way.id,
+                if w == 0 { " data-first" } else { "" },
+                esc(&way.kanji),
+                esc(&way.title),
+                // A branch is counted by itself; the first path's count is
+                // at the head of the book, once for each brush.
+                if w == 0 { "" } else { "<p class=\"way-count\"><span class=\"count\"></span></p>\n" },
+                page_list(w, 3, subjects, slots, pages)
+            )
+        })
+        .collect();
     let lengths: String = BRUSHES
         .iter()
         .map(|(id, name)| {
-            format!("<p class=\"length\" data-length=\"{id}\">With the {name} brush: <span class=\"count\"></span></p>\n")
+            format!("<p class=\"length\" data-length=\"{id}\">The first path, with the {name} brush: <span class=\"count\"></span></p>\n")
         })
         .collect();
     let main = format!(
@@ -716,8 +947,8 @@ fn copybook_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String
          <button type=\"submit\">Write it on the cover</button> \
          <span class=\"cover-note\" role=\"status\"></span></form>\n</section>\n\
          {lengths}\
-         <p class=\"letter-due\" hidden>Your copybook is full. \
-         <a href=\"letter.html\">Read your letter of introduction</a>.</p>\n\
+         <p class=\"letter-due\" hidden>A letter of introduction has been written for you. \
+         <a href=\"letter.html\">Read it</a>.</p>\n\
          <p class=\"key\"><span class=\"page-filled\">filled</span> <span class=\"page-begun\">begun</span> \
          <span class=\"page-ahead\">ahead</span></p>\n{}\
          <section class=\"keeping\"><h2>Where this is kept</h2>\n\
@@ -728,20 +959,46 @@ fn copybook_html(subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String
          nothing you wrote.</p>\n\
          <p><button type=\"button\" class=\"fresh-copybook\">Begin a fresh copybook</button></p></section>\n\
          </article>\n",
-        page_list(subjects, slots, pages)
+        list
     );
     shell("Your copybook · terakoya", "", None, "", &main)
 }
 
 // ------------------------------------------------------------------- letter
 
-/// The letter of introduction. The page holds the letter's words; the script
-/// (assets/js/letter.js) asks the server whether one is due, and fills in the
-/// name, the brush and the date. Parts marked `data-lang` are for one brush.
-fn letter_html() -> String {
-    let main = "<article class=\"page letter-page\">\n\
+/// The letters of introduction: one for the first path, and one for each
+/// branch that has words for it. The page holds every letter's words, each
+/// in a `<template id="letter-<path>">`; the script (assets/js/letter.js)
+/// asks the server which are due, and fills in the name, the brush and the
+/// date. Parts marked `data-lang` are for one brush.
+fn letter_html(ways: &[Way]) -> String {
+    let branches: String = ways[1..]
+        .iter()
+        .filter_map(|way| Some((way, way.letter.as_ref()?, way.letter_to.as_ref()?)))
+        .map(|(way, words, to)| {
+            format!(
+                "<template id=\"letter-{}\">\n<section class=\"letter\">\n\
+                 <p class=\"letter-head\"><span lang=\"ja\">寺子屋</span><br>A letter of introduction</p>\n\
+                 <p>{}</p>\n\
+                 <p>This letter is carried by <strong class=\"l-name\"></strong>, who has filled the pages of \
+                 <em>{}</em> at the terakoya<span class=\"l-with\">, writing with the <span class=\"l-brush\"></span> brush</span>. \
+                 The last page was filled on <span class=\"l-date\"></span>.</p>\n\
+                 {}\
+                 <p>We did not grade them, and this letter does not rank them. It says only that the pages are \
+                 filled, and that they kept at it until they were.</p>\n\
+                 <p>Receive them kindly.</p>\n\
+                 <p class=\"letter-foot\">The master of the terakoya<span class=\"seal\" lang=\"ja\" aria-hidden=\"true\">寺</span></p>\n\
+                 </section>\n</template>\n",
+                way.id,
+                esc(to),
+                esc(&way.title),
+                md(words),
+            )
+        })
+        .collect();
+    let main = format!("<article class=\"page letter-page\">\n\
         <p class=\"letter-state\" role=\"status\">Asking the school for your letter.</p>\n\
-        <template id=\"letter\">\n<section class=\"letter\">\n\
+        <template id=\"letter-{first}\">\n<section class=\"letter\">\n\
         <p class=\"letter-head\"><span lang=\"ja\">寺子屋</span><br>A letter of introduction</p>\n\
         <p>To the masters of the dojos, further up the path.</p>\n\
         <p>This letter is carried by <strong class=\"l-name\"></strong>, who has filled a copybook at the \
@@ -770,13 +1027,13 @@ fn letter_html() -> String {
         after it, and then the hall of their own brush.</p>\n\
         <p>Receive them kindly.</p>\n\
         <p class=\"letter-foot\">The master of the terakoya<span class=\"seal\" lang=\"ja\" aria-hidden=\"true\">寺</span></p>\n\
-        </section>\n</template>\n\
-        <p class=\"letter-print\" hidden><button type=\"button\">Print this letter</button></p>\n\
-        <p class=\"letter-small\" hidden>This letter is written from the school's record of the pages your \
+        </section>\n</template>\n{branches}\
+        <p class=\"letter-print\" hidden><button type=\"button\">Print</button></p>\n\
+        <p class=\"letter-small\" hidden>A letter is written from the school's record of the pages your \
         browser reported as filled. Showing it to anyone is your choice.</p>\n\
         <noscript><p>The letter needs JavaScript.</p></noscript>\n\
-        </article>\n";
-    shell("A letter of introduction · terakoya", "", None, "", main)
+        </article>\n", first = ways[0].id);
+    shell("A letter of introduction · terakoya", "", None, "", &main)
 }
 
 // ---------------------------------------------------------------- placement
@@ -882,7 +1139,9 @@ fn placement_html(
             ));
         }
         if questions.is_empty() {
-            if subject.side_path {
+            // Every subject of the first path is asked about. A branch,
+            // or a subject that may be walked past, need not be.
+            if subject.side_path || subject.way != 0 {
                 continue;
             }
             return Err(format!("no question is asked about `{}`", subject.dir));
@@ -933,15 +1192,15 @@ fn selfcheck_href(subject: &Subject) -> String {
 /// recorded, and never counted: a question missed points back to its page.
 /// The script (assets/js/selfcheck.js) does the looking; nothing leaves the
 /// reader's browser, and nothing is kept in it either.
-fn selfcheck_html(i: usize, questions: &str, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+fn selfcheck_html(i: usize, questions: &str, subjects: &[Subject], ways: &[Way], slots: &[Slot], pages: &[Page]) -> String {
     let subject = &subjects[i];
     // Where the path goes on from here, for each brush.
     let mut next = String::new();
     for (id, _) in BRUSHES {
         let onward = slots
             .iter()
-            // The main path only: a subject off it is not "what comes next".
-            .filter(|slot| slot.subject > i && !subjects[slot.subject].side_path)
+            // The same path only: another path is not "what comes next".
+            .filter(|slot| slot.subject > i && subjects[slot.subject].way == subject.way && !subjects[slot.subject].side_path)
             .find_map(|slot| slot.variants.iter().copied().find(|&p| pages[p].lang.is_none_or(|l| l == id)));
         if let Some(p) = onward {
             next.push_str(&format!(" data-next-{id}=\"{}\" data-next-title-{id}=\"{}\"", pages[p].href, esc(&pages[p].front.title)));
@@ -963,11 +1222,7 @@ fn selfcheck_html(i: usize, questions: &str, subjects: &[Subject], slots: &[Slot
          </article>\n",
         name = esc(&subject.title),
     );
-    let crumb = format!(
-        "<span class=\"crumb\"><span lang=\"ja\">{}</span> {}</span>",
-        esc(&subject.kanji),
-        esc(&subject.name)
-    );
+    let crumb = crumb(subject, ways, "");
     shell(&format!("Check yourself: {} · terakoya", esc(&subject.name)), "", None, &crumb, &main)
 }
 

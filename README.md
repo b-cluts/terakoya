@@ -42,8 +42,8 @@ result with the same expectations.
 `python3 tools/check-placement.py` runs every program shown on the "Find your
 place" page and checks that the answer marked right is what really happens.
 
-`python3 tools/check-terms.py` checks the desks of the jj pages with the `jj`
-on your machine: it sets each one out, does the page's task, and makes sure
+`python3 tools/check-terms.py` checks the desks of the jj and shell pages
+with the `jj` and `bash` on your machine: it sets each one out, does the page's task, and makes sure
 every goal ends up met. The pages are written for jj 0.47.1, and it says
 which jj it ran.
 
@@ -56,7 +56,7 @@ The record is `signed-off.toml`; the top of the script says the rest.
 
 | Path | What it holds |
 |---|---|
-| `pages/` | The lessons, one folder per subject, plus `subjects.toml` |
+| `pages/` | The lessons, one folder per subject, plus `subjects.toml`, which names the paths and subjects |
 | `pages/oku/` | The inner rooms: pages off the path, reached through doors |
 | `assets/` | Styles, scripts and images, copied into the site as they are |
 | `credits.toml` | Author, licence and source for every image |
@@ -74,6 +74,25 @@ The record is `signed-off.toml`; the top of the script says the rest.
 | `editor/` | The source of the code editor's bundle, built only when it changes |
 | `master/` | The model's standing orders and its certification battery |
 | `tools/` | Fetching Pyodide, the development server, the tests |
+
+## Paths
+
+The school has a first path, which everything else stands on, and branches
+off it, each leading to one dojo's door. `pages/subjects.toml` names them
+(`[[path]]`, the first path first), and each subject says which path it is
+on. The top of that file describes the settings.
+
+The front page shows the first path and a card for each branch: what it
+teaches, what it assumes and where it leads. Each path has a page of its own,
+`path-<id>.html`, listing its subjects and pages, and the copybook is set
+out path by path. What a branch assumes is advice and is never enforced. A
+path may be announced before it has any pages. It is then shown apart from
+the others, under "Still to come", dimmed and with nothing to follow, and it
+has no page of its own until it has something to list.
+
+A subject's folder and a page's address do not say which path they are on,
+so a subject can be moved to another path without disturbing the ledger or
+the sign-offs.
 
 ## Writing a page
 
@@ -132,17 +151,18 @@ of `assets/js/desk.js`. It runs Python files in the browser; `rustc` and
 compiled Rust programs go to `api/run`, like the Rust cells.
 
 `<tera-term name="standing"></tera-term>` is a real terminal, for the jj
-pages: a window in the page joined to a shell in a pod of the student's own,
+pages and the shell pages: a window in the page joined to a shell in a pod of the student's own,
 with jj, git, nano and vim in it. Beside it the page draws the repository's
-changes as jj has them, and ticks off goals. Each is set up from a file in
+changes as jj has them (a shell page's desk leaves that picture out), and
+ticks off goals. Each is set up from a file in
 `assets/terms/`, in the format described at the top of `assets/js/term.js`.
 It only works where the school has a sign-in door and pods to give
 (`deploy/signin`); anywhere else the window says so and stays shut.
 
 A page whose front matter says `side_path = true` is marked as one the
 reader may walk past. A subject in `subjects.toml` may say the same, and
-then all its pages are side paths: the letter of introduction does not wait
-for them, and "Find your place" asks nothing about them.
+then all its pages are side paths: its path's letter does not wait for
+them, and "Find your place" asks nothing about them.
 
 `python3 tools/check-rooms.py` runs every code box in the oku rooms (below)
 and checks that each does what its room says it will.
@@ -161,8 +181,8 @@ The door is drawn as the 奥 seal, in the margin where there is one, and its
 words come into being as the reader reaches it. Write the line as the
 question the room answers. Leave it out and the door shows the room's
 summary. The room leads back to
-the door its reader came in by (`assets/js/oku.js` says how), and the index
-lists every room at its foot. The rules: nothing on the path may depend on a
+the door its reader came in by (`assets/js/oku.js` says how), and
+`oku/index.html`, which the front page leads to, lists every room. The rules: nothing on the path may depend on a
 room; a room nobody has a door to fails the build; rooms may hold doors to
 deeper rooms; and a room is not written per brush, so one that touches both
 languages speaks of both. A room should give its reader something to do,
@@ -243,7 +263,7 @@ Rust programs itself. If it is told where a runner is, it passes them on.
 | `TERAKOYA_RUNNER` | `host:port` of the Rust runner | none |
 
 **The shihan pages** are at `/shihan/`: a roster of every copybook with its
-length in each brush, and a page per student showing each page as filled,
+length on the first path in each brush and on each branch, and a page per student showing each page as filled,
 begun or ahead. The browser asks for a user name and password. Any user name
 will do, and the password is the key. With no key set the pages are closed
 to everyone. The key must be at least 16 characters. The server speaks plain
@@ -309,14 +329,22 @@ otherwise: the site with its server, the runner with the Rust compiler, and
 [deploy/README.md](deploy/README.md) takes them from there to a running
 k3s cluster, and says what has not been proven yet.
 
-## The letter of introduction
+## The letters of introduction
 
-`letter.html` is the letter a student carries up to the dojos. The server
-decides whether one is due: it is when every page on a brush's path is
-filled in the ledger (side paths are not required). The page then fills in
-the student's name, brush and the date of the last page. A copybook with no
-name on its cover gets no letter until it has one. The letter's words are in
-`letter_html` in the builder. With no server there is no letter.
+`letter.html` holds the letters a student carries up to the dojos: one for
+the first path, and one for each branch that has words for it. The server
+decides which are due. A path's letter is due when every page of that path
+that a reader holding one brush walks is filled in the ledger (side paths
+are not required). Each path is counted by itself, so a branch's letter does
+not wait for the first path. The page then fills in the student's name, the
+brush and the date of the last page. A branch with no page written for a
+brush, like jj, has one letter, and it names no brush. A copybook with no
+name on its cover gets no letter until it has one. With no server there is
+no letter.
+
+The first path's words are in `letter_html` in the builder, because they
+differ by brush. A branch's are in `pages/subjects.toml` (`letter_to` and
+`letter`), and the builder adds the opening and the close.
 
 It rests on the ledger, so it proves what the ledger proves: that a browser
 reported those pages filled.
