@@ -900,6 +900,99 @@ def core(b):
     check("core: reading a 0 changes nothing and is felt as nothing", got["zero"], [True, True])
 
 
+def beadwork(b):
+    """Work on the beads, a step at a time: shifts lose a bead, rotations do not, and two rows settle by column."""
+    b.go("/oku/bits.html")
+    b.js_async("const done = arguments[0]; customElements.whenDefined('tera-beadwork').then(() => done(true));")
+    got = b.js("""
+        const [shift, round, rows] = document.querySelectorAll('tera-beadwork');
+        const out = {};
+        shift.step(); out.doubled = [shift.pattern, shift.said.includes('5 became 10')];
+        shift.choose('shift-right'); shift.step(); shift.step();
+        out.halved = [shift.pattern, shift.said.includes('odd one is gone')];
+        shift.again(); out.again = shift.pattern;
+        round.step(); out.lost = [round.pattern, round.said.includes('a 1 is lost')];
+        round.again(); round.choose('rotate-left'); round.step(); out.round = round.pattern;
+        for (let i = 0; i < 7; i++) round.step();
+        out.ring = [round.pattern, round.said.includes('back where it began')];
+        out.empty = rows.answer;
+        rows.step(); out.first = [rows.answer, rows.said.includes('Both are up')];
+        rows.step(); rows.step(); rows.step(); out.and = [rows.answer, rows.done];
+        const made = {};
+        for (const kind of ['or', 'xor', 'not']) {
+            rows.choose(kind);
+            const fresh = rows.answer;
+            while (!rows.done) rows.step();
+            made[kind] = [fresh, rows.answer];
+        }
+        out.made = made;
+        rows.querySelector('.cell.row-a button.rod').click();
+        out.changed = [rows.pattern, rows.answer];
+        out.hidden = getComputedStyle(rows.querySelector('.cell.row-b')).display;
+        return out;
+    """)
+    check("beadwork: a shift left doubles", got["doubled"], ["00001010", True])
+    check("beadwork: shifting right drops the odd one", got["halved"], ["00000010", True])
+    check("beadwork: Start again puts the row back", got["again"], "00000101")
+    check("beadwork: a bead shifted off the end is lost", got["lost"], ["10010000", True])
+    check("beadwork: a rotation brings it round", got["round"], "10010001")
+    check("beadwork: eight rotations of eight beads come back to the start", got["ring"], ["11001000", True])
+    check("beadwork: the answer starts empty", got["empty"], "....")
+    check("beadwork: a step settles one column and says why", got["first"], ["1...", True])
+    check("beadwork: and, settled", got["and"], ["1000", True])
+    check("beadwork: or, xor and not each start empty and settle", got["made"],
+          {"or": ["....", "1110"], "xor": ["....", "0110"], "not": ["....", "0011"]})
+    check("beadwork: changing a bead clears the answer", got["changed"], ["0100", "...."])
+    check("beadwork: not shows one row", got["hidden"], "none")
+    ran = b.js_async("""
+        const done = arguments[0];
+        const rows = document.querySelectorAll('tera-beadwork')[2];
+        rows.choose('and');
+        rows.querySelector('button.do:nth-child(2)').click();
+        const label = rows.querySelector('button.do:nth-child(2)').textContent;
+        rows.addEventListener('beadwork-change', () => { if (rows.done) done([label, rows.answer]); });
+    """)
+    check("beadwork: Run plays the steps to the end", ran, ["Stop", "0000"])
+
+
+def utf8(b):
+    """A character's bytes taken apart: the markers set aside, and what is left read as its number."""
+    b.go("/oku/beyond-ascii.html")
+    b.js_async("const done = arguments[0]; customElements.whenDefined('tera-utf8').then(() => done(true));")
+    got = b.js("""
+        const box = document.querySelector('tera-utf8');
+        const out = {};
+        out.start = [box.char, box.bytes, box.number, box.stage];
+        out.marks = Array.from(box.querySelectorAll('.byte')).map((byte) =>
+            Array.from(byte.querySelectorAll('.bit.mark')).map((bit) => bit.textContent).join(''));
+        out.kept = [box.kept, parseInt(box.kept, 2)];
+        box.step(); out.one = box.said.includes('begins 1110');
+        box.step(); out.two = box.said.includes('4, then 6, then 6: 16 beads');
+        box.step(); out.three = [box.said.includes('5BFA in hex'),
+            Array.from(box.querySelectorAll('.joined .hex')).map((h) => h.textContent).join('')];
+        box.step(); out.four = [box.stage, box.said.includes('23,546'), box.querySelector('.value').textContent,
+            box.querySelector('button.do').disabled];
+        const others = {};
+        for (const ch of ['A', 'é', '👍']) {
+            box.char = ch;
+            others[ch] = [box.bytes, box.stage, box.kept.length, parseInt(box.kept, 2) === box.number];
+        }
+        out.others = others;
+        const input = box.querySelector('input');
+        input.value = 'x寺'; input.dispatchEvent(new Event('input'));
+        out.typed = [box.char, input.value];
+        return out;
+    """)
+    check("utf8: 寺 is three bytes and number 23,546", got["start"], ["寺", "E5 AF BA", 23546, 0])
+    check("utf8: each byte's marker is told apart", got["marks"], ["1110", "10", "10"])
+    check("utf8: what is left is the number", got["kept"], ["0101101111111010", 23546])
+    check("utf8: the steps say what they do", [got["one"], got["two"], got["three"]], [True, True, [True, "5BFA"]])
+    check("utf8: the last step reads the number, and Step is spent", got["four"], [4, True, "= 23,546", True])
+    check("utf8: one, two and four bytes work the same way", got["others"],
+          {"A": ["41", 0, 7, True], "é": ["C3 A9", 0, 11, True], "👍": ["F0 9F 91 8D", 0, 21, True]})
+    check("utf8: typing takes the last whole character", got["typed"], ["寺", "寺"])
+
+
 def main():
     driver = subprocess.Popen(["geckodriver", "--port", "4444"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -934,6 +1027,8 @@ def main():
             pager(browser)
             oku(browser)
             core(browser)
+            beadwork(browser)
+            utf8(browser)
         finally:
             browser.close()
     finally:

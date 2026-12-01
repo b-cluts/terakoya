@@ -200,6 +200,18 @@ the one ring at the crossing. With `read` it shows the sense wire and reads
 a ring the way it was really read, by wiping it. Its attributes are at the
 top of `assets/js/core.js`.
 
+`<tera-beadwork work="shift-left shift-right" start="00000101"></tera-beadwork>`
+shows work done on the beads themselves, a step at a time: shifts and
+rotations of one row, or `and`, `or`, `xor` and `not` settled column by
+column. Step is its main control and Run plays the steps on a timer. Its
+attributes are at the top of `assets/js/beadwork.js`.
+
+`<tera-utf8 char="寺"></tera-utf8>` takes one character's bytes apart a
+step at a time: it marks the beads that say what sort of byte each is, sets
+them aside, joins what is left and reads it as the character's number. The
+reader may type another character. Its attributes are at the top of
+`assets/js/utf8.js`.
+
 A page whose front matter says `reference = true` is for looking things
 up: it has its place in the pager and the lists, but it is no page of the
 copybook, so it needs nothing to practise on and is never filled, counted

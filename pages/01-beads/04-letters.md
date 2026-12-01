@@ -157,7 +157,7 @@ for every writing system in use, and it keeps ASCII as its first 128 entries,
 so everything on this page is still true. Characters past the first 128
 simply take more than one byte each.
 
-Type `寺` into the box above and count its bytes. You will meet Unicode
+Copy and paste `寺` into the box above and count its bytes. You will meet Unicode
 properly another day. For now it is enough to know that the idea has not
 changed: a table, agreed on by everyone, that turns characters into numbers.
 

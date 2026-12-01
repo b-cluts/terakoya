@@ -43,6 +43,12 @@ each byte say what sort of byte it is.
 The beads after those markers hold the character's number, spread across
 the bytes.
 
+Take 寺. Its number is 23,546, and it is kept as the three bytes
+`E5 AF BA`. The two do not look alike, yet the one is inside the other.
+Step through and see it taken out.
+
+<tera-utf8 char="寺"></tera-utf8>
+
 Type into the box and watch it happen. Try `A`, then `é`, then `寺`, and
 count the bytes each takes. Look at how each byte begins.
 
@@ -111,8 +117,8 @@ says "put an accent on the one before".
 
 <!-- prints: ^1\n2\n$ -->
 ```python-cell
-one = "é"
-two = "é"
+one = "é"   # one number: 233, an e with its accent already on
+two = "é"   # two numbers: 101, a plain e, then 769, the accent
 
 print(len(one))
 print(len(two))

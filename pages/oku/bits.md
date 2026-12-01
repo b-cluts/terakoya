@@ -25,11 +25,21 @@ That is a **shift left**. A **shift right** goes the other way and halves,
 dropping whatever falls off the right-hand end. Five shifted right is two,
 and the odd one is lost.
 
+Now watch it done. **Step** moves the row one column, and **Run** keeps
+stepping. The number the row makes is written underneath.
+
+<tera-beadwork work="shift-left shift-right" bits="8" start="00000101"></tera-beadwork>
+
 Something falls off the left-hand end as well. Shift `1100 1000` left, in
 eight beads, and the leftmost bead has nowhere to go.
 
 A **rotation** is a shift in which nothing is lost: the bead that falls off
 one end comes back on at the other. The row is treated as a ring.
+
+Here is that row, `1100 1000`. Shift it left and a bead is lost. Start
+again, rotate it left, and the same bead comes round.
+
+<tera-beadwork work="shift-left rotate-left rotate-right shift-right" bits="8" start="11001000"></tera-beadwork>
 
 ## Two rows, bead by bead
 
@@ -53,6 +63,11 @@ There is a fourth, which takes one row: **not** swaps every bead.
 Work this one by hand. Set the frame to `1100` **and** `1010`.
 
 <tera-soroban bits="4" show="places" goal="1000"></tera-soroban>
+
+Now watch the same two rows settled a column at a time. Then choose
+another of the four and step through that. *Not* takes only the one row.
+
+<tera-beadwork work="and or xor not" bits="4" first="1100" second="1010"></tera-beadwork>
 
 ## What they are for
 
