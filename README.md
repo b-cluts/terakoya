@@ -214,6 +214,13 @@ them aside, joins what is left and reads it as the character's number. The
 reader may type another character. Its attributes are at the top of
 `assets/js/utf8.js`.
 
+`<tera-scene name="walls"></tera-scene>` is a picture of boxes within boxes,
+changed a step at a time, read from `assets/scenes/<name>.json` in the form
+described at the top of `assets/js/scene.js`. A step may be a question,
+answered by clicking a box; Step waits until the right one is clicked. The
+containers pages use it, and a page's copybook counts a picture walked to
+its end.
+
 A page whose front matter says `reference = true` is for looking things
 up: it has its place in the pager and the lists, but it is no page of the
 copybook, so it needs nothing to practise on and is never filled, counted

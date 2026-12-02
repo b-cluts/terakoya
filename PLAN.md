@@ -95,7 +95,8 @@ it changed:
   students prove it.
 
 Order of work, ruled 2026-12-02: the shell branch (written), then the
-rust branch (written), then the thin containers half of the helm branch. The
+rust branch (written), then the thin containers half of the helm branch
+(written). The
 cluster half of the helm is to be thought through together after that.
 
 ### The shell branch (written 2026-12-02: sixteen pages, unread)
@@ -244,14 +245,39 @@ merge with two parents (`jj new A B`); and choosing between
 `jj rebase -s`, `-r` and `-b`. Left to the dojo: `absorb`, `op restore`,
 workspaces, divergence.
 
-### The helm branch: containers and Kubernetes (not started)
+### The helm branch: containers and Kubernetes (containers written 2026-12-02)
 
-In two halves, and the first is **thinned** (ruled 2026-12-02): the dojo
-never has a student build or run a container, so the containers half is
-a few pages of ideas with drawn devices: what a container is (a process
-with walls), what an image is and where it comes from, and how a cluster
-comes to run one. No docker, podman or buildah at a student's hands, and
-so no need to prove containers inside a student's pod.
+In two halves. **The containers half is written** (thinned, as ruled
+2026-12-02): four pages in `pages/09-containers/` (subject 箱,
+"containers"), with no terminal, since the dojo never has a student
+build or run a container.
+
+| Page | What it teaches |
+|---|---|
+| 01 A process with walls | a container is a process the kernel answers differently; not a small machine; rationing |
+| 02 An image, in layers | an image, its recipe (`FROM`, `COPY`, `RUN`, `CMD`), sealed layers, a container's own top layer |
+| 03 An image's name | registry, path, tag, digest; `latest`; a name with no registry; a network with no way out |
+| 04 From a wish to a running container | Docker, Podman and the shared standard; the record, the kubelet, the runtime, a pod; replaced, not mended |
+
+Each page is built round a picture stepped through by the reader, a new
+device, `<tera-scene>` (`assets/js/scene.js`, pictures in
+`assets/scenes/`): boxes within boxes, changed a step at a time, with
+two questions in each that are answered by clicking a box. A picture
+walked to its end fills the page. `tools/smoke.py` walks all four. The
+device is meant for the cluster half too.
+
+Still open on this half:
+
+- **Nobody but the writer has read the four pages.**
+- **No hands at all.** A student reads recipes and names and never builds
+  or pulls. If that proves too thin, a desk in the jj pod could at least
+  have them read real image names and recipes with the tools they know.
+- **The facts are from memory, not looked up**: that a tag given with a
+  digest is ignored in favour of the digest, the names `ErrImagePull` and
+  `ImagePullBackOff`, that a bare image name means a public registry.
+  They are common knowledge of the trade and believed right; nothing
+  historical or numerical is asserted.
+- **The helm branch has no letter**, having half its pages.
 
 **The cluster half is not designed.** The dojo's white belt assumes
 `kubectl apply`, `get` and `describe`, Deployments, Services and labels,

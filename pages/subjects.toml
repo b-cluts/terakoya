@@ -150,8 +150,9 @@ id = "helm"
 kanji = "舵"
 name = "the helm"
 title = "The helm: containers and Kubernetes"
-summary = "What a container is, how an image is built and run, and working with a Kubernetes cluster."
+summary = "What a container is, what an image is made of and where it comes from, and working with a Kubernetes cluster."
 assumes = "The shell path."
+note = "Its first subject, on containers, is written. The subject on the cluster itself is still to come."
 leads = "The Kubernetes dojo."
 
 # The subjects, in the order they are taught within their path.
@@ -220,3 +221,11 @@ kanji = "錆"
 name = "sabi"
 title = "Sabi: Rust, as far as the dojo's door"
 summary = "What the compiler says and how to answer it, values of your own design, and the kinds the dojo expects you to know by sight."
+
+[[subject]]
+dir = "09-containers"
+path = "helm"
+kanji = "箱"
+name = "containers"
+title = "Containers: a process with walls"
+summary = "What a container is, what an image is made of, how an image is named and fetched, and how a cluster comes to run one. Pictures to step through, and no terminal."

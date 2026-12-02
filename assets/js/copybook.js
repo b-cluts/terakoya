@@ -178,6 +178,7 @@ function describe(node) {
   }
   if (node.matches("tera-soroban")) return node.hasAttribute("goal") ? "set the beads" : "move the beads";
   if (node.matches("tera-letters")) return "type in the letters box";
+  if (node.matches("tera-scene")) return "walk the picture to its end, answering what it asks";
   return node.matches("tera-term") ? "meet every goal at the terminal" : "meet every goal at the desk";
 }
 
@@ -185,7 +186,7 @@ function leaf(article) {
   const id = article.dataset.page;
   const nodes = [...article.querySelectorAll(
     ".step-copy .tera-cell, .step-vary .tera-cell, .step-copy tera-soroban, .step-vary tera-soroban, " +
-      ".step-copy tera-letters, .step-vary tera-letters, tera-desk, tera-term",
+      ".step-copy tera-letters, .step-vary tera-letters, tera-desk, tera-term, tera-scene",
   )];
   if (!nodes.length) return;
 

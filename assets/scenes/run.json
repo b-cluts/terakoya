@@ -1,0 +1,294 @@
+{
+ "boxes": [
+  {
+   "id": "you",
+   "label": "you",
+   "kind": "plain"
+  },
+  {
+   "id": "record",
+   "label": "the cluster's record of what should be",
+   "kind": "store",
+   "boxes": [
+    {
+     "id": "want",
+     "label": "wanted: one container from `registry.example.org/school/terakoya:0.1.0`",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "id": "row",
+   "label": "",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "node",
+     "label": "a node",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "kubelet",
+       "label": "the kubelet",
+       "kind": "proc"
+      },
+      {
+       "id": "runtime",
+       "label": "the runtime",
+       "kind": "proc"
+      },
+      {
+       "id": "kept",
+       "label": "images kept on this node",
+       "kind": "store",
+       "boxes": [
+        {
+         "id": "img",
+         "label": "school/terakoya:0.1.0",
+         "kind": "layer"
+        }
+       ]
+      },
+      {
+       "id": "pod",
+       "label": "a pod",
+       "kind": "slot",
+       "boxes": [
+        {
+         "id": "c",
+         "label": "server",
+         "kind": "proc"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "registry",
+     "label": "the registry",
+     "kind": "store",
+     "boxes": [
+      {
+       "id": "rimg",
+       "label": "school/terakoya:0.1.0",
+       "kind": "layer"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "A cluster is several machines worked as one. Each machine is called a node. You do not go to a node and start a container on it. You say what you want, and the cluster sees to it. This is how.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": ""
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else"
+   }
+  },
+  {
+   "say": "You hand the cluster a description of what you want: one container, from this image. It is written into the cluster's record of what should be so. Nothing is running yet. A wish has been written down.",
+   "is": {
+    "you": "marked",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": "",
+    "want": "new"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else"
+   }
+  },
+  {
+   "say": "On every node there is a program called the kubelet, whose whole work is to keep reading that record. It finds that something is wanted on its node which is not there.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "marked",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": "",
+    "want": "marked"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else",
+    "kubelet": "compares the record with the node"
+   }
+  },
+  {
+   "say": "The kubelet starts no containers itself. It asks the node's runtime, the program that knows how. The runtime is the same kind of tool you could use on a desk machine to run a container by hand.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "marked",
+    "kept": "",
+    "registry": "",
+    "rimg": "",
+    "want": ""
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else",
+    "runtime": "makes and starts containers"
+   }
+  },
+  {
+   "say": "The runtime looks among the images this node already keeps. The one wanted is not there. So it reads the registry out of the image's name, and asks the registry for it.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "marked",
+    "kept": "marked",
+    "registry": "marked",
+    "rimg": "marked",
+    "want": ""
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else"
+   }
+  },
+  {
+   "say": "The registry sends the layers, and the node keeps them. The next container from this image, on this node, will need no fetching.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": "marked",
+    "want": "",
+    "img": "new"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else"
+   }
+  },
+  {
+   "say": "Then the runtime does what the first two pages showed. It lays the layers into one tree of files, has the kernel put walls round a new process, and starts the program that the image's note names. The cluster's name for the wrapping a container runs in is a pod.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": "",
+    "want": "",
+    "img": "",
+    "pod": "wall new",
+    "c": "new"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else"
+   }
+  },
+  {
+   "say": "The kubelet. The record still says a container is wanted, and now there is none. So it asks the runtime for another, without anybody telling it to.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "marked",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": "",
+    "want": "",
+    "img": "",
+    "pod": "wall",
+    "c": "gone"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else"
+   },
+   "pick": "kubelet",
+   "ask": "The server crashes, and its container is gone. Which program will notice that what is wanted is no longer so? Click it.",
+   "hint": "That one only does as it is asked. Which program keeps comparing the record with what is on the node?"
+  },
+  {
+   "say": "A new container, from the same image, with a clean top layer. Whatever the old one had written inside itself is gone. A cluster does not mend a container. It replaces it.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "",
+    "kept": "",
+    "registry": "",
+    "rimg": "",
+    "want": "",
+    "img": "",
+    "pod": "wall",
+    "c": "new"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else",
+    "c": "a new one"
+   }
+  },
+  {
+   "say": "The fetch. The wish would still be written down, and the kubelet would still ask for it. The pod would wait, reporting that it cannot pull its image. On the cluster path you will learn to read that report: it is called `ErrImagePull`, and then `ImagePullBackOff`.",
+   "is": {
+    "you": "",
+    "record": "",
+    "row": "",
+    "node": "",
+    "kubelet": "",
+    "runtime": "",
+    "kept": "",
+    "registry": "marked gone",
+    "rimg": "gone",
+    "want": "",
+    "pod": "wall"
+   },
+   "text": {
+    "node": "one of the cluster's machines",
+    "you": "at a terminal somewhere else",
+    "pod": "waiting: no image"
+   },
+   "pick": "registry",
+   "ask": "Suppose the image's name had pointed at a registry this node cannot reach. Click the box that would have given no answer.",
+   "hint": "That box is inside the cluster and would have done its part. Something outside the node was asked for the layers."
+  }
+ ]
+}

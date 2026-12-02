@@ -1225,3 +1225,81 @@ tera-utf8 .say { margin: 0.7rem 0 0.1rem; min-height: 4.8em; text-align: left; }
 
 /* A branch's own count in the copybook. */
 .book .way-count { margin: 0.6rem 0 0; font-weight: bold; }
+
+/* <tera-scene>: a picture of boxes within boxes, changed a step at a time. */
+tera-scene {
+  display: block;
+  margin: 1.5rem 0;
+  padding: 0.9rem 1rem 0.8rem;
+  border: 2px solid var(--wood);
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 0.9rem;
+}
+tera-scene .picture { display: grid; gap: 0.6rem; }
+tera-scene .picture.row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+@media (max-width: 34rem) { tera-scene .picture.row { grid-auto-flow: row; } }
+tera-scene .box {
+  border: 1px solid var(--wood);
+  border-radius: 4px;
+  padding: 0.35rem 0.55rem 0.45rem;
+  background: var(--paper);
+  min-width: 0;
+  transition: background 0.3s, border-color 0.3s, opacity 0.3s;
+}
+tera-scene .box[hidden] { display: none; }
+tera-scene .box.ghost { visibility: hidden; }
+tera-scene .label { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; }
+tera-scene .label .name { font-weight: 600; }
+tera-scene .label .note { font-size: 0.82rem; color: var(--ink-soft); }
+tera-scene .label code { background: none; padding: 0; }
+tera-scene .inside { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+tera-scene .inside.row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+@media (max-width: 34rem) { tera-scene .inside.row { grid-auto-flow: row; } }
+tera-scene .kind-machine { background: var(--paper-deep); border-width: 2px; }
+tera-scene .kind-machine > .label .name, tera-scene .kind-store > .label .name { font-size: 0.78rem; font-weight: 400; color: var(--ink-soft); letter-spacing: 0.04em; text-transform: uppercase; }
+tera-scene .kind-store { border-style: dashed; background: none; }
+tera-scene .kind-proc { border-radius: 1rem; padding-left: 0.8rem; }
+tera-scene .kind-files .label .name, tera-scene .kind-line .label .name, tera-scene .kind-part .label .name {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+tera-scene .inside.row:has(> .kind-part) { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: center; }
+tera-scene .kind-line { border: none; border-left: 3px solid transparent; border-radius: 0; padding: 0.1rem 0.5rem; }
+tera-scene .kind-layer { border-radius: 2px; border-bottom-width: 3px; }
+tera-scene .kind-part { text-align: center; padding: 0.3rem 0.4rem; }
+tera-scene .kind-part .label { flex-direction: column; align-items: center; }
+tera-scene .box.marked { border-color: var(--seal); background: var(--paper-deep); }
+tera-scene .kind-line.marked { border-left-color: var(--seal); }
+tera-scene .box.new { outline: 2px solid var(--seal); outline-offset: 1px; }
+tera-scene .box.dim { opacity: 0.45; }
+tera-scene .box.wall { border: 3px double var(--ink); }
+tera-scene .box.sealed { border-style: solid; border-color: var(--ink-soft); background: var(--paper-deep); }
+tera-scene .box.gone { opacity: 0.5; border-style: dashed; }
+tera-scene .box.gone > .label .name { text-decoration: line-through; }
+tera-scene.asking .box.pickable { cursor: pointer; }
+tera-scene.asking .box.pickable:hover { border-color: var(--seal); }
+tera-scene .say { margin: 0.9rem 0 0.5rem; min-height: 4.6em; }
+tera-scene.asking .say { font-weight: 600; }
+tera-scene .say.wrong { color: var(--seal); font-weight: 400; }
+tera-scene .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-top: 1px solid var(--rule); padding-top: 0.6rem; }
+tera-scene button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+tera-scene button.forward { background: var(--seal); border-color: var(--seal); color: var(--paper); font-weight: 600; }
+tera-scene button:disabled { opacity: 0.4; cursor: default; }
+tera-scene button:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+tera-scene .count { margin-left: auto; font-size: 0.8rem; color: var(--ink-soft); }
+tera-scene.practised { border-color: var(--seal); }
+tera-scene .kind-slot { border-color: transparent; padding: 0.2rem; }
+tera-scene .kind-slot > .label:has(.name:empty):has(.note:empty) { display: none; }
+tera-scene .kind-slot.wall { padding: 0.35rem 0.55rem 0.45rem; border-color: var(--ink); }

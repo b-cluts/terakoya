@@ -563,6 +563,7 @@ fn shell(title: &str, root: &str, lang: Option<&str>, crumb: &str, main: &str) -
          <script type=\"module\" src=\"{root}assets/js/core.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/beadwork.js\"></script>\n\
          <script type=\"module\" src=\"{root}assets/js/utf8.js\"></script>\n\
+         <script type=\"module\" src=\"{root}assets/js/scene.js\"></script>\n\
          </head>\n<body>\n\
          <header class=\"site\"><a class=\"home\" href=\"{root}index.html\"><span lang=\"ja\">寺子屋</span> terakoya</a>{crumb}\
          <a class=\"book\" href=\"{root}copybook.html\">your copybook</a></header>\n\

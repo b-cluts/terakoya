@@ -324,6 +324,59 @@ def traces(b):
         b.go(page)
         check(f"{page}: every walk-through steps to its end", b.js_async(WALK), want)
 
+# Each picture on these pages: how many steps it has, and how many of them
+# are questions.
+SCENES = {
+    "/containers/walls.html": (12, 2),
+    "/containers/layers.html": (11, 2),
+    "/containers/names.html": (7, 2),
+    "/containers/running.html": (10, 2),
+}
+
+SCENE = """
+const done = arguments[0];
+const wait = setInterval(() => {
+  const s = document.querySelector('tera-scene');
+  if (!s || !s.length) return;
+  clearInterval(wait);
+  const got = { length: s.length, asked: 0, hinted: 0, heldBack: true, metEarly: false };
+  let guard = 0;
+  while ((s.at < s.length - 1 || s.asking) && guard++ < 200) {
+    if (s.asking) {
+      const want = s.asking, at = s.at;
+      got.asked += 1;
+      s.step();                               // Step must wait for the answer
+      if (s.at !== at) got.heldBack = false;
+      const said = s.said;
+      s.choose('no-such-box');                // a wrong box is answered with a hint
+      if (s.said !== said && s.asking === want) got.hinted += 1;
+      if (s.met) got.metEarly = true;
+      s.querySelector(`[data-id="${want}"]`).click();
+      if (s.asking) got.heldBack = false;
+    } else {
+      s.step();
+    }
+  }
+  got.met = s.met;
+  got.leaf = document.querySelector('.leaf')?.classList.contains('filled') ?? null;
+  s.again();
+  got.again = s.at;
+  done(got);
+}, 100);
+"""
+
+
+def scenes(b):
+    for page, (length, questions) in SCENES.items():
+        b.go(page)
+        b.js("localStorage.clear()")
+        b.go(page)
+        got = b.js_async(SCENE)
+        check(f"{page}: the picture steps to its end, stopping at each question until it is answered", got,
+              {"length": length, "asked": questions, "hinted": questions, "heldBack": True, "metEarly": False,
+               "met": True, "leaf": True, "again": 0})
+
+
 # The last page has listings and practice desks, and no cells.
 PYTHON["desk/your-program"] = []
 RUST["desk/your-program"] = []
@@ -1058,6 +1111,7 @@ def main():
                 rooms(browser, False)
                 print("skip the Rust cells: this server has no /api/run (use tools/dev-server.py, or a server with a runner)")
             traces(browser)
+            scenes(browser)
             desk(browser)
             editor(browser)
             copybook(browser)

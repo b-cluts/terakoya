@@ -1,0 +1,459 @@
+{
+ "boxes": [
+  {
+   "id": "machine",
+   "label": "one machine",
+   "kind": "machine",
+   "boxes": [
+    {
+     "id": "procs",
+     "label": "programs that are running",
+     "kind": "slot",
+     "row": true,
+     "boxes": [
+      {
+       "id": "editor",
+       "label": "an editor",
+       "kind": "proc"
+      },
+      {
+       "id": "webbox",
+       "label": "",
+       "kind": "slot",
+       "boxes": [
+        {
+         "id": "web",
+         "label": "a web server",
+         "kind": "proc"
+        },
+        {
+         "id": "wsees",
+         "label": "what it can see",
+         "kind": "slot",
+         "boxes": [
+          {
+           "id": "wfiles",
+           "label": "/bin  /lib  /srv/site",
+           "kind": "files"
+          },
+          {
+           "id": "wprocs",
+           "label": "process 1",
+           "kind": "files"
+          },
+          {
+           "id": "wnet",
+           "label": "an address of its own",
+           "kind": "files"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "dbbox",
+       "label": "",
+       "kind": "slot",
+       "boxes": [
+        {
+         "id": "db",
+         "label": "a database",
+         "kind": "proc"
+        },
+        {
+         "id": "dsees",
+         "label": "what it can see",
+         "kind": "slot",
+         "boxes": [
+          {
+           "id": "dfiles",
+           "label": "/bin  /lib  /var/data",
+           "kind": "files"
+          },
+          {
+           "id": "dprocs",
+           "label": "process 1",
+           "kind": "files"
+          },
+          {
+           "id": "dnet",
+           "label": "an address of its own",
+           "kind": "files"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "shared",
+     "label": "what the machine has",
+     "kind": "slot",
+     "row": true,
+     "boxes": [
+      {
+       "id": "files",
+       "label": "/bin  /etc  /home  /lib  /srv  /usr  /var",
+       "kind": "files"
+      },
+      {
+       "id": "plist",
+       "label": "processes 1 … 733",
+       "kind": "files"
+      },
+      {
+       "id": "net",
+       "label": "one network address",
+       "kind": "files"
+      }
+     ]
+    },
+    {
+     "id": "kernel",
+     "label": "the kernel",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "One machine, with three programs running on it. A running program is a process, as you saw on the shell path. Beneath them all is the kernel, which started each of them and which they must ask for everything: a file, the network, a list of who else is running.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "",
+    "net": "",
+    "kernel": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process"
+   }
+  },
+  {
+   "say": "As things stand, all three are told the same. There is one tree of files, one list of processes and one network address, and every process sees them.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "marked",
+    "files": "marked",
+    "plist": "marked",
+    "net": "marked",
+    "kernel": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process"
+   }
+  },
+  {
+   "say": "That is a nuisance. The web server needs one version of a library in `/lib`, the database needs another, and there is only one `/lib`. Whoever is put on the machine second finds the first one's files in its way.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "",
+    "web": "marked",
+    "dbbox": "",
+    "db": "marked",
+    "shared": "",
+    "files": "marked",
+    "plist": "",
+    "net": "",
+    "kernel": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process"
+   }
+  },
+  {
+   "say": "The kernel can do something about it. Every question a process asks goes to the kernel, so the kernel can give one process a different answer from the rest. Think of it as putting walls round that process.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall new",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "",
+    "net": "",
+    "kernel": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "webbox": "walls go up"
+   }
+  },
+  {
+   "say": "Inside its walls the web server is shown a tree of files of its own, with its own `/lib` holding exactly the versions it wants. When it asks what files there are, this is the answer it gets. The machine's own files are out of its sight.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "dim",
+    "plist": "",
+    "net": "",
+    "kernel": "",
+    "wsees": "",
+    "wfiles": "marked"
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files"
+   }
+  },
+  {
+   "say": "It is shown a list of processes of its own as well. It asks who is running, and is told: only you, and you are process number 1.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "dim",
+    "net": "",
+    "kernel": "",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "marked"
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files",
+    "wprocs": "itself, and nobody else"
+   }
+  },
+  {
+   "say": "And a network address of its own, as if it were a machine by itself.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "",
+    "net": "dim",
+    "kernel": "",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "",
+    "wnet": "marked"
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files",
+    "wprocs": "itself, and nobody else"
+   }
+  },
+  {
+   "say": "A process with walls round it is called a container. That is all the word means: the walls, the process inside them, and what it is shown there.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall marked",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "",
+    "net": "",
+    "kernel": "",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "",
+    "wnet": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files",
+    "wprocs": "itself, and nobody else",
+    "webbox": "a container"
+   },
+   "pick": "webbox",
+   "ask": "People call one of the things in this picture a container. Which? Click it.",
+   "hint": "Not quite. A container is not one of the things inside the walls, nor the whole machine. It is the walls and everything within them."
+  },
+  {
+   "say": "Nothing here is pretend. The web server is an ordinary process, run by the same kernel as the editor beside it. Seen from outside the walls it is still on the machine's own list, as process 520. A container is not a small machine inside the machine, and there is no second kernel.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "marked",
+    "net": "",
+    "kernel": "marked",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "",
+    "wnet": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process, the web server among them",
+    "wfiles": "its own files",
+    "wprocs": "itself, and nobody else",
+    "webbox": "a container"
+   }
+  },
+  {
+   "say": "The database can be given walls too, and files of its own, with its own `/lib`. The two no longer get in each other's way, though they run side by side on one machine.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "wall new",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "",
+    "net": "",
+    "kernel": "",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "",
+    "wnet": "",
+    "dsees": "",
+    "dfiles": "",
+    "dprocs": "",
+    "dnet": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files",
+    "dfiles": "its own files",
+    "wprocs": "itself, and nobody else",
+    "dprocs": "itself, and nobody else",
+    "webbox": "a container",
+    "dbbox": "another container"
+   }
+  },
+  {
+   "say": "The kernel does one more thing for a walled process: it rations it. This container may have so much memory and so much of the processor, and no more. A greedy program in one container then cannot starve the others.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "wall",
+    "db": "",
+    "shared": "",
+    "files": "",
+    "plist": "",
+    "net": "",
+    "kernel": "marked",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "",
+    "wnet": "",
+    "dsees": "",
+    "dfiles": "",
+    "dprocs": "",
+    "dnet": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files",
+    "dfiles": "its own files",
+    "webbox": "a container: at most this much memory",
+    "dbbox": "a container: at most this much memory"
+   }
+  },
+  {
+   "say": "The machine's own. Walls keep a container from seeing out. For a process left outside them, nothing has changed.",
+   "is": {
+    "machine": "",
+    "procs": "",
+    "editor": "marked",
+    "webbox": "wall",
+    "web": "",
+    "dbbox": "wall",
+    "db": "",
+    "shared": "",
+    "files": "marked",
+    "plist": "",
+    "net": "",
+    "kernel": "",
+    "wsees": "",
+    "wfiles": "",
+    "wprocs": "",
+    "wnet": "",
+    "dsees": "",
+    "dfiles": "",
+    "dprocs": "",
+    "dnet": ""
+   },
+   "text": {
+    "kernel": "the one program that starts every other, and answers when they ask for anything",
+    "files": "the machine's files",
+    "plist": "every process",
+    "wfiles": "its own files",
+    "dfiles": "its own files",
+    "webbox": "a container",
+    "dbbox": "another container"
+   },
+   "pick": "files",
+   "ask": "The editor was given no walls. Which files does it see? Click them.",
+   "hint": "Those are inside a container's walls. The editor is outside every wall."
+  }
+ ]
+}

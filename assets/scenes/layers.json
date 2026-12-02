@@ -1,0 +1,285 @@
+{
+ "boxes": [
+  {
+   "id": "recipe",
+   "label": "the recipe",
+   "kind": "slot",
+   "boxes": [
+    {
+     "id": "l1",
+     "label": "FROM alpine:3.24",
+     "kind": "line"
+    },
+    {
+     "id": "l2",
+     "label": "COPY server /usr/local/bin/server",
+     "kind": "line"
+    },
+    {
+     "id": "l3",
+     "label": "COPY site /srv/site",
+     "kind": "line"
+    },
+    {
+     "id": "l4",
+     "label": "CMD [\"server\"]",
+     "kind": "line"
+    }
+   ]
+  },
+  {
+   "id": "image",
+   "label": "the image",
+   "kind": "store",
+   "boxes": [
+    {
+     "id": "start",
+     "label": "to start it: run `server`",
+     "kind": "plain"
+    },
+    {
+     "id": "L3",
+     "label": "+ /srv/site",
+     "kind": "layer"
+    },
+    {
+     "id": "L2",
+     "label": "+ /usr/local/bin/server",
+     "kind": "layer"
+    },
+    {
+     "id": "L1",
+     "label": "/bin  /etc  /lib  …",
+     "kind": "layer"
+    }
+   ]
+  },
+  {
+   "id": "conts",
+   "label": "containers started from it",
+   "kind": "store",
+   "boxes": [
+    {
+     "id": "c1",
+     "label": "container 1",
+     "kind": "slot",
+     "boxes": [
+      {
+       "id": "c1w",
+       "label": "its own changes",
+       "kind": "layer"
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "label": "container 2",
+     "kind": "slot",
+     "boxes": [
+      {
+       "id": "c2w",
+       "label": "its own changes",
+       "kind": "layer"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "A container needs a tree of files to be shown inside its walls. That tree, packed up so that it can be kept and sent about, is called an image. An image is made by following a recipe a line at a time. This recipe has four lines.",
+   "is": {
+    "recipe": "",
+    "l1": "",
+    "l2": "",
+    "l3": "",
+    "l4": "",
+    "image": ""
+   }
+  },
+  {
+   "say": "`FROM` names an image to begin from. Here it is a small Linux that somebody else has already made. Its files become the bottom layer of the new image.",
+   "is": {
+    "recipe": "",
+    "l1": "marked",
+    "l2": "",
+    "l3": "",
+    "l4": "",
+    "image": "",
+    "L1": "new"
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder"
+   }
+  },
+  {
+   "say": "`COPY` puts a file in. The layer beneath is not altered. The change is kept as a new layer on top of it, holding only what was added.",
+   "is": {
+    "recipe": "",
+    "l1": "",
+    "l2": "marked",
+    "l3": "",
+    "l4": "",
+    "image": "",
+    "L1": "",
+    "L2": "new"
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder"
+   }
+  },
+  {
+   "say": "Another `COPY`, and another layer: the folder of pages that the server will hand out.",
+   "is": {
+    "recipe": "",
+    "l1": "",
+    "l2": "",
+    "l3": "marked",
+    "l4": "",
+    "image": "",
+    "L1": "",
+    "L2": "",
+    "L3": "new"
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder"
+   }
+  },
+  {
+   "say": "`CMD` adds no files. It is a note kept with the image, saying which program to start when a container is made from it.",
+   "is": {
+    "recipe": "",
+    "l1": "",
+    "l2": "",
+    "l3": "",
+    "l4": "marked",
+    "image": "",
+    "start": "new",
+    "L3": "",
+    "L2": "",
+    "L1": ""
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder"
+   }
+  },
+  {
+   "say": "That is the whole image: the layers, and the note. Once made, an image is never changed. Every layer is sealed. To change anything, you follow the recipe again and get a new image.",
+   "is": {
+    "recipe": "",
+    "l1": "",
+    "l2": "",
+    "l3": "",
+    "l4": "",
+    "image": "",
+    "start": "sealed",
+    "L3": "sealed",
+    "L2": "sealed",
+    "L1": "sealed"
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder"
+   }
+  },
+  {
+   "say": "The top one. A container is shown all the layers at once, as a single tree of files, each laid over the ones below. It cannot tell where one layer ends and the next begins.",
+   "is": {
+    "recipe": "",
+    "l1": "",
+    "l2": "",
+    "l3": "",
+    "l4": "",
+    "image": "",
+    "start": "sealed",
+    "L3": "sealed marked",
+    "L2": "sealed",
+    "L1": "sealed"
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder"
+   },
+   "pick": "L3",
+   "ask": "A container started from this image will read `/srv/site`. Which layer holds it? Click the layer.",
+   "hint": "Each layer holds only what its own line of the recipe added. Find the line that put `/srv/site` in."
+  },
+  {
+   "say": "When a container is started, it is given one more layer, on top, that is its own and that it may write to. Whatever it makes or changes is kept there. The sealed layers beneath are left exactly as they were.",
+   "is": {
+    "image": "",
+    "start": "sealed",
+    "L3": "sealed",
+    "L2": "sealed",
+    "L1": "sealed",
+    "conts": "",
+    "c1": "",
+    "c1w": "new"
+   },
+   "text": {
+    "L1": "a small Linux, made by somebody else",
+    "L2": "one file",
+    "L3": "one folder",
+    "c1w": "the only layer it can write to"
+   }
+  },
+  {
+   "say": "A second container from the same image gets a top layer of its own. The two share every sealed layer, and neither can see what the other has written. Starting a container copies nothing, which is why it takes a moment and not a minute.",
+   "is": {
+    "image": "",
+    "start": "sealed",
+    "L3": "sealed",
+    "L2": "sealed",
+    "L1": "sealed",
+    "conts": "",
+    "c1": "",
+    "c1w": "",
+    "c2": "",
+    "c2w": "new"
+   }
+  },
+  {
+   "say": "When a container is removed, its top layer goes with it, and everything it wrote there. The image is as it always was. The next container started from it begins clean.",
+   "is": {
+    "image": "",
+    "start": "sealed",
+    "L3": "sealed",
+    "L2": "sealed",
+    "L1": "sealed",
+    "conts": "",
+    "c1": "gone",
+    "c1w": "gone",
+    "c2": "",
+    "c2w": ""
+   }
+  },
+  {
+   "say": "In its own top layer, and only for as long as that container lasts. Anything that must outlive a container has to be kept somewhere outside it. The cluster path comes back to this.",
+   "is": {
+    "image": "",
+    "start": "sealed",
+    "L3": "sealed",
+    "L2": "sealed",
+    "L1": "sealed",
+    "conts": "",
+    "c2": "",
+    "c2w": "marked"
+   },
+   "pick": "c2w",
+   "ask": "The program in container 2 writes a file. Which layer is it kept in? Click the layer.",
+   "hint": "That layer is sealed. Nothing that is running can write to an image."
+  }
+ ],
+ "row": true
+}

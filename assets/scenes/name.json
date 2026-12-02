@@ -1,0 +1,140 @@
+{
+ "boxes": [
+  {
+   "id": "name",
+   "label": "",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "reg",
+     "label": "registry.example.org",
+     "kind": "part"
+    },
+    {
+     "id": "repo",
+     "label": "/school/terakoya",
+     "kind": "part"
+    },
+    {
+     "id": "tag",
+     "label": ":0.1.0",
+     "kind": "part"
+    },
+    {
+     "id": "dig",
+     "label": "@sha256:8d0e…c33",
+     "kind": "part"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "This is the full name of an image, as it is written in the files that tell a cluster what to run. It has up to four parts, and each answers a different question.",
+   "is": {
+    "name": "",
+    "reg": "",
+    "repo": "",
+    "tag": "",
+    "dig": ""
+   }
+  },
+  {
+   "say": "First, where the image is kept. A server that keeps images and hands them out is called a registry, and this part is the registry's address.",
+   "is": {
+    "name": "",
+    "reg": "marked",
+    "repo": "",
+    "tag": "",
+    "dig": ""
+   },
+   "text": {
+    "reg": "where"
+   }
+  },
+  {
+   "say": "Next, which image, among all that the registry keeps. It often has a `/` in it, as a path does, so that one school or one team can keep its images together.",
+   "is": {
+    "name": "",
+    "reg": "",
+    "repo": "marked",
+    "tag": "",
+    "dig": ""
+   },
+   "text": {
+    "reg": "where",
+    "repo": "which image"
+   }
+  },
+  {
+   "say": "After a colon comes the tag: a label that somebody put on one version of the image. It may say anything. People mostly use it for a version number.",
+   "is": {
+    "name": "",
+    "reg": "",
+    "repo": "",
+    "tag": "marked",
+    "dig": ""
+   },
+   "text": {
+    "reg": "where",
+    "repo": "which image",
+    "tag": "which version"
+   }
+  },
+  {
+   "say": "After an `@` comes the digest: a fingerprint worked out from the image's contents. Change one byte of the image and its digest is different. It is long, and is shortened here.",
+   "is": {
+    "name": "",
+    "reg": "",
+    "repo": "",
+    "tag": "",
+    "dig": "marked"
+   },
+   "text": {
+    "reg": "where",
+    "repo": "which image",
+    "tag": "which version",
+    "dig": "exactly which"
+   }
+  },
+  {
+   "say": "The tag. A tag is a label, and a label can be peeled off one thing and stuck on another. The same tag may lead to a different image tomorrow. A digest cannot be moved, because it is worked out from the contents. That is why careful files name an image by its digest.",
+   "is": {
+    "name": "",
+    "reg": "",
+    "repo": "",
+    "tag": "marked",
+    "dig": ""
+   },
+   "text": {
+    "reg": "where",
+    "repo": "which image",
+    "tag": "which version",
+    "dig": "exactly which"
+   },
+   "pick": "tag",
+   "ask": "Somebody builds the image again with one file mended, and puts the label `0.1.0` on the new one. Which part of this name now leads somewhere else? Click it.",
+   "hint": "That part did not move. One part of the name is only a label, which its owner may put on whatever they please."
+  },
+  {
+   "say": "The registry. A name that leaves this part out is taken to mean a public registry on the internet. On a network with no way out, such a name can never be fetched, and every image has to come from a registry inside.",
+   "is": {
+    "name": "",
+    "reg": "marked",
+    "repo": "",
+    "tag": "",
+    "dig": ""
+   },
+   "text": {
+    "reg": "where",
+    "repo": "which image",
+    "tag": "which version",
+    "dig": "exactly which"
+   },
+   "pick": "reg",
+   "ask": "A machine is asked to fetch this image. Which part of the name tells it where to go? Click it.",
+   "hint": "That part says which image, or which version of it. One part is the address of a server."
+  }
+ ]
+}
