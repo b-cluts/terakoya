@@ -1,6 +1,6 @@
 # A namespace that holds nothing but students' pods, started and removed by
 # the keeper. The pods themselves are described in student-pod.json (Rust)
-# and jj-pod.json (the jj terminal).
+# jj-pod.json (the jj terminal) and cargo-pod.json (the cargo terminal).
 apiVersion: v1
 kind: Namespace
 metadata:

@@ -199,7 +199,7 @@ code = """
 fn main() {
     let mut total = 0;
     for i in 0..4 {
-        total = total + i;
+        total += i;
     }
     println!("{}", total);
 }
@@ -262,7 +262,7 @@ brush = "rust"
 ask = "What does this print?"
 code = """
 fn double(n: i32) -> i32 {
-    return n * 2;
+    n * 2
 }
 
 fn main() {

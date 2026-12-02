@@ -17,6 +17,22 @@ signed = "2026-12-01"
 signed = "2026-12-01"
 "pages/01-beads/04-letters.md" = "e65a5bb1193bb32a"
 
+["02-names/01-naming.python.md"]
+signed = "2026-12-02"
+"pages/02-names/01-naming.python.md" = "31ff415dfa188acc"
+
+["02-names/01-naming.rust.md"]
+signed = "2026-12-02"
+"pages/02-names/01-naming.rust.md" = "0cc215763a989d0f"
+
+["02-names/02-kinds.python.md"]
+signed = "2026-12-02"
+"pages/02-names/02-kinds.python.md" = "8bba3fad7e7aec56"
+
+["02-names/02-kinds.rust.md"]
+signed = "2026-12-02"
+"pages/02-names/02-kinds.rust.md" = "bfcb3b467ff9c3a5"
+
 ["oku/beyond-ascii.md"]
 signed = "2026-12-01"
 "pages/oku/beyond-ascii.md" = "f86da7cf523e9f66"
@@ -28,6 +44,10 @@ signed = "2026-12-01"
 ["oku/core-memory.md"]
 signed = "2026-11-29"
 "pages/oku/core-memory.md" = "2e544117b897a311"
+
+["oku/floating-point.md"]
+signed = "2026-12-02"
+"pages/oku/floating-point.md" = "6aa7a9ae66ac9200"
 
 ["oku/negatives.md"]
 signed = "2026-12-01"

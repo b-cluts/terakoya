@@ -1,0 +1,39 @@
+{
+ "page": "shell/finding",
+ "picture": false,
+ "setup": "mkdir -p poems/spring poems/autumn poems/winter notes/old && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > poems/spring/pond.txt && printf 'a cuckoo calls\\nand through the great bamboo grove\\nthe moonlight seeps\\n' > poems/spring/cuckoo.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > poems/autumn/crow.txt && printf 'the harvest moon\\nI stroll round the pond\\ntill the night is through\\n' > poems/autumn/moon.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > poems/winter/snow.txt && printf 'ink\\nbrush\\npaper\\n' > notes/list.md && printf 'buy more ink\\n' > notes/old/todo.md && printf 'You found it. find looks at names; it never opened this file.\\n' > notes/old/treasure.txt",
+ "goals": [
+  {
+   "say": "List every .txt file on the desk, with find and a quoted pattern",
+   "check": "grep -Eq \"^ *find .*-name +(\\\"\\*\\.txt\\\"|'\\*\\.txt'|\\\\\\\\\\*\\.txt)\" ~/.bash_history"
+  },
+  {
+   "say": "List only the folders",
+   "check": "grep -Eq '^ *find .*-type +d' ~/.bash_history"
+  },
+  {
+   "say": "Find treasure.txt, and read it",
+   "check": "grep -Eq '^ *(cat|less|head|tail) +(\\./)?notes/old/treasure\\.txt' ~/.bash_history"
+  },
+  {
+   "say": "Find which poems mention the pond, by looking inside every file",
+   "check": "grep -Eq '^ *grep +(.* )?-[a-zA-Z]*r[a-zA-Z]* .*pond' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "ls",
+  "find .",
+  "find . -name '*.txt'",
+  "find . -type d",
+  "find poems -name 'c*'",
+  "find . -name treasure.txt",
+  "cat notes/old/treasure.txt",
+  "grep -r pond .",
+  "grep -rl moon poems",
+  "find . -name '*.txt' | wc -l",
+  "find . -name '*.md'",
+  "find . -type f | sort",
+  "find . -name '*.txt' | sort | head -n 2",
+  "grep -rc o poems"
+ ]
+}

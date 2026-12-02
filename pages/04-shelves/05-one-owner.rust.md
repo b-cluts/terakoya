@@ -144,7 +144,7 @@ A function can hand ownership back, by returning the value:
 ```rust-cell
 fn shout(text: String) -> String {
     println!("{}!", text);
-    return text;
+    text
 }
 
 fn main() {

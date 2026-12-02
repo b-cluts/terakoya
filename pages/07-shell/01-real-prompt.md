@@ -80,9 +80,17 @@ Most programs will tell you about themselves if you give them the word
 ls --help
 ```
 
-It prints one line saying how it is used, and then a list: each letter it
-understands, with a few words on what that letter does. The first in the
-list is `-1`, *one column output*.
+It prints a line saying how it is used, and then a long list: each letter
+it understands, with a few words on what that letter does. It is far too
+long for the screen. To read it a screenful at a time, hand it to `less`
+with a pipe:
+
+```text
+ls --help | less
+```
+
+Space shows the next screenful, `b` goes back one, and `q` leaves. Near
+the end of the list is `-1`, *list one file per line*.
 
 Try what you just read:
 
@@ -96,7 +104,7 @@ this. The program told you.
 
 ::: vary
 Somewhere on this desk is a file that plain `ls` does not show, because its
-name begins with a dot. Read through what `ls --help` printed, find the
+name begins with a dot. Read through what `ls --help` says, find the
 letter that includes such names, and use it. Then read the file with `cat`.
 
 `cd` is not a program, so it has no `--help` of its own. The shell answers
@@ -112,15 +120,13 @@ about builtins.
 :::
 
 ::: master
-You may have noticed the first line of what `ls --help` printed: *BusyBox*.
-The `ls` on this desk comes from a small kit of that name, which packs the
-everyday commands into little room. On a larger machine `ls` is a bigger
-program, its `--help` runs to several screens, and it knows letters this one
-does not.
+The `ls` on this desk is the one most Linux machines have, and it knows a
+great many letters. Some machines carry a smaller one, to save room, and
+a Mac's differs again. Each knows some letters the others do not.
 
 That is the ordinary state of things, and it is why asking matters more
-than remembering. The same command differs a little from one machine to the
-next. `--help` always tells you about the one in front of you.
+than remembering. The same command differs a little from one machine to
+the next. `--help` always tells you about the one in front of you.
 :::
 
 ## <span lang="ja">心得</span> kokoroe · to carry with you

@@ -84,7 +84,7 @@ A loop becomes useful when something is carried from one turn to the next.
 fn main() {
     let mut total = 0;
     for number in 1..=10 {
-        total = total + number;
+        total += number;
     }
     println!("{}", total);
 }
@@ -92,6 +92,15 @@ fn main() {
 
 This adds up the numbers 1 to 10.
 :::
+
+`total += number` is new, and it is only a shorter way of writing something
+you know. On the naming page you wrote `age = age + 1`: work out the right
+hand side, and tie the name to the answer. Adding to a name is done so
+often that Rust has a short form for it. `total += number` means exactly
+`total = total + number`.
+
+There is one for each kind of sum: `+=`, `-=`, `*=` and `/=`. From here on
+these pages use them, as people who write Rust do.
 
 The name `total` is made **before** the loop, holding 0, and it is made with
 `mut` because the loop is going to change it. Each time round, one more
@@ -112,7 +121,7 @@ fn main() {
     let mut value = 1;
     for bead in 0..8 {
         println!("{}", value);
-        value = value * 2;
+        value *= 2;
     }
 }
 ```

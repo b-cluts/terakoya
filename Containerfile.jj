@@ -1,6 +1,7 @@
-# The image for a student's jj practice pod: a small Linux with jj, git, a
-# shell and two editors, and the program (terminal/) that holds the shell
-# for the terminal window in the page. No compiler.
+# The image for a student's practice pod, used by the jj pages and the shell
+# pages: a small Linux with jj, git, bash, the GNU command-line tools, jq,
+# shellcheck and two editors, and the program (terminal/) that holds the
+# shell for the terminal window in the page. No compiler.
 #
 # Build it with tools/build-image.sh jj.
 #
@@ -55,6 +56,13 @@ RUN set -eu; \
     tar -xzf /jj.tar.gz -C / ./jj ./LICENSE; mv /LICENSE /jj.LICENSE
 
 # The small Linux, unpacked for the target machine.
+#
+# The everyday commands (ls, sort, grep, sed, find, awk and the rest) are
+# the GNU ones, not BusyBox's smaller kind: the shell dojo drills forms that
+# only the GNU tools have (find -print0 | sort -z, xargs -0 -P, sed -i with
+# a backup), and the shell pages should teach the commands a student will
+# be asked to use there. jq and shellcheck are here for the same reason.
+# BusyBox stays underneath for the names nothing else provides.
 ARG ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
 ARG ALPINE_BRANCH=
 RUN set -eu; arch="$(cat /arch)"; \
@@ -63,7 +71,8 @@ RUN set -eu; arch="$(cat /arch)"; \
         --keys-dir "/usr/share/apk/keys/$arch" \
         -X "$ALPINE_MIRROR/$branch/main" \
         -X "$ALPINE_MIRROR/$branch/community" \
-        alpine-baselayout busybox bash git nano vim less ncurses-terminfo-base; \
+        alpine-baselayout busybox bash git nano vim less ncurses-terminfo-base \
+        coreutils findutils grep sed gawk diffutils jq shellcheck; \
     # busybox is one program answering to many names; make the names.
     for name in $(busybox --list-full); do \
         [ -e "/rootfs/$name" ] || { mkdir -p "/rootfs/$(dirname "$name")"; ln -s /bin/busybox "/rootfs/$name"; }; \

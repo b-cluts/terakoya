@@ -1,0 +1,41 @@
+{
+ "page": "shell/second-reader",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt' && printf 'mon hana\\nmon ken\\nmon yuki\\ntue hana\\ntue sora\\nwed hana\\nwed ken\\nwed yuki\\nwed sora\\nwed riku\\nthu ken\\nthu hana\\nfri yuki\\nfri hana\\nfri ken\\n' > visits.txt && cat > tidy.sh <<'END'\n#!/bin/bash\n# Puts every .txt file into a folder, and says how many lines each has.\nfolder=$1\nmkdir $folder\nfor f in $(ls *.txt); do\n    cp $f $folder\n    echo \"$f: $(wc -l < $f) lines\"\ndone\nEND\nchmod +x tidy.sh",
+ "goals": [
+  {
+   "say": "Ask ShellCheck to read tidy.sh",
+   "check": "grep -Eq '^ *shellcheck +(.* )?(\\./)?tidy\\.sh' ~/.bash_history"
+  },
+  {
+   "say": "Mend tidy.sh until ShellCheck has nothing to say",
+   "check": "shellcheck tidy.sh >/dev/null 2>&1 && ! grep -q 'shellcheck *disable' tidy.sh"
+  },
+  {
+   "say": "Run it, and see that every file arrives, my poem.txt among them",
+   "check": "shellcheck tidy.sh >/dev/null 2>&1 && ls -d */ >/dev/null 2>&1 && [ -n \"$(find . -mindepth 2 -name 'my poem.txt')\" ]"
+  },
+  {
+   "say": "Write rank.sh FILE: the three who came most. ShellCheck silent, usage and 2 when given nothing",
+   "check": "[ -x rank.sh ] && shellcheck rank.sh >/dev/null 2>&1 && ! grep -q 'shellcheck *disable' rank.sh && [ \"$(./rank.sh visits.txt 2>/dev/null | awk '{print $2 \"=\" $1}' | tr '\\n' ' ')\" = \"hana=5 ken=4 yuki=3 \" ] && [ -z \"$(./rank.sh 2>/dev/null)\" ] && { ./rank.sh >/dev/null 2>&1; [ $? -eq 2 ]; }"
+  }
+ ],
+ "walk": [
+  "cat tidy.sh",
+  "./tidy.sh kept; echo $?",
+  "ls kept",
+  "rm -r kept",
+  "shellcheck tidy.sh; echo $?",
+  "cat > tidy.sh <<'END'\n#!/bin/bash\n# Puts every .txt file into a folder, and says how many lines each has.\nfolder=$1\nmkdir \"$folder\"\nfor f in *.txt; do\n    cp \"$f\" \"$folder\"\n    echo \"$f: $(wc -l < \"$f\") lines\"\ndone\nEND",
+  "shellcheck tidy.sh; echo $?",
+  "./tidy.sh kept",
+  "ls kept",
+  "cat > rank.sh <<'END'\n#!/bin/bash\nif [ $# -ne 1 ]; then\n    echo \"usage: rank.sh FILE\" >&2\n    exit 2\nfi\ncut -d' ' -f2 \"$1\" | sort | uniq -c | sort -rn | head -n 3\nEND",
+  "chmod +x rank.sh",
+  "shellcheck rank.sh; echo $?",
+  "./rank.sh visits.txt",
+  "./rank.sh; echo $?",
+  "cat > quiet.sh <<'END'\n#!/bin/bash\n# shellcheck disable=SC2086\nls $1\nEND",
+  "shellcheck quiet.sh; echo $?"
+ ]
+}

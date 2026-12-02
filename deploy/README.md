@@ -31,7 +31,7 @@ out to the address, not to a `.local` name):
 |---|---|---|
 | `site` | `terakoya` | The pages, the copybook ledger, the shihan pages |
 | `runner` | `terakoya-runner` | Compiles and runs students' Rust programs |
-| (with sign-in) a pod per student | `terakoya-runner`, `terakoya-jj` | The same for one student alone; and a terminal with jj |
+| (with sign-in) a pod per student | `terakoya-runner`, `terakoya-jj`, `terakoya-cargo` | The same for one student alone; a terminal with jj; a terminal with cargo |
 
 Students reach `site` through Traefik. Only `site` can reach `runner`, and
 `runner` can reach nothing. The ledger is kept on a volume. The shihan's key
@@ -120,6 +120,7 @@ environment:
 | `RUNNER_BASE` | An image with `rustc` and a C compiler (`cc`). This is what students' Rust is built and run in, so its Rust should be the version the pages were checked with (1.100). | runner |
 | `ALPINE_MIRROR`, `ALPINE_BRANCH` | A mirror of Alpine's packages, and which branch. | jj |
 | `JJ_SOURCE` | Somewhere holding jj's published release archive. It is checked against a pinned checksum wherever it comes from. | jj |
+| `RUST_SOURCE` | Somewhere holding Rust's published release archive for musl (`rust-<version>-<arch>-unknown-linux-musl.tar.xz`, about 300 MB for each kind of machine). It is checked against a pinned checksum wherever it comes from. | cargo |
 | `OAUTH2_PROXY_IMAGE`, `KUBECTL_IMAGE`, `DEX_IMAGE` | These three are other projects' images, fetched whole and not built. Each setting is a full image reference to fetch in place of the public one. | `signin` |
 
 For example, with a registry inside at `registry.inside`:
@@ -182,7 +183,9 @@ through it.
 1. `tools/build-image.sh signin` fetches three images for arm64 into
    `dist-image/`: the door's, the stand-in's, and `kubectl`, which stands
    beside the keeper. `tools/build-image.sh jj` builds a fourth: the small
-   image with jj for the terminal pages. Load them all on each Pi as in
+   image with jj for the terminal pages. `tools/build-image.sh cargo`
+   builds a fifth: the Rust toolchain behind a terminal, for the last
+   pages of the sabi branch. Load them all on each Pi as in
    step 2 above.
 2. Put the school's name in `signin-stand-in/settings.env` and
    `signin-stand-in/dex.yaml` (both say where) as well as in
@@ -308,12 +311,19 @@ What holds it together:
   on; nobody loses theirs. If a pod dies or is deleted, the student's next
   run gets a new one.
 
-**Two kinds of pod.** Besides the Rust pod, a student on the jj pages gets
-a second, small one (`signin/jj-pod.json`, image `terakoya-jj`): a real
-terminal with jj 0.47.1, git, bash, nano and vim, and no compiler. It is
-locked down as the Rust pod is. It is started when the student opens the
-terminal on a page and removed after 15 minutes without a keystroke; a
-browser window left open does not keep it. Both kinds count toward the cap
+**Three kinds of pod.** Besides the Rust pod, a student on the jj pages or
+the shell pages gets a second, small one (`signin/jj-pod.json`, image
+`terakoya-jj`): a real terminal with jj 0.47.1, git, bash, the GNU
+command-line tools, jq, shellcheck, nano and vim, and no compiler. A
+student on the last pages of the sabi branch gets a third
+(`signin/cargo-pod.json`, image `terakoya-cargo`): the same terminal
+with the Rust toolchain in it (rustc, cargo, clippy and rustfmt, from
+Rust's own pinned release, the same version as runs the code boxes), and neither jj nor a network: cargo is told to stay
+offline, and a project with no outside crates needs nothing fetched.
+Both terminals are locked down as the Rust pod is. Each is started when
+the student opens the terminal on a page and removed after 15 minutes
+without a keystroke; a
+browser window left open does not keep it. All kinds count toward the cap
 of 30.
 
 The shihan's roster page says who is at a desk now: how many of the 30 are

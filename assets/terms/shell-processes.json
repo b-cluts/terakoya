@@ -1,0 +1,30 @@
+{
+ "page": "shell/processes",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && cat > clock.sh <<'END'\n#!/bin/bash\n# Writes a line into ticks.txt every second, until it is stopped.\n# If it is asked to stop, it says goodbye first.\ntrap 'echo \"I was asked to stop, and put my things away first.\" > farewell.txt; exit 0' TERM\nn=0\nwhile true; do\n    n=$((n + 1))\n    echo \"tick $n\" >> ticks.txt\n    sleep 1\ndone\nEND\nchmod +x clock.sh",
+ "goals": [
+  {
+   "say": "Start clock.sh in the background, with & at the end of the line",
+   "check": "grep -Eq 'clock\\.sh *&( |$)' ~/.bash_history"
+  },
+  {
+   "say": "See what is running: jobs, and ps",
+   "check": "grep -Eq '^ *jobs' ~/.bash_history && grep -Eq '^ *ps( |$)' ~/.bash_history"
+  },
+  {
+   "say": "Ask the clock to stop, with kill, and read its farewell",
+   "check": "[ -f farewell.txt ]"
+  }
+ ],
+ "walk": [
+  "sleep 1; echo done",
+  "ps",
+  "./clock.sh & sleep 2; jobs; echo \"pid $!\"; cat ticks.txt; kill $!; sleep 2; jobs",
+  "jobs",
+  "cat farewell.txt",
+  "rm farewell.txt; ./clock.sh & sleep 1; kill -9 $!; sleep 2; ls farewell.txt",
+  "sleep 3 & wait; echo back",
+  "./clock.sh & sleep 1; ps; kill %1; sleep 2",
+  "type kill jobs ps sleep"
+ ]
+}

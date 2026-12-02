@@ -1,0 +1,35 @@
+{
+ "page": "shell/again",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt' && printf 'hana\\nken\\nyuki\\n' > roll",
+ "goals": [
+  {
+   "say": "Write sizes.sh, which says how many lines each .txt file has, even my poem.txt",
+   "check": "[ -x sizes.sh ] && ./sizes.sh 2>/dev/null | grep -Eq 'my poem\\.txt.*3' && [ \"$(./sizes.sh 2>/dev/null | wc -l)\" -ge 3 ] && ! ./sizes.sh 2>&1 | grep -q 'No such'"
+  },
+  {
+   "say": "Greet each name in the file roll, with while read",
+   "check": "grep -Eq 'while +(IFS= +)?read' ~/.bash_history || grep -Eqs 'while +(IFS= +)?read' ./*.sh"
+  },
+  {
+   "say": "Write backup.sh, which copies each .txt file to the same name with .bak on the end",
+   "check": "[ -x backup.sh ] && [ -f pond.txt.bak ] && [ -f crow.txt.bak ] && [ -f \"my poem.txt.bak\" ]"
+  }
+ ],
+ "walk": [
+  "for name in hana ken yuki; do echo \"Good morning, $name.\"; done",
+  "for f in *.txt; do echo \"$f\"; done",
+  "cat > sizes.sh <<'END'\n#!/bin/bash\nfor f in *.txt; do\n    echo \"$f: $(wc -l < \"$f\") lines\"\ndone\nEND",
+  "chmod +x sizes.sh",
+  "./sizes.sh",
+  "while read -r name; do echo \"Good morning, $name.\"; done < roll",
+  "cat > backup.sh <<'END'\n#!/bin/bash\nfor f in *.txt; do\n    cp \"$f\" \"$f.bak\"\ndone\nEND",
+  "chmod +x backup.sh",
+  "./backup.sh",
+  "ls",
+  "for f in $(ls *.txt); do echo \"[$f]\"; done",
+  "wc -l *.txt",
+  "n=0; for f in *.txt; do n=$((n + 1)); done; echo $n",
+  "for f in *.pdf; do echo \"[$f]\"; done"
+ ]
+}

@@ -41,7 +41,7 @@ fn total(n: i32) -> i32 {
         sum = sum + i;
         i = i + 1;
     }
-    return sum;
+    sum
 }
 ```
 

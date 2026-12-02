@@ -206,8 +206,8 @@ RUST.update({
         "J is a capital letter\n", has("E0308", "=="), "good\n", None,
     ],
     "strokes/named": [
-        "8\n42\n", silent, has("E0308", "expected `i32`, found `()`"), "12\n20\n", None,
-        "T\nE\nR\nA\n!\n", has("E0425", "result"), "8\n", None, None,
+        "8\n42\n", silent, has("E0308", "expected `i32`, found `()`"), has("E0308", "remove this semicolon"), "12\n20\n", None,
+        "T\nE\nR\nA\n!\n", has("E0425", "square"), None, None,
     ],
 })
 
@@ -236,6 +236,49 @@ RUST.update({
     "shelves/lending": [
         "Hana!\nHana\n", has("E0596", "&mut Vec<i32>"), "[70, 85, 100]\n", has("E0502"), "Hana!\nterakoya!\n",
         None, "Hana Hana\n", has("E0499", "more than once at a time"),
+    ],
+})
+
+# The sabi branch: Rust only.
+RUST.update({
+    "sabi/compiler": [
+        has("E0308", "main.rs:2:22", "expected due to this"), has("E0425", "similar name exists"),
+        has("E0384", "consider making this binding mutable"), has("E0425", "mrak", "nme"), has("E0425", "E0308"),
+    ],
+    "sabi/three-refusals": [
+        has("E0382", "this parameter takes ownership", "clone"), has("E0502"), "[70, 85, 90, 100, 100]\n",
+        has("E0515", "text"), "Good morning, Hana.\n", has("E0382"), has("E0502"), has("E0515", "loud"),
+    ],
+    "sabi/structs": [
+        "Hana is in year 2\n[70, 85, 90]\n", has("E0277", "#[derive(Debug)]"), 'Student { name: "Hana", year: 2 }\n',
+        "Hana has 155\n", has("E0599", "average"), has("E0596", "consider changing this to be mutable"),
+    ],
+    "sabi/enums": [
+        "Hana writes with the Rust brush\n", "Hana came\nKen was 10 minutes late\nSora was away\n", "true\nfalse\n",
+        has("E0425", "minutes_lost"), "passed\ntry again\nnot a mark\n",
+    ],
+    "sabi/option": [
+        "Some(70)\nNone\n", has("E0369"), "the first mark is 70\n", "the last mark is 90\n", "90 0\n", "Some(90)\nNone\n",
+        has("E0425", "find_long"), has("called `Option::unwrap()` on a `None` value"),
+    ],
+    "sabi/result": [
+        "Ok(85)\nErr(ParseIntError { kind: InvalidDigit })\n", 'could not read "eighty": invalid digit found in string\n',
+        'Ok(85)\nErr("\\"eighty\\" is not a number")\nErr("140 is not between 0 and 100")\n',
+        'Ok(155)\nErr("\\"eighty\\" is not a number")\n', has("E0425", "average_of"), has("the mark should be a number"),
+    ],
+    "sabi/collections": [
+        "285\n155\n130\n", '[wed hana 85]\nwed\nhana\n85\n["wed", "hana", "85"]\nhana came on wed\n', "hana: 85\nhana: 85\n",
+        "Some(85)\nNone\n", "hana 3\nken 2\nsora 1\nyuki 1\n", None,
+    ],
+    "sabi/traits": [
+        'Hana, year 2\n"an old pond" and 2 more lines\n', 'Next: the student Hana.\nNext: the poem "an old pond".\n',
+        "** THE STUDENT HANA **\n", 'Hana (year 2)\nStudent { name: "Hana", year: 2 }\ntrue\n', has("E0277", "Summary"),
+    ],
+    # The last four pages are at a real terminal: no code boxes.
+    "sabi/cargo": [], "sabi/tests": [], "sabi/two-readers": [], "sabi/kata": [],
+    "sabi/iterators": [
+        "42\n85\n", "[140, 170, 180, 80]\n[70, 85, 90]\n285\n", "260\n", '["DAFFODIL", "EVENING"]\n["DAFFODIL", "EVENING"]\n',
+        "3\nSome(90)\nfalse\nSome(85)\n", None, "done\n",
     ],
 })
 

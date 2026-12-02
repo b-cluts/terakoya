@@ -133,7 +133,7 @@ fn first_squares(count: i32) -> Vec<i32> {
     for n in 1..=count {
         squares.push(n * n);
     }
-    return squares;
+    squares
 }
 
 fn main() {
@@ -145,8 +145,8 @@ fn main() {
 :::
 
 The name `squares` lived on the function's shelf and vanished when the
-function returned, as names do. The list did not vanish. `return` handed the
-note to `main`, and ownership went with it. The owner did not go away. It
+function returned, as names do. The list did not vanish. The function's last line handed
+the note to `main`, and ownership went with it. The owner did not go away. It
 changed.
 
 ::: copy

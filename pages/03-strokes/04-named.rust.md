@@ -19,7 +19,7 @@ Now you will write a second.
 ::: tehon
 ```rust-cell
 fn double(n: i32) -> i32 {
-    return n * 2;
+    n * 2
 }
 
 fn main() {
@@ -44,7 +44,9 @@ as "gives".
 
 **The body**, in curly brackets, is the statements the name stands for.
 
-**`return`** says what the function hands back.
+**The last line of the body**, `n * 2`, is what the function hands back.
+Look at it closely: it has **no semicolon** after it. That is how Rust
+tells the value a function gives from the statements that come before it.
 
 So the first line reads: "the function `double`, handed an `i32` called `n`,
 gives an `i32`".
@@ -89,12 +91,12 @@ the order of statements matters as much as ever.
 
 ## Handing back, and showing
 
-`return` and `println!` are easy to confuse, because in a small program both
-seem to make a number appear. They are different things.
+Handing a value back and `println!` are easy to confuse, because in a small
+program both seem to make a number appear. They are different things.
 
 - `println!` **shows** a value to you. The program itself gets nothing.
-- `return` **hands** a value back to the statement that called, which can
-  name it, add to it, or pass it on.
+- The last line of a function **hands** a value back to the statement that
+  called, which can name it, add to it, or pass it on.
 
 Here is a function that shows its answer and hands nothing back, and a `main`
 that tries to name what it was handed. Run it, and read the message.
@@ -116,11 +118,34 @@ nothing back, so there is nothing for `answer` to hold, and Rust will not let
 you pretend otherwise.
 
 Mend the function, not `main`: give it the arrow, `-> i32`, and change the
-body to `return n * 2;`.
+body to `n * 2`, with no semicolon.
 
-As a rule, have a function **return** its answer and leave the showing to
-whoever called it. A function that returns can be used anywhere. One that
-only prints can do nothing else.
+As a rule, have a function **hand back** its answer and leave the showing to
+whoever called it. A function that hands its answer back can be used
+anywhere. One that only prints can do nothing else.
+
+## The semicolon matters
+
+That missing semicolon is easy to put in out of habit. Here it is, put in.
+Run it, and read the message to the end.
+
+```rust-cell
+fn double(n: i32) -> i32 {
+    n * 2;
+}
+
+fn main() {
+    println!("{}", double(4));
+}
+```
+
+`mismatched types` again, and again Rust found `()`, nothing at all, where
+it was promised an `i32`. With a semicolon after it, `n * 2;` is a
+statement like any other: the machine works it out and throws the answer
+away. Nothing is left for the function to hand back.
+
+Rust has seen this slip many times. The last part of its message points at
+the semicolon and says what to do with it. Take it out, and run it again.
 
 ## More than one parameter
 
@@ -129,7 +154,7 @@ each its type.
 
 ```rust-cell
 fn area(width: i32, height: i32) -> i32 {
-    return width * height;
+    width * height
 }
 
 fn main() {
@@ -164,14 +189,14 @@ name, and it never has to be written out again.
 ::: tehon
 ```rust-cell
 fn is_small(byte: u8) -> bool {
-    return byte >= 97 && byte <= 122;
+    byte >= 97 && byte <= 122
 }
 
 fn to_capital(byte: u8) -> u8 {
     if is_small(byte) {
         return byte - 32;
     }
-    return byte;
+    byte
 }
 
 fn main() {
@@ -191,10 +216,16 @@ A function can call another function. `to_capital` does not need to know how
 `is_small` decides. It only needs the name, and the promise in its first
 line: hand it a `u8`, get a `bool`.
 
-`to_capital` has two `return` statements. A function stops at the first
-`return` it reaches. If the byte is a small letter, it hands back `byte - 32`
-and goes no further. Otherwise it steps over that body and reaches the
-second.
+`to_capital` has a new word in it, **`return`**. It is for handing a value
+back **early**, from the middle of a function, without going on to the last
+line. A function stops at the first `return` it reaches. If the byte is a
+small letter, `to_capital` hands back `byte - 32` there and goes no further.
+Otherwise it steps over that body and reaches its last line, `byte`, which
+is handed back in the ordinary way.
+
+So there are two ways out of a function: the last line, and a `return`
+before it. Use `return` only for leaving early. On the last line, the value
+alone is how Rust is written.
 
 And the loop goes through a list of bytes written out in square brackets,
 where before it went through a range. A `for` loop will go through either.
@@ -205,49 +236,29 @@ letter into a capital.
 ## Names that stay inside
 
 ```rust-cell
-fn double(n: i32) -> i32 {
-    let result = n * 2;
-    return result;
+fn fourth_power(n: i32) -> i32 {
+    let square = n * n;
+    square * square
 }
 
 fn main() {
-    println!("{}", double(4));
-    println!("{}", result);
+    println!("{}", fourth_power(3));
+    println!("{}", square);
 }
 ```
 
-Rust cannot find `result`, though it is plainly there on line 2.
+Rust cannot find `square`, though it is plainly there on line 2.
 
 A name made inside a function belongs to that function. It comes into being
 when the function is called, and it is gone when the function returns. The
 parameter `n` is the same. In `main`, neither has ever existed.
 
 This is a kindness. It means you can use a function without knowing or caring
-what names it uses inside, and that two functions can both have a `result`
+what names it uses inside, and that two functions can both have a `square`
 without disturbing each other.
 
 It also raises a question: where do those names live while the function is
 running, and where do they go? That is the next subject.
-
-## A shorter way you will see
-
-Most Rust that you read elsewhere leaves out the word `return` on the last
-line of a function. The function simply ends with the value, and **no
-semicolon**:
-
-```rust-cell
-fn double(n: i32) -> i32 {
-    n * 2
-}
-
-fn main() {
-    println!("{}", double(4));
-}
-```
-
-It means exactly the same. A function hands back the value of its last line
-when that line has no semicolon after it. These pages go on writing `return`,
-because it says what it does. You should be able to read both.
 
 ::: vary
 Write a function `is_even` that is handed an `i32` and gives a `bool`. Use it
@@ -291,8 +302,10 @@ function, it is probably doing two things, and wants to be two functions.
   down.
 - **Calling** it, `name(values)`, runs the body with the parameters tied to
   those values.
-- `return` hands a value back to the caller, and ends the function.
-  `println!` only shows a value.
+- The **last line** of the body, with **no semicolon**, is what the function
+  hands back. `println!` only shows a value.
+- `return value;` hands a value back early, from the middle, and ends the
+  function there.
 - A function with no arrow hands back nothing, written `()`.
 - Names made inside a function exist only while it runs.
 

@@ -1,0 +1,43 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "labels": {"app": "student"}
+  },
+  "spec": {
+    "restartPolicy": "Always",
+    "automountServiceAccountToken": false,
+    "enableServiceLinks": false,
+    "activeDeadlineSeconds": 43200,
+    "terminationGracePeriodSeconds": 2,
+    "securityContext": {
+      "runAsNonRoot": true,
+      "runAsUser": 61234,
+      "runAsGroup": 61234,
+      "seccompProfile": {"type": "RuntimeDefault"}
+    },
+    "containers": [
+      {
+        "name": "terminal",
+        "image": "localhost/terakoya-cargo:0.1.0-arm64",
+        "imagePullPolicy": "IfNotPresent",
+        "ports": [{"name": "http", "containerPort": 8001}],
+        "env": [
+          {"name": "TERAKOYA_TERM_LISTEN", "value": "0.0.0.0:8001"},
+          {"name": "TERAKOYA_TERM_WORK", "value": "/work"}
+        ],
+        "volumeMounts": [{"name": "work", "mountPath": "/work"}],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "readOnlyRootFilesystem": true,
+          "capabilities": {"drop": ["ALL"]}
+        },
+        "resources": {
+          "requests": {"cpu": "50m", "memory": "64Mi"},
+          "limits": {"cpu": "1", "memory": "1Gi"}
+        }
+      }
+    ],
+    "volumes": [{"name": "work", "emptyDir": {"sizeLimit": "256Mi"}}]
+  }
+}

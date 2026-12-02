@@ -59,8 +59,7 @@ Look at the two number types. The digits in their names are counts of bits.
 
 - `u8` is **8** bits: one byte. You know exactly what it can hold, because
   you have counted it on the soroban: 0 to 255.
-- `i32` is **32** bits: four bytes. That is enough to count past two thousand
-  million, in either direction.
+- `i32` is **32** bits: four bytes. That is enough to count past two billion, in either direction.
 
 The letter says whether the number may go below zero. `u` is for *unsigned*,
 meaning no minus sign, so zero and upward only. `i` is for *integer*, which

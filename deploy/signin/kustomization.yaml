@@ -24,13 +24,14 @@ configMapGenerator:
   - name: door
     namespace: terakoya
     envs: [settings.env]
-  # What a student's pods are: one kind for Rust, one for the jj terminal.
+  # What a student's pods are: one kind for Rust, one for the jj terminal,
+  # one for the cargo terminal.
   # The keeper fills in whose each is.
   # NOTE: each file names its image inside it; when an image's version
   # changes, change it there too.
   - name: student-pod
     namespace: terakoya
-    files: [student-pod.json, jj-pod.json]
+    files: [student-pod.json, jj-pod.json, cargo-pod.json]
 
 patches:
   - path: site-behind-the-door.yaml

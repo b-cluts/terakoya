@@ -324,7 +324,9 @@ impl App {
             ("POST", "/api/copybook/events") => self.events(req),
             ("GET", "/api/copybook/letter") => self.letter(req),
             ("POST", "/api/run") if self.runner.is_some() => self.run(req),
-            ("GET" | "POST", p) if p.starts_with("/api/term/") && self.runner.is_some() => self.term(req),
+            ("GET" | "POST", p) if (p.starts_with("/api/term/") || p.starts_with("/api/cargo/")) && self.runner.is_some() => {
+                self.term(req)
+            }
             (_, p) if p.starts_with("/api/") => Resp::json(404, serde_json::json!({"error": "no such endpoint"})),
             ("GET", p) if p == "/shihan" || p.starts_with("/shihan/") => self.shihan(req),
             ("GET" | "HEAD", _) => self.file(req),
@@ -707,7 +709,7 @@ impl App {
                 let mut html = format!(
                     "<section class=\"desks\"><h2>Desks in use now</h2>\n\
                      <p class=\"desk-count\">{} of {max} taken. A desk is a pod of the student's own: one for Rust, \
-                     one for the jj terminal. It is put away after {} without use.</p>\n",
+                     one for the jj terminal, one for the cargo terminal. It is put away after {} without use.</p>\n",
                     list.len(),
                     span(*idle_after)
                 );
@@ -881,6 +883,7 @@ fn desk_name(kind: &str) -> String {
     match kind {
         "rust" => "Rust".to_string(),
         "jj" => "jj terminal".to_string(),
+        "cargo" => "cargo terminal".to_string(),
         other => esc(other),
     }
 }
@@ -1557,6 +1560,12 @@ mod tests {
         let who = [("x-forwarded-user", "hana")];
         assert_eq!(app.handle(&req("GET", "/api/term/output?from=0 HTTP/1.0\r\nX-Evil: 1", &who, "")).status, 404);
         assert_eq!(app.handle(&req("GET", "/api/term/output?session=1&from=0", &who, "")).status, 200);
+        // The cargo terminal is passed on by the same rules. The stand-in
+        // answers once, so here it is the refusals that are looked at, and
+        // that the request was sent on at all (the keeper is gone: 503).
+        assert_eq!(app.handle(&req("GET", "/api/cargo/output?session=1&from=0", &[], "")).status, 401);
+        assert_eq!(open.handle(&req("GET", "/api/cargo/output?session=1&from=0", &[], "")).status, 404);
+        assert_eq!(app.handle(&req("GET", "/api/cargo/output?session=1&from=0", &who, "")).status, 503);
         let got = stand_in.join().unwrap();
         assert!(got.starts_with("GET /api/term/output?session=1&from=0 HTTP/1.0\r\n"), "{got}");
         assert!(got.contains("\r\nX-Terakoya-Student: hana\r\n"), "{got}");

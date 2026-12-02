@@ -47,8 +47,11 @@ spec:
             # The pod for the jj path's terminal. Take this line out and
             # there are no terminals.
             - {name: TERAKOYA_KEEPER_JJ_POD_FILE, value: /etc/keeper/jj-pod.json}
-            # Pods at one time, of both kinds together; a student in the
-            # middle of both subjects has two. The next to ask is told every
+            # The pod for the sabi path's last pages: a terminal with cargo.
+            # Take this line out and there are none.
+            - {name: TERAKOYA_KEEPER_CARGO_POD_FILE, value: /etc/keeper/cargo-pod.json}
+            # Pods at one time, of every kind together; a student in the
+            # middle of several subjects may have three. The next to ask is told every
             # desk is taken until somebody's pod is removed.
             - {name: TERAKOYA_KEEPER_MAX_PODS, value: "30"}
             # Seconds without running anything before a pod is removed.

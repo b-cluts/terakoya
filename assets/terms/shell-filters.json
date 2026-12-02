@@ -1,0 +1,41 @@
+{
+ "page": "shell/filters",
+ "picture": false,
+ "setup": "printf 'mon hana\\nmon ken\\nmon yuki\\ntue hana\\ntue sora\\nwed hana\\nwed ken\\nwed yuki\\nwed sora\\nwed riku\\nthu ken\\nthu hana\\nfri yuki\\nfri hana\\nfri ken\\n' > visits.txt",
+ "goals": [
+  {
+   "say": "Write each name once, in order, into names.txt",
+   "check": "[ -s names.txt ] && [ \"$(cat names.txt)\" = \"$(printf 'hana\\nken\\nriku\\nsora\\nyuki')\" ]"
+  },
+  {
+   "say": "Write the three who came most, with their counts, into top.txt",
+   "check": "[ \"$(awk '{print $2 \"=\" $1}' top.txt 2>/dev/null | tr '\\n' ' ')\" = \"hana=5 ken=4 yuki=3 \" ]"
+  },
+  {
+   "say": "Find the busiest day, and write its line into busiest.txt",
+   "check": "[ \"$(awk 'NR==1 {print $2 \"=\" $1}' busiest.txt 2>/dev/null)\" = \"wed=5\" ] && [ \"$(wc -l < busiest.txt)\" -eq 1 ]"
+  }
+ ],
+ "walk": [
+  "cut -d' ' -f2 visits.txt",
+  "cut -d' ' -f2 visits.txt | uniq",
+  "cut -d' ' -f2 visits.txt | sort",
+  "cut -d' ' -f2 visits.txt | sort | uniq",
+  "cut -d' ' -f2 visits.txt | sort | uniq > names.txt",
+  "cut -d' ' -f2 visits.txt | sort | uniq -c",
+  "cut -d' ' -f2 visits.txt | sort | uniq -c | sort -rn",
+  "cut -d' ' -f2 visits.txt | sort | uniq -c | sort -rn | head -n 3 > top.txt",
+  "cat top.txt",
+  "cut -d' ' -f1 visits.txt | sort | uniq -c | sort -rn | head -n 1 > busiest.txt",
+  "cat busiest.txt",
+  "cut -d' ' -f2 visits.txt | sort | uniq | tr a-z A-Z",
+  "sort visits.txt | uniq -c | head -n 3"
+ ],
+ "also": [
+  [
+   "cut -d' ' -f2 visits.txt | sort -u > names.txt",
+   "cut -d' ' -f2 visits.txt | sort | uniq -c | sort -n | tail -n 3 | sort -rn > top.txt",
+   "cut -d' ' -f1 visits.txt | sort | uniq -c | sort -n | tail -n 1 > busiest.txt"
+  ]
+ ]
+}

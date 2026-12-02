@@ -1,0 +1,37 @@
+{
+ "page": "shell/status",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt",
+ "goals": [
+  {
+   "say": "Ask for the number a command left behind: echo $?",
+   "check": "grep -Eq 'echo +.*\\$\\?' ~/.bash_history"
+  },
+  {
+   "say": "Make a folder called backup and, only if that worked, copy pond.txt into it: one line, with &&",
+   "check": "[ -f backup/pond.txt ] && grep -Eq 'mkdir .*&&.*cp ' ~/.bash_history"
+  },
+  {
+   "say": "With ||, print no toads here when grep finds no toad in pond.txt",
+   "check": "grep -Eq 'grep .*toad.*\\|\\|' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "ls pond.txt; echo $?",
+  "ls nothing.txt; echo $?",
+  "grep frog pond.txt; echo $?",
+  "grep toad pond.txt; echo $?",
+  "grep toad nothing.txt; echo $?",
+  "grep -q frog pond.txt; echo $?",
+  "true; echo $?",
+  "false; echo $?",
+  "grep -q frog pond.txt && echo there is a frog",
+  "grep -q toad pond.txt && echo there is a toad",
+  "mkdir backup && cp pond.txt backup",
+  "grep -q toad pond.txt || echo no toads here",
+  "mkdir backup && cp crow.txt backup; ls backup",
+  "mkdir backup; cp crow.txt backup; ls backup",
+  "ls nothing.txt 2> /dev/null || echo not there",
+  "ls nothing.txt | wc -l; echo $?"
+ ]
+}

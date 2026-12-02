@@ -41,7 +41,7 @@ fn double(n: u64) -> u64 {
             r = out(reg) result,
         );
     }
-    return result;
+    result
 }
 
 fn main() {
@@ -102,7 +102,7 @@ fn top_of_stack() -> u64 {
         #[cfg(target_arch = "aarch64")]
         asm!("mov {t}, sp", t = out(reg) top);
     }
-    return top;
+    top
 }
 
 fn deeper(calls: u32) {

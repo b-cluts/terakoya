@@ -1,0 +1,42 @@
+{
+ "page": "shell/words",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt' && printf 'ink\\nbrush\\npaper\\n' > list.md",
+ "goals": [
+  {
+   "say": "Read the poem whose name has a space in it",
+   "check": "grep -Eq \"^ *(cat|less|head|tail) +(\\\"my poem\\.txt\\\"|'my poem\\.txt'|my\\\\\\\\ poem\\.txt)\" ~/.bash_history"
+  },
+  {
+   "say": "Have echo print a star: echo \"*.txt\"",
+   "check": "grep -Eq \"^ *echo +(\\\"\\*\\.txt\\\"|'\\*\\.txt'|\\\\\\\\\\*\\.txt)\" ~/.bash_history"
+  },
+  {
+   "say": "Make one folder called autumn poems",
+   "check": "[ -d \"autumn poems\" ]"
+  },
+  {
+   "say": "Copy every .txt file into it, with one line",
+   "check": "[ -f \"autumn poems/pond.txt\" ] && [ -f \"autumn poems/crow.txt\" ] && [ -f \"autumn poems/my poem.txt\" ] && [ ! -e \"autumn poems/list.md\" ]"
+  }
+ ],
+ "walk": [
+  "echo an   old   pond",
+  "echo \"an   old   pond\"",
+  "cat my poem.txt",
+  "cat \"my poem.txt\"",
+  "echo *.txt",
+  "echo \"*.txt\"",
+  "mkdir \"autumn poems\"",
+  "cp *.txt \"autumn poems\"",
+  "ls \"autumn poems\""
+ ],
+ "also": [
+  [
+   "cat my\\ poem.txt",
+   "echo '*.txt'",
+   "mkdir autumn\\ poems",
+   "cp *.txt autumn\\ poems/"
+  ]
+ ]
+}

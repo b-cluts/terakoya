@@ -1,0 +1,37 @@
+{
+ "page": "sabi/cargo.rust",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "true",
+ "goals": [
+  {
+   "say": "Make a project called marks: cargo new marks",
+   "check": "[ -f marks/Cargo.toml ] && [ -f marks/src/main.rs ]"
+  },
+  {
+   "say": "Go into it, and build and run it: cargo run",
+   "check": "[ -x marks/target/debug/marks ] && grep -Eq '(^|[;&(] *)cargo +(.* )?run' ~/.bash_history"
+  },
+  {
+   "say": "Change src/main.rs so that the program prints the total of 70, 85 and 90, and run it again",
+   "check": "[ -x marks/target/debug/marks ] && marks/target/debug/marks | grep -q 245"
+  },
+  {
+   "say": "Ask only whether it would compile: cargo check",
+   "check": "grep -Eq '(^|[;&(] *)cargo +(.* )?check' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "cargo new marks",
+  "(cd marks && ls -A && cat Cargo.toml && cat src/main.rs\n)",
+  "(cd marks && cargo run\n)",
+  "(cd marks && ls && ls target/debug\n)",
+  "(cd marks && cat > src/main.rs <<'END'\nfn main() {\n    let marks = vec![70, 85, 90];\n    let mut total = 0;\n    for mark in &marks {\n        total += mark;\n    }\n    println!(\"The total is {}.\", total);\n}\nEND\n)",
+  "(cd marks && cargo run\n)",
+  "(cd marks && cargo run\n)",
+  "(cd marks && cargo check\n)",
+  "(cd marks && cargo build && ./target/debug/marks\n)",
+  "(cd marks && cargo run -q\n)",
+  "(cd marks && cat > src/main.rs <<'END'\nfn main() {\n    let marks = vec![70, 85, 90];\n    let total = 0;\n    for mark in &marks {\n        total += mark;\n    }\n    println!(\"The total is {}.\", total);\n}\nEND\ncargo check\ncat > src/main.rs <<'END'\nfn main() {\n    let marks = vec![70, 85, 90];\n    let mut total = 0;\n    for mark in &marks {\n        total += mark;\n    }\n    println!(\"The total is {}.\", total);\n}\nEND\n)"
+ ]
+}

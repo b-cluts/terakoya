@@ -28,7 +28,7 @@ fn total(n: i32) -> i32 {
     if n == 0 {
         return 0;
     }
-    return n + total(n - 1);
+    n + total(n - 1)
 }
 
 fn main() {
@@ -194,7 +194,7 @@ fn mystery(n: i32) -> i32 {
     if n == 0 {
         return 0;
     }
-    return 2 + mystery(n - 1);
+    2 + mystery(n - 1)
 }
 
 fn main() {

@@ -30,7 +30,8 @@ Agreed 2026-11-30. The school is no longer one line of subjects. It has a
 **first path** (beads, names, strokes, shelves, the desk), which everything
 else stands on, and **branches** off it, each leading to one dojo's door.
 The dojos drill Kubernetes and the shell, so the school gets a branch for
-each, beside the jj branch already written. More will follow.
+each, beside the jj branch already written. A rust branch is ruled in as
+well, and a python branch will follow its dojo.
 
 Built the same day: the paths are named in `pages/subjects.toml`, and each
 subject says which it is on. The front page is now the foot of the path: the
@@ -65,8 +66,6 @@ Still open:
 - **A branch's letter does not ask for the first path.** That follows from
   "advice, never a lock", and wants a ruling all the same: a student could
   carry a jj letter having never filled a page of the first path.
-- **The shell branch has no letter yet**, having one page. Write it when
-  the ladder is done.
 - **"Find your place" asks about the first path only.** A branch could have
   questions of its own, which would also give it a self-check.
 - **The jj pages are no longer marked "a side path".** Being on a branch
@@ -75,62 +74,200 @@ Still open:
   enforced. A student on the jj branch who has not met the desk is told so
   and let in.
 
-### The shell branch (begun 2026-11-30: one page)
+### What the dojos drill (listing received 2026-12-02)
+
+`honbu-dojo-skills-inventory.md` is the survey of the four dojos that are
+open: jj, rust, shell and k8s. It is kept beside this repository and not
+in it (it is named in `.gitignore`). The branches are measured against it. What
+it changed:
+
+- **There is a rust dojo**, and no branch led to it. A rust branch is
+  ruled in (2026-12-02), and a python branch will follow when there is a
+  python dojo.
+- **The shell dojo's first task already wants a script in a file**, a
+  `sort | uniq` pipe, an exit status and a clean ShellCheck run, and it
+  drills forms only the GNU tools have. So the shell branch ends at
+  exactly that, and the pod carries the GNU tools.
+- **The k8s dojo runs on kwok** (a real API, pretend nodes). It uses
+  `kubectl` only, never docker or podman, and cannot teach logs or exec.
+- **The jj dojo begins at the very beginning** (`jj git init`), not at
+  conflicts. The overlap is welcome: the school teaches, the dojo has
+  students prove it.
+
+Order of work, ruled 2026-12-02: the shell branch (written), then the
+rust branch (written), then the thin containers half of the helm branch. The
+cluster half of the helm is to be thought through together after that.
+
+### The shell branch (written 2026-12-02: sixteen pages, unread)
 
 Bash at a real terminal, picking up where the desk subject (a pretend
-terminal) leaves off. It uses the jj branch's machinery: the terminal
-window, without the picture of the repository (`"picture": false` in the
-desk's file), and the same pod. Like jj, it works only where there are pods.
+terminal) leaves off, and ending where the shell dojo's white belt
+begins. It uses the jj branch's machinery: the terminal window, without
+the picture of the repository (`"picture": false` in the desk's file),
+and the same pod.
 
-One page is written, as a sample to try before the rest: `07-shell/01`,
-"A real prompt" (the shell is a program; `type`, `--help`, `help`). Its
-task is walked by `tools/check-terms.py` here and by `tools/signin-check.py`
-at the real terminal on the Pi.
+| Page | What it teaches |
+|---|---|
+| 01 A real prompt | the shell is a program; `type`, `--help`, `help`, `less` |
+| 02 Words and quotes | word splitting, quotes, the star, names with spaces |
+| 03 Two ways out | stdout and stderr, `2>`, `2>&1` and its order, `/dev/null` |
+| 04 The tools that work on text | `cut`, `sort`, `uniq -c`, `tr`; count and rank |
+| 05 Patterns | `grep -i -n -c -v`; `^ $ . [ ]`; a word on `-E` |
+| 06 Finding files | `find -name -type`, `grep -r` |
+| 07 Three larger tools | a first look at `sed s///`, `awk` columns, JSON and `jq` |
+| 08 The answer is a number | `$?`, 0/1/2 from grep, `-q`, `&&`, `\|\|` |
+| 09 Names the shell keeps | variables, `"$name"`, `$( )`, `$PATH`, `export` |
+| 10 A script of your own | the shebang, `chmod +x`, `ls -l`, `./` |
+| 11 What a script is handed | `$1`, `$#`, `"$@"`, `$0` |
+| 12 If | `if`, `[ ]`, `>&2`, `exit`; a script answering 0, 1 or 2 |
+| 13 Again | `for` over words and files, `while read -r`; filters before loops |
+| 14 Commands of your own making | functions, their arguments and status, `return`, `local` |
+| 15 Programs while they run | processes, Ctrl+C, `&`, `jobs`, `ps`, `kill` and `kill -9` |
+| 16 A second reader | reading ShellCheck's findings; mending a script; `rank.sh` |
 
-The ladder from there, to be argued page by page: quoting and expansion;
-pipes and redirection for real; the tools that work on text (grep, sed, cut,
-sort); permissions; variables and exit codes; `if`, `for` and `while`; a
-first script; functions and arguments; processes and signals.
+Each page has a desk in `assets/terms/shell-*.json` with a walk.
+`tools/check-terms.py --in IMAGE` walks every desk inside the pod's own
+image, which is the check to trust for these pages (this workstation has
+no gawk or shellcheck, so run plainly it passes the shell desks over).
+The branch has its letter, to the master of the shell dojo, in
+`pages/subjects.toml`.
+
+**The pod's image now carries the GNU tools** (ruled 2026-12-02):
+coreutils, findutils, grep, sed, gawk and diffutils, with jq and
+shellcheck. It grew from 89 MB to 111 MB, and from 32 Alpine packages to
+50. BusyBox stays underneath for the names nothing else provides, and
+`/bin/sh` is still BusyBox's.
+
+Left to the dojo on purpose: parameter expansion (`${x:-}`), nullglob and
+NUL-ended names, awk, sed and jq beyond a first look, `set -euo
+pipefail`, traps and mktemp, getopts, xargs, and POSIX sh.
 
 Still open:
 
-- **The pod's everyday commands are BusyBox's**, not the GNU ones most
-  machines have: `ls`, `grep`, `sed`, `sort` and the rest are smaller and
-  take fewer letters. The first page says so and makes a lesson of it. For
-  the text tools it matters more (`sed` and `grep` differ in ways a student
-  would trip on), so before those pages are written decide whether the
-  image gains the GNU tools, which makes it larger and adds to the bill of
-  materials. There are no manual pages in the image either (`man`).
+- **Nobody but the writer has read the sixteen pages.** They are not
+  yet on the Pi, and their walks have run in the image on this
+  workstation only, not in a pod (`tools/signin-check.py`).
+- **Functions and processes are taught** (pages 14 and 15, asked for
+  2026-12-02) though the dojo's listing names neither: the owner thinks
+  the dojo could and perhaps should gain them.
+- **No manual pages** in the image (`man`). The pages teach `--help` and
+  `help`. The dojo cites `man bash` by section, so a student will meet
+  `man` there first unless the image gains it.
+- **No reference page** of every command, such as the jj branch ends
+  with. Offered, not asked for.
 - **The pod is the jj pod**, and the shihan's roster calls a student at a
   shell page "at a jj desk".
-- Waits on the list of what the shell dojo drills, to settle where it stops.
+- **"Find your place" and the self-checks** know nothing of this branch.
+
+### The rust branch, sabi 錆 (written 2026-12-02: thirteen pages, unread)
+
+Ruled 2026-12-02: it is named **sabi, 錆** (the word for rust). Most of
+its pages use the in-page Rust cells, and it ends with four pages at a
+real terminal with `cargo`, since the dojo is all cargo.
+
+The first path takes Rust as far as "One owner" and "Lending". The rust
+dojo's white belt is the borrow kata, and from yellow belt on it assumes
+far more. The pages (`pages/08-sabi/`):
+
+| Page | What it teaches |
+|---|---|
+| 01 What the compiler says | the parts of a message; help; first error first |
+| 02 Three refusals | E0382, E0502, E0515 and the honest mending of each; no clone |
+| 03 Structs | fields, `derive(Debug)`, `impl`, `&self`, `&mut self`, `Kind::new` |
+| 04 Enums and match | variants, variants with data, exhaustive `match`, `_` |
+| 05 Option | `Some`/`None`, `match`, `if let`, `unwrap_or`, why not `unwrap` |
+| 06 Result | `Ok`/`Err`, errors of your own, `?`, `expect` |
+| 07 Lists, text and maps | slices, `split_whitespace`, `collect`, `HashMap`, `entry` |
+| 08 Traits | a trait, `impl Trait for`, `&impl Trait`, default methods, `Display` |
+| 09 Closures and iterators | closures, `map`, `filter`, `sum`, `collect`, laziness |
+| 10 A project of your own | `cargo new`, `Cargo.toml`, `cargo run`, `build`, `check` |
+| 11 Tests | `#[test]`, `assert_eq!`, `mod tests`, `cargo test`, reading a failure |
+| 12 Two more readers | `cargo fmt`, `cargo clippy`, `-- -D warnings`; why `return` goes |
+| 13 The first kata | a broken project: three refusals, a failing test, fmt and clippy |
+
+For pages 01 to 09, every cell's output is in `tools/smoke.py`
+(`sabi/...`) and every box with a rule has an answer in
+`tools/want-answers.toml`. Pages 10 to 13 each have a desk in
+`assets/terms/sabi-*.json` with `"pod": "cargo"`, walked in the cargo
+image by `tools/check-terms.py --cargo-in IMAGE` and in a real pod by
+`tools/signin-check.py`. The branch has its letter, to the master of the
+Rust dojo, in `pages/subjects.toml`.
+
+**The cargo pod** (ruled 2026-12-02: a third kind of pod). The image is
+`terakoya-cargo` (`Containerfile.cargo`, about 1 GB). Its toolchain is
+the Rust project's own release for musl, **pinned at 1.100.0** and
+checked against a checksum, the same version as runs the code boxes
+(ruled 2026-12-02): rustc, cargo, the standard library, clippy and
+rustfmt, placed by the release's own installer. Alpine supplies bash, the
+GNU tools, the editors, and the C compiler and linker. The terminal
+program is the jj pod's. The keeper sends `/api/cargo/...` to it and
+`/api/term/...` to the jj pod; the terminal program answers to either.
+The pod has no network and cargo is told to stay offline. When Rust is
+moved on, move `RUST_VERSION` here and the runner's image together.
+
+**Idiomatic from the first function** (ruled 2026-12-02). The Rust pages
+now teach the last line without a semicolon as what a function hands
+back, with `return` for leaving early (`strokes/04-named`, which also
+shows the stray-semicolon message), and the short forms `+=` and `*=`
+from the page on loops (`strokes/02-again`). Every later Rust page, the
+rooms' Rust, the traces, the model answers and the placement questions
+follow. Left as they were: `age = age + 1` on the naming page, where the
+long form is the lesson, and the long forms in the rooms that hang off
+pages before the loops page.
+
+Still open:
+
+- **Nobody but the writer has read the thirteen pages**, nor the changed
+  first-path pages (`strokes/02-again`, `strokes/04-named`, and one line
+  each on four shelves pages).
+- **The Rust and Python functions pages no longer mirror each other** on
+  `return`, since the languages differ there.
+- **Modules and files** (`mod`, `pub`, more than one file) are met only
+  as `mod tests`. The dojo teaches the rest at green belt.
+- **A panic in a cargo pod leaves no trace for the shihan.** The roster
+  shows "cargo terminal" and nothing of what was run.
+- **The self-checks and "Find your place"** know nothing of this branch.
+
+Not taught, and left to the dojo: lifetimes written out, generics with
+bounds beyond `impl Trait`, trait objects, `Rc`, `RefCell`, threads,
+`unsafe`, macros.
+
+A **python branch** follows when there is a python dojo to lead to.
+
+### The jj branch against the listing
+
+The fifteen pages reach about as far as the dojo's blue belt. Three
+things the dojo's early belts use that the pages do not teach, proposed
+as three more pages and not yet ruled: starting a repository
+(`jj git init`, `jj git clone`; the desks hand one over ready-made); a
+merge with two parents (`jj new A B`); and choosing between
+`jj rebase -s`, `-r` and `-b`. Left to the dojo: `absorb`, `op restore`,
+workspaces, divergence.
 
 ### The helm branch: containers and Kubernetes (not started)
 
-In two halves. **Containers:** what one is (a process with walls), images
-and layers, running one, building one, registries. Taught as a standard
-with several tools, not as Docker: podman, containerd (what k3s and most
-clusters run), `crictl` and `nerdctl`, buildah and skopeo. **The cluster:**
-what it is for, `kubectl get`, `describe` and `logs`, pods, YAML,
-deployments, services, config and secrets, and finding out why something is
-broken.
+In two halves, and the first is **thinned** (ruled 2026-12-02): the dojo
+never has a student build or run a container, so the containers half is
+a few pages of ideas with drawn devices: what a container is (a process
+with walls), what an image is and where it comes from, and how a cluster
+comes to run one. No docker, podman or buildah at a student's hands, and
+so no need to prove containers inside a student's pod.
 
-To prove before any page is written:
+**The cluster half is not designed.** The dojo's white belt assumes
+`kubectl apply`, `get` and `describe`, Deployments, Services and labels,
+so the school should teach what stands under those: YAML; pods,
+namespaces and labels; why a Deployment exists; ports and addresses;
+the units of CPU and memory; reading `describe` and events. The school
+could also teach logs and exec, which the dojo cannot.
 
-- **A cluster for each student.** Proposed: a namespace of their own on the
-  real cluster, a pod holding `kubectl`, and an account that can touch only
-  that namespace, under a quota. Not a cluster inside a pod, which needs
-  privileges students should not have. The cost: nodes and cluster-wide
-  things can be read about and not touched.
-- **Containers inside a student's pod.** Rootless podman in a locked-down
-  pod is untried on the Pi. If it cannot be done safely, the containers
-  half is taught at a pretend desk with drawn devices, and the first real
-  container a student runs is a pod.
-- **Images inside the airgap.** Students can pull only what is already
-  there, so the pages need a small fixed set.
-
-Waits on: the list of what the Kubernetes dojo drills, and which tools it
-has students use (docker or podman, which `kubectl`).
+How students are given a cluster to practise on is the open question,
+and the owner is not sure a real one can be offered (2026-12-02). Ways
+to weigh when the time comes: a namespace each on a real cluster, with
+an account that can touch nothing else (most real; needs the estate to
+allow it); kwok beside `kubectl` in the student's pod, as the dojo does
+(needs an API server and etcd in the pod: size and memory untried);
+or a pretend cluster drawn in the page (always possible; teaches the
+ideas and not the hands).
 
 ## Oku: the inner rooms
 

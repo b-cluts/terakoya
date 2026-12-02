@@ -32,7 +32,7 @@ Here is the same program to run, should you want to change it.
 ```rust-cell
 fn double(n: i32) -> i32 {
     let result = n * 2;
-    return result;
+    result
 }
 
 fn main() {

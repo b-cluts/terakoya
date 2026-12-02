@@ -3,12 +3,16 @@
 #
 #   terakoya          the built site and its server     (Containerfile)
 #   terakoya-runner   the Rust compiler and the runner  (Containerfile.runner)
-#   terakoya-jj       jj, git, a shell and editors      (Containerfile.jj)
+#   terakoya-jj       jj, git, bash, the GNU tools,     (Containerfile.jj)
+#                     jq, shellcheck and editors
+#   terakoya-cargo    the Rust toolchain, bash, the     (Containerfile.cargo)
+#                     GNU tools and editors
 #
 #   tools/build-image.sh                 the first two, for a Raspberry Pi (arm64)
 #   tools/build-image.sh site            only the first
 #   tools/build-image.sh runner          only the second
 #   tools/build-image.sh jj              only the third
+#   tools/build-image.sh cargo           only the fourth
 #   tools/build-image.sh signin          fetch the sign-in door's images
 #                                        (not built here; see deploy/README.md)
 #   ARCH=amd64 tools/build-image.sh      for an ordinary desk machine
@@ -36,9 +40,10 @@
 #
 #   BUILDER=         an image with Rust, to compile with
 #   RUNNER_BASE=     the image students' Rust is built and run in
-#   ALPINE_MIRROR=   where Alpine's packages come from (the jj image)
+#   ALPINE_MIRROR=   where Alpine's packages come from (the jj and cargo images)
 #   ALPINE_BRANCH=   which Alpine, e.g. v3.24
 #   JJ_SOURCE=       where jj's releases come from
+#   RUST_SOURCE=     where Rust's releases come from (the cargo image)
 #   OAUTH2_PROXY_IMAGE=, KUBECTL_IMAGE=, DEX_IMAGE=
 #                    each a whole image reference, in place of the public
 #                    one and its digest
@@ -53,7 +58,7 @@ VERSION="${VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/server/Cargo.t
 # The sources named in the environment, as --build-arg for a build. A
 # Containerfile that has no such setting ignores it (with a note).
 sources() {
-    for name in BUILDER RUNNER_BASE ALPINE_MIRROR ALPINE_BRANCH JJ_SOURCE; do
+    for name in BUILDER RUNNER_BASE ALPINE_MIRROR ALPINE_BRANCH JJ_SOURCE RUST_SOURCE; do
         eval "value=\${$name:-}"
         [ -z "$value" ] || printf -- '--build-arg %s=%s ' "$name" "$value"
     done
@@ -147,5 +152,14 @@ case "${1:-both}" in
         echo "wrote tools/jj-image-packages.tsv ($(wc -l < "$root/tools/jj-image-packages.tsv") packages)"
         ;;
     signin) signin ;;
-    *) echo "usage: tools/build-image.sh [site|runner|both|jj|signin]" >&2; exit 2 ;;
+    cargo)
+        build terakoya-cargo Containerfile.cargo
+        # What Alpine packages this build holds, kept for the bill of materials.
+        held="$("$CONTAINER" create --platform "linux/$ARCH" "$PREFIX/terakoya-cargo:$VERSION-$ARCH")"
+        "$CONTAINER" cp "$held:/usr/share/terakoya/alpine-packages.tsv" "$root/tools/cargo-image-packages.tsv"
+        "$CONTAINER" rm "$held" >/dev/null
+        echo "wrote tools/cargo-image-packages.tsv ($(wc -l < "$root/tools/cargo-image-packages.tsv") packages)"
+        ;;
+    signin) signin ;;
+    *) echo "usage: tools/build-image.sh [site|runner|both|jj|cargo|signin]" >&2; exit 2 ;;
 esac

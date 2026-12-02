@@ -70,7 +70,7 @@ fn fingerprint(text: &str) -> u64 {
     for byte in text.bytes() {
         total = (total * 31 + byte as u64) % 4294967296;
     }
-    return total;
+    total
 }
 
 fn main() {

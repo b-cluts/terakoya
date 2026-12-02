@@ -1,0 +1,43 @@
+{
+ "page": "shell/patterns",
+ "picture": false,
+ "setup": "printf '%s\\n' pond frog sound water crow branch autumn evening snow daffodil moon harvest stroll night bamboo brook stone storm summer grass cat cot cut coat > words.txt && printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'The first snow\\nthe leaves of the daffodil\\nbending together\\n' > snow.txt",
+ "goals": [
+  {
+   "say": "Write the words that begin with s into s.txt",
+   "check": "[ \"$(sort s.txt 2>/dev/null | tr '\\n' ' ')\" = \"snow sound stone storm stroll summer \" ]"
+  },
+  {
+   "say": "Write the words that end in m into m.txt",
+   "check": "[ \"$(sort m.txt 2>/dev/null | tr '\\n' ' ')\" = \"storm \" ]"
+  },
+  {
+   "say": "Write the three-letter words c, any letter, t into cat.txt",
+   "check": "[ \"$(sort cat.txt 2>/dev/null | tr '\\n' ' ')\" = \"cat cot cut \" ]"
+  },
+  {
+   "say": "Write the words with no o in them into no-o.txt",
+   "check": "[ -s no-o.txt ] && ! grep -q o no-o.txt && [ \"$(wc -l < no-o.txt)\" -eq 10 ]"
+  }
+ ],
+ "walk": [
+  "grep frog pond.txt",
+  "grep -n o pond.txt",
+  "grep the snow.txt",
+  "grep -i the snow.txt",
+  "grep -c o words.txt",
+  "grep '^s' words.txt",
+  "grep '^s' words.txt > s.txt",
+  "grep 'm$' words.txt > m.txt",
+  "grep 'c.t' words.txt",
+  "grep '^c.t$' words.txt > cat.txt",
+  "grep -v o words.txt > no-o.txt",
+  "grep 'oo' words.txt",
+  "grep '[aeiou]$' words.txt",
+  "grep -E '^(s|c)' words.txt",
+  "grep -E 'o+k' words.txt",
+  "grep -c -v o words.txt",
+  "grep '^.....$' words.txt",
+  "grep -E '^.{7,}$' words.txt"
+ ]
+}

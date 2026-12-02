@@ -1,0 +1,42 @@
+{
+ "page": "shell/three-tools",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'hana 82\\nken 47\\nyuki 91\\nsora 64\\nriku 38\\n' > marks.txt && printf '[\\n  {\"name\": \"hana\", \"year\": 2, \"brush\": \"rust\"},\\n  {\"name\": \"ken\", \"year\": 1, \"brush\": \"python\"},\\n  {\"name\": \"yuki\", \"year\": 2, \"brush\": \"python\"}\\n]\\n' > students.json",
+ "goals": [
+  {
+   "say": "With sed, write the poem with a toad for the frog into toad.txt",
+   "check": "grep -q 'a toad jumps in' toad.txt 2>/dev/null && grep -q 'a frog jumps in' pond.txt"
+  },
+  {
+   "say": "With awk, write the names of those with more than 60 into passed.txt",
+   "check": "[ \"$(sort passed.txt 2>/dev/null | tr '\\n' ' ')\" = \"hana sora yuki \" ]"
+  },
+  {
+   "say": "With jq, write the students' names, one to a line, into names.txt",
+   "check": "[ \"$(tr -d '\"' < names.txt 2>/dev/null | tr '\\n' ' ')\" = \"hana ken yuki \" ]"
+  }
+ ],
+ "walk": [
+  "sed 's/frog/toad/' pond.txt",
+  "cat pond.txt",
+  "sed 's/o/0/' pond.txt",
+  "sed 's/o/0/g' pond.txt",
+  "sed 's/frog/toad/' pond.txt > toad.txt",
+  "awk '{print $2}' marks.txt",
+  "awk '{print $2, $1}' marks.txt",
+  "awk '$2 > 60' marks.txt",
+  "awk '$2 > 60 {print $1}' marks.txt > passed.txt",
+  "awk '{sum += $2} END {print sum}' marks.txt",
+  "cat students.json",
+  "jq '.' students.json",
+  "jq '.[0]' students.json",
+  "jq '.[0].name' students.json",
+  "jq '.[].name' students.json",
+  "jq -r '.[].name' students.json",
+  "jq -r '.[].name' students.json > names.txt",
+  "jq -r '.[].brush' students.json | sort | uniq -c",
+  "jq 'length' students.json",
+  "sed 's/pond/lake/' pond.txt | tr a-z A-Z",
+  "sed -n '2p' pond.txt"
+ ]
+}

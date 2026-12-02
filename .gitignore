@@ -10,3 +10,6 @@ __pycache__/
 /editor/out/
 /dist-image/
 /deploy/local/
+
+# The survey of what the dojos drill: kept on the desk, not published.
+honbu-dojo-skills-inventory.md

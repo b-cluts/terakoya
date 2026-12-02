@@ -1,0 +1,37 @@
+{
+ "page": "shell/arguments",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt'",
+ "goals": [
+  {
+   "say": "Write greet.sh, which greets whoever it is given: ./greet.sh hana",
+   "check": "[ -x greet.sh ] && ./greet.sh zzkumo | grep -q zzkumo"
+  },
+  {
+   "say": "Greet someone with two names, as one argument",
+   "check": "grep -Eq \"^ *\\./greet\\.sh +(\\\"[^\\\"]+ [^\\\"]+\\\"|'[^']+ [^']+'|[^ ]+\\\\\\\\ [^ ]+) *$\" ~/.bash_history"
+  },
+  {
+   "say": "Write lines.sh, which counts the lines of every file it is given, even my poem.txt",
+   "check": "[ -x lines.sh ] && ./lines.sh pond.txt \"my poem.txt\" 2>/dev/null | grep -Eq '3 +my poem.txt' && ! ./lines.sh \"my poem.txt\" 2>&1 | grep -q 'No such'"
+  }
+ ],
+ "walk": [
+  "cat > greet.sh <<'END'\n#!/bin/bash\necho \"Good morning, $1.\"\nEND",
+  "chmod +x greet.sh",
+  "./greet.sh hana",
+  "./greet.sh",
+  "./greet.sh hana ken",
+  "./greet.sh \"hana and ken\"",
+  "cat > lines.sh <<'END'\n#!/bin/bash\necho \"You gave me $# names.\"\nwc -l \"$@\"\nEND",
+  "chmod +x lines.sh",
+  "./lines.sh pond.txt crow.txt",
+  "./lines.sh pond.txt \"my poem.txt\"",
+  "./lines.sh *.txt",
+  "./lines.sh",
+  "cat > bad.sh <<'END'\n#!/bin/bash\nwc -l $@\nEND",
+  "bash bad.sh pond.txt \"my poem.txt\"",
+  "cat > zero.sh <<'END'\n#!/bin/bash\necho \"I am $0, and my first argument is $1.\"\nEND",
+  "bash zero.sh ink"
+ ]
+}

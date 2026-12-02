@@ -1,14 +1,14 @@
 {
  "code": [
   "fn is_small(byte: u8) -> bool {",
-  "    return byte >= 97 && byte <= 122;",
+  "    byte >= 97 && byte <= 122",
   "}",
   "",
   "fn to_capital(byte: u8) -> u8 {",
   "    if is_small(byte) {",
   "        return byte - 32;",
   "    }",
-  "    return byte;",
+  "    byte",
   "}",
   "",
   "fn main() {",

@@ -198,43 +198,144 @@ its makers publish it: one program, needing no outside libraries.
 jj is itself built from many Rust libraries, which its own project accounts
 for.
 
+### Rust, in the cargo pod's image
+
+The Rust project's own release for Alpine's kind of Linux, of which the
+compiler, cargo, the standard library, clippy and rustfmt are placed in the
+cargo pod's image. One archive for each kind of machine.
+
+| What | Version | Licence | From | sha256 |
+|---|---|---|---|---|
+| Rust, arm64 | 1.100.0 | MIT OR Apache-2.0 | static.rust-lang.org, release archive (setting: `RUST_SOURCE`) | `fb99a831b7ba7216181133eb80ce199f583fd8e9e3b43442648ab67860e74315` |
+| Rust, amd64 | 1.100.0 | MIT OR Apache-2.0 | the same | `fda6aa497a5c40df71274f92463b8cf0a1d36040dc9d22ef62236fc40e62b648` |
+
+Rust is itself built from many libraries, LLVM among them, which its own
+project accounts for.
+
 ### Alpine packages, in the jj pod's image
 
 Fetched from Alpine's package mirror (setting: `ALPINE_MIRROR`) and **not
 pinned**: a build takes whatever its Alpine branch holds that day. This is
-what the last build recorded here took (32 packages; the list is
+what the last build recorded here took (50 packages; the list is
 written by `tools/build-image.sh jj` into `tools/jj-image-packages.tsv`, and
 every image carries its own at `/usr/share/terakoya/alpine-packages.tsv`).
 
 | Package and version | Licence |
 |---|---|
+| `acl-libs-2.3.2-r1` | LGPL-2.1-or-later AND GPL-2.0-or-later |
 | `alpine-baselayout-3.7.2-r1` | GPL-2.0-only |
 | `alpine-baselayout-data-3.7.2-r1` | GPL-2.0-only |
 | `bash-5.3.9-r1` | GPL-3.0-or-later |
 | `brotli-libs-1.2.1-r0` | MIT |
-| `busybox-1.37.0-r31` | GPL-2.0-only |
-| `busybox-binsh-1.37.0-r31` | GPL-2.0-only |
+| `busybox-1.37.0-r32` | GPL-2.0-only |
+| `busybox-binsh-1.37.0-r32` | GPL-2.0-only |
 | `c-ares-1.34.9-r0` | MIT |
 | `ca-certificates-bundle-20261020-r0` | MPL-2.0 AND MIT |
+| `coreutils-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-env-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-fmt-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-sha512sum-9.11-r0` | GPL-3.0-or-later |
+| `diffutils-3.12-r0` | GPL-3.0-or-later |
+| `findutils-4.10.0-r1` | GPL-3.0-or-later |
+| `gawk-5.3.2-r2` | GPL-3.0-or-later |
 | `git-2.54.1-r0` | GPL-2.0-only |
 | `git-init-template-2.54.1-r0` | GPL-2.0-only |
+| `gmp-6.3.0-r4` | LGPL-3.0-or-later OR GPL-2.0-or-later |
+| `grep-3.12-r0` | GPL-3.0-or-later |
+| `jq-1.8.2-r0` | MIT |
 | `less-702-r0` | GPL-3.0-or-later OR BSD-2-Clause |
-| `libcrypto3-3.5.9-r1` | Apache-2.0 |
+| `libattr-2.5.2-r2` | LGPL-2.1-or-later |
+| `libcrypto3-3.5.10-r0` | Apache-2.0 |
 | `libcurl-8.23.0-r0` | curl |
 | `libexpat-2.11.0-r0` | MIT |
+| `libffi-3.8.2-r0` | MIT |
 | `libidn2-2.3.8-r0` | GPL-2.0-or-later OR LGPL-3.0-or-later |
 | `libncursesw-6.6_p20260516-r0` | X11 |
 | `libpsl-0.21.5-r3` | MIT |
-| `libssl3-3.5.9-r1` | Apache-2.0 |
+| `libssl3-3.5.10-r0` | Apache-2.0 |
 | `libunistring-1.4.2-r0` | GPL-2.0-or-later OR LGPL-3.0-or-later |
 | `musl-1.2.6-r3` | MIT |
+| `nano-9.3-r0` | GPL-3.0-or-later |
+| `ncurses-terminfo-base-6.6_p20260516-r0` | X11 |
+| `nghttp2-libs-1.70.0-r0` | MIT |
+| `oniguruma-6.9.10-r0` | BSD-2-Clause |
+| `pcre2-10.49-r0` | BSD-3-Clause |
+| `pixman-0.46.4-r0` | MIT |
+| `readline-8.3.3-r1` | GPL-3.0-or-later |
+| `sed-4.9-r2` | GPL-3.0-or-later |
+| `shellcheck-0.11.0-r1` | GPL-3.0-or-later |
+| `skalibs-libs-2.15.0.0-r0` | ISC |
+| `ssl_client-1.37.0-r32` | GPL-2.0-only |
+| `utmps-libs-0.1.3.3-r0` | ISC |
+| `vim-9.2.1352-r0` | Vim |
+| `vim-common-9.2.1352-r0` | Vim |
+| `xxd-9.2.1352-r0` | Vim |
+| `zlib-1.4-r0` | Zlib |
+| `zstd-libs-1.6.0-r1` | BSD-3-Clause OR GPL-2.0-or-later |
+
+
+### Alpine packages, in the cargo pod's image
+
+A shell, the GNU tools, the editors, and the C compiler and linker that
+Rust needs to finish a program. From the same mirror, and **not pinned**
+either. This is what the last build recorded here took (57
+packages; written by `tools/build-image.sh cargo` into
+`tools/cargo-image-packages.tsv`).
+
+| Package and version | Licence |
+|---|---|
+| `acl-libs-2.3.2-r1` | LGPL-2.1-or-later AND GPL-2.0-or-later |
+| `alpine-baselayout-3.7.2-r1` | GPL-2.0-only |
+| `alpine-baselayout-data-3.7.2-r1` | GPL-2.0-only |
+| `bash-5.3.9-r1` | GPL-3.0-or-later |
+| `binutils-2.45.1-r1` | GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause |
+| `brotli-libs-1.2.1-r0` | MIT |
+| `busybox-1.37.0-r32` | GPL-2.0-only |
+| `busybox-binsh-1.37.0-r32` | GPL-2.0-only |
+| `c-ares-1.34.9-r0` | MIT |
+| `ca-certificates-bundle-20261020-r0` | MPL-2.0 AND MIT |
+| `coreutils-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-env-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-fmt-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-sha512sum-9.11-r0` | GPL-3.0-or-later |
+| `diffutils-3.12-r0` | GPL-3.0-or-later |
+| `findutils-4.10.0-r1` | GPL-3.0-or-later |
+| `gcc-15.2.0-r5` | GPL-2.0-or-later AND LGPL-2.1-or-later |
+| `git-2.54.1-r0` | GPL-2.0-only |
+| `git-init-template-2.54.1-r0` | GPL-2.0-only |
+| `gmp-6.3.0-r4` | LGPL-3.0-or-later OR GPL-2.0-or-later |
+| `grep-3.12-r0` | GPL-3.0-or-later |
+| `isl26-0.26-r2` | MIT |
+| `jansson-2.15.0-r0` | MIT |
+| `less-702-r0` | GPL-3.0-or-later OR BSD-2-Clause |
+| `libatomic-15.2.0-r5` | GPL-2.0-or-later AND LGPL-2.1-or-later |
+| `libattr-2.5.2-r2` | LGPL-2.1-or-later |
+| `libcrypto3-3.5.10-r0` | Apache-2.0 |
+| `libcurl-8.23.0-r0` | curl |
+| `libexpat-2.11.0-r0` | MIT |
+| `libgcc-15.2.0-r5` | GPL-2.0-or-later AND LGPL-2.1-or-later |
+| `libgcc-static-15.2.0-r5` | GPL-2.0-or-later AND LGPL-2.1-or-later |
+| `libgomp-15.2.0-r5` | GPL-2.0-or-later AND LGPL-2.1-or-later |
+| `libidn2-2.3.8-r0` | GPL-2.0-or-later OR LGPL-3.0-or-later |
+| `libncursesw-6.6_p20260516-r0` | X11 |
+| `libpsl-0.21.5-r3` | MIT |
+| `libssl3-3.5.10-r0` | Apache-2.0 |
+| `libstdc++-15.2.0-r5` | GPL-2.0-or-later AND LGPL-2.1-or-later |
+| `libunistring-1.4.2-r0` | GPL-2.0-or-later OR LGPL-3.0-or-later |
+| `mpc1-1.3.1-r1` | LGPL-3.0-or-later |
+| `mpfr4-4.2.2-r0` | LGPL-3.0-or-later |
+| `musl-1.2.6-r3` | MIT |
+| `musl-dev-1.2.6-r3` | MIT |
 | `nano-9.3-r0` | GPL-3.0-or-later |
 | `ncurses-terminfo-base-6.6_p20260516-r0` | X11 |
 | `nghttp2-libs-1.70.0-r0` | MIT |
 | `pcre2-10.49-r0` | BSD-3-Clause |
 | `pixman-0.46.4-r0` | MIT |
 | `readline-8.3.3-r1` | GPL-3.0-or-later |
-| `ssl_client-1.37.0-r31` | GPL-2.0-only |
+| `sed-4.9-r2` | GPL-3.0-or-later |
+| `skalibs-libs-2.15.0.0-r0` | ISC |
+| `ssl_client-1.37.0-r32` | GPL-2.0-only |
+| `utmps-libs-0.1.3.3-r0` | ISC |
 | `vim-9.2.1352-r0` | Vim |
 | `vim-common-9.2.1352-r0` | Vim |
 | `xxd-9.2.1352-r0` | Vim |

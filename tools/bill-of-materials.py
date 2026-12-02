@@ -98,9 +98,11 @@ def images():
 def main():
     fetch = read("tools/fetch-vendor.sh")
     jj = read("Containerfile.jj")
+    cargo_file = read("Containerfile.cargo")
     bundled, tools = npm()
     rust = crates()
     alpine = [line.split("\t") for line in read("tools/jj-image-packages.tsv").splitlines() if line]
+    cargo = [line.split("\t") for line in read("tools/cargo-image-packages.tsv").splitlines() if line]
     photos = tomllib.loads(read("credits.toml"))
     text = f"""# Bill of materials
 
@@ -189,6 +191,20 @@ its makers publish it: one program, needing no outside libraries.
 jj is itself built from many Rust libraries, which its own project accounts
 for.
 
+### Rust, in the cargo pod's image
+
+The Rust project's own release for Alpine's kind of Linux, of which the
+compiler, cargo, the standard library, clippy and rustfmt are placed in the
+cargo pod's image. One archive for each kind of machine.
+
+{table(["What", "Version", "Licence", "From", "sha256"], [
+    ["Rust, arm64", find(r"ARG RUST_VERSION=(\S+)", cargo_file, "Rust's version"), "MIT OR Apache-2.0", "static.rust-lang.org, release archive (setting: `RUST_SOURCE`)",
+     "`" + find(r"ARG RUST_SHA256_ARM64=(\S+)", cargo_file, "Rust's arm64 checksum") + "`"],
+    ["Rust, amd64", find(r"ARG RUST_VERSION=(\S+)", cargo_file, "Rust's version"), "MIT OR Apache-2.0", "the same",
+     "`" + find(r"ARG RUST_SHA256_AMD64=(\S+)", cargo_file, "Rust's amd64 checksum") + "`"]])}
+Rust is itself built from many libraries, LLVM among them, which its own
+project accounts for.
+
 ### Alpine packages, in the jj pod's image
 
 Fetched from Alpine's package mirror (setting: `ALPINE_MIRROR`) and **not
@@ -198,6 +214,16 @@ written by `tools/build-image.sh jj` into `tools/jj-image-packages.tsv`, and
 every image carries its own at `/usr/share/terakoya/alpine-packages.tsv`).
 
 {table(["Package and version", "Licence"], [[f"`{name}`", licence] for name, licence in alpine])}
+
+### Alpine packages, in the cargo pod's image
+
+A shell, the GNU tools, the editors, and the C compiler and linker that
+Rust needs to finish a program. From the same mirror, and **not pinned**
+either. This is what the last build recorded here took ({len(cargo)}
+packages; written by `tools/build-image.sh cargo` into
+`tools/cargo-image-packages.tsv`).
+
+{table(["Package and version", "Licence"], [[f"`{name}`", licence] for name, licence in cargo])}
 ## 3. Expected of the cluster
 
 Not supplied by this repository:

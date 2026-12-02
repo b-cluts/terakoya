@@ -1,0 +1,132 @@
+# The image for a student's cargo pod, used by the last pages of the sabi
+# branch: a small Linux with the Rust toolchain (rustc, cargo, clippy,
+# rustfmt), bash, the GNU command-line tools and two editors, and the
+# program (terminal/) that holds the shell for the terminal window in the
+# page.
+#
+# Build it with tools/build-image.sh cargo.
+#
+# It is made the way the jj pod's image is (Containerfile.jj says how, and
+# why no emulator is needed): Alpine's package tool unpacks packages for
+# the target machine into a folder, and that folder becomes the image.
+#
+# The toolchain is the Rust project's own release, for Alpine's kind of
+# Linux (musl), pinned by version and checked against the checksums below,
+# as jj is in its image. Its version is kept the same as the compiler that
+# runs the pages' code boxes (Containerfile.runner), so that a message
+# reads the same in a box and at the terminal. The release is one archive
+# for each kind of machine. Its own installer, a shell script, places the
+# five parts wanted (the compiler, cargo, the standard library, clippy and
+# rustfmt) and leaves the rest of the archive behind. The C compiler and
+# linker the toolchain needs to finish a program come from Alpine.
+#
+# tools/check-terms.py walks the cargo pages' tasks in this image, so the
+# pages are held to what it really says.
+#
+# What is NOT pinned: the Alpine packages.
+#
+# SETTINGS, as in the Containerfile (--build-arg, or the environment of
+# tools/build-image.sh):
+#
+# BUILDER        an image with Rust, to compile the terminal program with.
+#                It must be Alpine, because Alpine's package tool (apk)
+#                does the unpacking.
+# ALPINE_MIRROR  where Alpine's packages are fetched from.
+# ALPINE_BRANCH  which Alpine. Left unset, the builder's own.
+# RUST_SOURCE    where Rust's published releases are fetched from. The file
+#                asked for is
+#                $RUST_SOURCE/rust-$RUST_VERSION-<arch>-unknown-linux-musl.tar.xz
+#                and it is checked against the checksums below wherever it
+#                comes from.
+ARG BUILDER=docker.io/library/rust@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33
+
+FROM --platform=$BUILDPLATFORM $BUILDER AS build
+ARG TARGETARCH
+WORKDIR /src
+
+# Rust, as its makers publish it. To move to a newer one, change the
+# version and both checksums (each is published beside its archive, with
+# .sha256 after the name), and move Containerfile.runner's image with it.
+ARG RUST_VERSION=1.100.0
+ARG RUST_SOURCE=https://static.rust-lang.org/dist
+ARG RUST_SHA256_ARM64=fb99a831b7ba7216181133eb80ce199f583fd8e9e3b43442648ab67860e74315
+ARG RUST_SHA256_AMD64=fda6aa497a5c40df71274f92463b8cf0a1d36040dc9d22ef62236fc40e62b648
+
+ARG ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+ARG ALPINE_BRANCH=
+
+RUN set -eu; \
+    # The archive is packed with xz, in a form BusyBox's own unpacker
+    # cannot read: fetch the real one, for the machine doing the build.
+    branch="${ALPINE_BRANCH:-v$(cut -d. -f1,2 /etc/alpine-release)}"; \
+    apk add --no-cache -X "$ALPINE_MIRROR/$branch/main" xz; \
+    case "$TARGETARCH" in \
+      arm64) arch=aarch64; sum="$RUST_SHA256_ARM64" ;; \
+      amd64) arch=x86_64;  sum="$RUST_SHA256_AMD64" ;; \
+      *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    echo "$arch" > /arch; \
+    name="rust-$RUST_VERSION-$arch-unknown-linux-musl"; \
+    wget -q -O /rust.tar.xz "$RUST_SOURCE/$name.tar.xz"; \
+    echo "$sum  /rust.tar.xz" | sha256sum -c -; \
+    mkdir /rust && xz -dc /rust.tar.xz | tar -x -C /rust --strip-components=1; rm /rust.tar.xz; \
+    # The installer only copies files, so it runs here whatever machine the
+    # files are for.
+    sh /rust/install.sh --destdir=/rootfs --prefix=/usr/local --disable-ldconfig \
+        --components="rustc,cargo,rust-std-$arch-unknown-linux-musl,clippy-preview,rustfmt-preview"; \
+    rm -rf /rust /rootfs/usr/local/share/doc /rootfs/usr/local/lib/rustlib/uninstall.sh /rootfs/usr/local/lib/rustlib/install.log; \
+    mkdir -p /rootfs/usr/share/licenses/rust
+
+# The small Linux, with the C compiler and linker, unpacked for the target
+# machine beside the toolchain.
+ARG ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+ARG ALPINE_BRANCH=
+RUN set -eu; arch="$(cat /arch)"; \
+    branch="${ALPINE_BRANCH:-v$(cut -d. -f1,2 /etc/alpine-release)}"; \
+    apk add --no-cache --root /rootfs --arch "$arch" --initdb --no-scripts \
+        --keys-dir "/usr/share/apk/keys/$arch" \
+        -X "$ALPINE_MIRROR/$branch/main" \
+        -X "$ALPINE_MIRROR/$branch/community" \
+        alpine-baselayout busybox bash git nano vim less ncurses-terminfo-base \
+        coreutils findutils grep sed diffutils \
+        gcc musl-dev; \
+    # busybox is one program answering to many names; make the names.
+    for name in $(busybox --list-full); do \
+        [ -e "/rootfs/$name" ] || { mkdir -p "/rootfs/$(dirname "$name")"; ln -s /bin/busybox "/rootfs/$name"; }; \
+    done; \
+    # A record of exactly what was unpacked, with each package's licence,
+    # kept in the image (and copied out by tools/build-image.sh for the bill
+    # of materials): the packages are not pinned, so this is the only place
+    # that says which ones a given image holds.
+    mkdir -p /rootfs/usr/share/terakoya; \
+    apk list --root /rootfs --installed 2>/dev/null \
+        | sed -n 's/^\([^ ]*\) [^ ]* {[^}]*} (\(.*\)) \[installed\]$/\1\t\2/p' | sort \
+        > /rootfs/usr/share/terakoya/alpine-packages.tsv; \
+    test -s /rootfs/usr/share/terakoya/alpine-packages.tsv; \
+    # The package tool's own records are of no use in the pod.
+    rm -rf /rootfs/lib/apk /rootfs/var/cache/apk /rootfs/etc/apk; \
+    mkdir -p /rootfs/work /rootfs/usr/local/bin
+
+COPY .cargo .cargo
+COPY vendor vendor
+COPY terminal terminal
+RUN set -eu; target="$(cat /arch)-unknown-linux-musl"; \
+    rustup target list --installed | grep -qx "$target" || rustup target add "$target"; \
+    RUSTFLAGS="-C linker=rust-lld" \
+      cargo build --release --locked --offline --manifest-path terminal/Cargo.toml --target "$target"; \
+    install -m 0755 "terminal/target/$target/release/terakoya-terminal" /rootfs/usr/local/bin/terakoya-terminal
+
+
+FROM scratch
+COPY --from=build /rootfs /
+
+# /work is the student's: their desk and their home folder. Mount an empty,
+# size-limited volume over it; the rest can then be read-only.
+ENV TERAKOYA_TERM_LISTEN=0.0.0.0:8001 \
+    TERAKOYA_TERM_WORK=/work \
+    TERAKOYA_TERM_SHELL=/bin/bash
+
+# The same number as the Rust runner's pods, and for the same reason.
+USER 61234:61234
+EXPOSE 8001
+ENTRYPOINT ["/usr/local/bin/terakoya-terminal"]

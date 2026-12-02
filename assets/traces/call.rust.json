@@ -2,7 +2,7 @@
  "code": [
   "fn double(n: i32) -> i32 {",
   "    let result = n * 2;",
-  "    return result;",
+  "    result",
   "}",
   "",
   "fn main() {",
@@ -68,7 +68,7 @@
   },
   {
    "line": 3,
-   "say": "`return` hands the 8 back to the statement that called. The function has finished.",
+   "say": "The last line, `result`, has no semicolon: it is what the function hands back. The 8 goes to the statement that called. The function has finished.",
    "stack": [
     {
      "fn": "main",

@@ -1,0 +1,32 @@
+{
+ "page": "sabi/two-readers.rust",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "cargo new -q --vcs none marks 2>/dev/null && cat > marks/src/main.rs <<'END'\nfn total(marks: &Vec<i32>) -> i32 {\n    let mut sum = 0;\n    for i in 0..marks.len() { sum = sum + marks[i]; }\n    return sum;\n}\n\nfn passed(marks: &Vec<i32>) -> Vec<i32> {\n  let mut kept = Vec::new();\n  for mark in marks { if *mark >= 60 { kept.push(mark.clone()); } }\n  return kept;\n}\n\nfn main() {\n    let marks = vec![70,85,   90, 40];\n    println!(\"total {}\", total(&marks));\n        println!(\"passed {:?}\", passed(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_four() { assert_eq!(total(&vec![70, 85, 90, 40]), 285); }\n\n    #[test]\n    fn three_passed() { assert_eq!(passed(&vec![70, 85, 90, 40]), vec![70, 85, 90]); }\n}\nEND",
+ "goals": [
+  {
+   "say": "Have the code set out properly: cargo fmt",
+   "check": "(cd marks && cargo fmt --check >/dev/null 2>&1)"
+  },
+  {
+   "say": "Ask clippy to read it: cargo clippy",
+   "check": "grep -Eq '(^|[;&(] *)cargo +(.* )?clippy' ~/.bash_history"
+  },
+  {
+   "say": "Mend what clippy points at until cargo clippy -- -D warnings has nothing to say, with the tests still passing",
+   "check": "(cd marks && cargo fmt --check >/dev/null 2>&1 && cargo clippy -q -- -D warnings >/dev/null 2>&1 && cargo test -q >/dev/null 2>&1) && ! grep -q 'allow(' marks/src/main.rs"
+  }
+ ],
+ "walk": [
+  "(cd marks && cargo run\n)",
+  "(cd marks && cargo fmt --check; echo \"status $?\"\n)",
+  "(cd marks && cargo fmt && cat src/main.rs\n)",
+  "(cd marks && cargo fmt --check; echo \"status $?\"\n)",
+  "(cd marks && cargo clippy; echo \"status $?\"\n)",
+  "(cd marks && cargo clippy -- -D warnings; echo \"status $?\"\n)",
+  "(cd marks && cat > src/main.rs <<'END'\nfn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += mark;\n    }\n    sum\n}\n\nfn passed(marks: &[i32]) -> Vec<i32> {\n    let mut kept = Vec::new();\n    for mark in marks {\n        if *mark >= 60 {\n            kept.push(*mark);\n        }\n    }\n    kept\n}\n\nfn main() {\n    let marks = vec![70, 85, 90, 40];\n    println!(\"total {}\", total(&marks));\n    println!(\"passed {:?}\", passed(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_four() {\n        assert_eq!(total(&[70, 85, 90, 40]), 285);\n    }\n\n    #[test]\n    fn three_passed() {\n        assert_eq!(passed(&[70, 85, 90, 40]), vec![70, 85, 90]);\n    }\n}\nEND\n)",
+  "(cd marks && cargo clippy -- -D warnings; echo \"status $?\"\n)",
+  "(cd marks && cargo test\n)",
+  "(cd marks && cargo fmt --check; echo \"status $?\"\n)"
+ ]
+}

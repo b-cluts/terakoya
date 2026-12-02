@@ -117,8 +117,8 @@ fn main() {
     let mut value = 1;
     let mut turns = 0;
     while value < 1000 {
-        value = value * 2;
-        turns = turns + 1;
+        value *= 2;
+        turns += 1;
     }
     println!("{}", turns);
 }
@@ -209,8 +209,224 @@ fn main() {
     let mut value = 1;
     while value <= 128 {
         beads.push(value);
-        value = value * 2;
+        value *= 2;
     }
     println!("{:?}", beads);
+}
+'''
+
+[[answer]]
+page = "08-sabi/01-compiler.rust.md"
+box = 0
+code = '''
+fn main() {
+    let name: String = "Hana".to_string();
+    let marks = vec![70, 85, 90];
+    let mut total = 0;
+    for mark in &marks {
+        total += mark;
+    }
+    println!("{}: {}", name, total);
+}
+'''
+
+[[answer]]
+page = "08-sabi/02-three-refusals.rust.md"
+box = 0
+code = '''
+fn count(marks: &Vec<i32>) -> usize {
+    marks.len()
+}
+
+fn main() {
+    let marks = vec![70, 85, 90];
+    let n = count(&marks);
+    println!("{} marks, the first is {}", n, marks[0]);
+}
+'''
+
+[[answer]]
+page = "08-sabi/02-three-refusals.rust.md"
+box = 1
+code = '''
+fn main() {
+    let mut names = vec![String::from("Hana"), String::from("Ken")];
+    names.push(String::from("Yuki"));
+    let first = &names[0];
+    println!("{} came first of {}", first, names.len());
+}
+'''
+
+[[answer]]
+page = "08-sabi/02-three-refusals.rust.md"
+box = 2
+code = '''
+fn shout(name: &str) -> String {
+    let loud = name.to_uppercase();
+    loud
+}
+
+fn main() {
+    println!("{}", shout("Hana"));
+}
+'''
+
+[[answer]]
+page = "08-sabi/03-structs.rust.md"
+box = 0
+code = '''
+struct Student {
+    name: String,
+    marks: Vec<i32>,
+}
+
+impl Student {
+    fn total(&self) -> i32 {
+        let mut sum = 0;
+        for mark in &self.marks {
+            sum += *mark;
+        }
+        sum
+    }
+
+    fn average(&self) -> i32 {
+        self.total() / self.marks.len() as i32
+    }
+}
+
+fn main() {
+    let hana = Student { name: String::from("Hana"), marks: vec![70, 85, 90] };
+    println!("{} averages {}", hana.name, hana.average());
+}
+'''
+
+[[answer]]
+page = "08-sabi/04-enums.rust.md"
+box = 0
+code = '''
+enum Visit {
+    Came,
+    Away,
+    Late(u32),
+}
+
+fn minutes_lost(visit: Visit) -> u32 {
+    match visit {
+        Visit::Came => 0,
+        Visit::Late(minutes) => minutes,
+        Visit::Away => 60,
+    }
+}
+
+fn main() {
+    println!(
+        "{} {} {}",
+        minutes_lost(Visit::Came),
+        minutes_lost(Visit::Late(10)),
+        minutes_lost(Visit::Away)
+    );
+}
+'''
+
+[[answer]]
+page = "08-sabi/05-option.rust.md"
+box = 0
+code = '''
+fn find_long(words: &Vec<String>) -> Option<String> {
+    for word in words {
+        if word.len() > 5 {
+            return Some(word.clone());
+        }
+    }
+    None
+}
+
+fn main() {
+    let words = vec![String::from("pond"), String::from("daffodil"), String::from("evening")];
+    let short = vec![String::from("frog"), String::from("crow")];
+    println!("{:?}", find_long(&words));
+    println!("{:?}", find_long(&short));
+}
+'''
+
+[[answer]]
+page = "08-sabi/06-result.rust.md"
+box = 0
+code = '''
+fn mark_from(text: &str) -> Result<i32, String> {
+    match text.parse::<i32>() {
+        Ok(number) => Ok(number),
+        Err(_) => Err(format!("{:?} is not a number", text)),
+    }
+}
+
+fn average_of(a: &str, b: &str, c: &str) -> Result<i32, String> {
+    let total = mark_from(a)? + mark_from(b)? + mark_from(c)?;
+    Ok(total / 3)
+}
+
+fn main() {
+    println!("{:?}", average_of("70", "85", "90"));
+    println!("{:?}", average_of("70", "85", "ninety"));
+}
+'''
+
+[[answer]]
+page = "08-sabi/07-collections.rust.md"
+box = 0
+code = '''
+use std::collections::HashMap;
+
+fn main() {
+    let poem = "an old pond a frog jumps in the sound of water";
+
+    let mut lengths: HashMap<usize, i32> = HashMap::new();
+    for word in poem.split_whitespace() {
+        *lengths.entry(word.len()).or_insert(0) += 1;
+    }
+    let mut keys: Vec<&usize> = lengths.keys().collect();
+    keys.sort();
+    for key in keys {
+        println!("{} {}", key, lengths[key]);
+    }
+}
+'''
+
+[[answer]]
+page = "08-sabi/08-traits.rust.md"
+box = 0
+code = '''
+trait Summary {
+    fn summary(&self) -> String;
+}
+
+struct Poem {
+    first_line: String,
+}
+
+impl Summary for Poem {
+    fn summary(&self) -> String {
+        format!("{}...", self.first_line)
+    }
+}
+
+fn announce(item: &impl Summary) {
+    println!("Next: {}", item.summary());
+}
+
+fn main() {
+    let pond = Poem { first_line: String::from("an old pond") };
+    announce(&pond);
+}
+'''
+
+[[answer]]
+page = "08-sabi/09-iterators.rust.md"
+box = 0
+code = '''
+fn main() {
+    let words = vec!["snow", "pond", "storm", "frog", "stone"];
+    let letters: usize = words.iter().filter(|w| w.starts_with("s")).map(|w| w.len()).sum();
+    println!("{}", letters);
 }
 '''

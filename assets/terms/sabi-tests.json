@@ -1,0 +1,30 @@
+{
+ "page": "sabi/tests.rust",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "cargo new -q --vcs none marks 2>/dev/null && cat > marks/src/main.rs <<'END'\nfn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += mark;\n    }\n    sum\n}\n\nfn average(marks: &[i32]) -> i32 {\n    total(marks) / 3\n}\n\nfn main() {\n    let marks = vec![70, 85, 90];\n    println!(\"total {}, average {}\", total(&marks), average(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_three() {\n        assert_eq!(total(&[70, 85, 90]), 245);\n    }\n\n    #[test]\n    fn average_of_three() {\n        assert_eq!(average(&[70, 85, 90]), 81);\n    }\n\n    #[test]\n    fn average_of_two() {\n        assert_eq!(average(&[60, 80]), 70);\n    }\n}\nEND",
+ "goals": [
+  {
+   "say": "Run the tests, and read which one fails: cargo test",
+   "check": "grep -Eq '(^|[;&(] *)cargo +(.* )?test' ~/.bash_history"
+  },
+  {
+   "say": "Mend the function, not the test, until all three pass",
+   "check": "grep -q 'assert_eq!(total(&\\[70, 85, 90\\]), 245);' marks/src/main.rs && grep -q 'assert_eq!(average(&\\[70, 85, 90\\]), 81);' marks/src/main.rs && grep -q 'assert_eq!(average(&\\[60, 80\\]), 70);' marks/src/main.rs && (cd marks && cargo test -q >/dev/null 2>&1)"
+  },
+  {
+   "say": "Add a fourth test of your own, and have all four pass",
+   "check": "grep -q 'assert_eq!(total(&\\[70, 85, 90\\]), 245);' marks/src/main.rs && grep -q 'assert_eq!(average(&\\[70, 85, 90\\]), 81);' marks/src/main.rs && grep -q 'assert_eq!(average(&\\[60, 80\\]), 70);' marks/src/main.rs && [ \"$(grep -c '#\\[test\\]' marks/src/main.rs)\" -ge 4 ] && (cd marks && cargo test -q >/dev/null 2>&1)"
+  }
+ ],
+ "walk": [
+  "(cd marks && cargo run\n)",
+  "(cd marks && cargo test; echo \"status $?\"\n)",
+  "(cd marks && cat > src/main.rs <<'END'\nfn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += mark;\n    }\n    sum\n}\n\nfn average(marks: &[i32]) -> i32 {\n    total(marks) / marks.len() as i32\n}\n\nfn main() {\n    let marks = vec![70, 85, 90];\n    println!(\"total {}, average {}\", total(&marks), average(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_three() {\n        assert_eq!(total(&[70, 85, 90]), 245);\n    }\n\n    #[test]\n    fn average_of_three() {\n        assert_eq!(average(&[70, 85, 90]), 81);\n    }\n\n    #[test]\n    fn average_of_two() {\n        assert_eq!(average(&[60, 80]), 70);\n    }\n}\nEND\n)",
+  "(cd marks && cargo test; echo \"status $?\"\n)",
+  "(cd marks && cat > src/main.rs <<'END'\nfn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += mark;\n    }\n    sum\n}\n\nfn average(marks: &[i32]) -> i32 {\n    total(marks) / marks.len() as i32\n}\n\nfn main() {\n    let marks = vec![70, 85, 90];\n    println!(\"total {}, average {}\", total(&marks), average(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_three() {\n        assert_eq!(total(&[70, 85, 90]), 245);\n    }\n\n    #[test]\n    fn average_of_three() {\n        assert_eq!(average(&[70, 85, 90]), 81);\n    }\n\n    #[test]\n    fn total_of_none() {\n        assert_eq!(total(&[]), 0);\n    }\n\n    #[test]\n    fn average_of_two() {\n        assert_eq!(average(&[60, 80]), 70);\n    }\n}\nEND\n)",
+  "(cd marks && cargo test\n)",
+  "(cd marks && cargo test average\n)",
+  "(cd marks && cat > src/main.rs <<'END'\nfn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += mark;\n    }\n    sum\n}\n\nfn average(marks: &[i32]) -> i32 {\n    total(marks) / marks.len() as i32\n}\n\nfn main() {\n    let marks = vec![70, 85, 90];\n    println!(\"total {}, average {}\", total(&marks), average(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_three() {\n        assert_eq!(total(&[70, 85, 90]), 245);\n    }\n\n    #[test]\n    fn average_of_three() {\n        assert_eq!(average(&[70, 85, 90]), 81);\n    }\n\n    #[test]\n    fn total_of_none() {\n        assert_eq!(average(&[]), 0);\n    }\n\n    #[test]\n    fn average_of_two() {\n        assert_eq!(average(&[60, 80]), 70);\n    }\n}\nEND\ncargo test 2>&1 | tail -n 14\ncat > src/main.rs <<'END'\nfn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += mark;\n    }\n    sum\n}\n\nfn average(marks: &[i32]) -> i32 {\n    total(marks) / marks.len() as i32\n}\n\nfn main() {\n    let marks = vec![70, 85, 90];\n    println!(\"total {}, average {}\", total(&marks), average(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_three() {\n        assert_eq!(total(&[70, 85, 90]), 245);\n    }\n\n    #[test]\n    fn average_of_three() {\n        assert_eq!(average(&[70, 85, 90]), 81);\n    }\n\n    #[test]\n    fn total_of_none() {\n        assert_eq!(total(&[]), 0);\n    }\n\n    #[test]\n    fn average_of_two() {\n        assert_eq!(average(&[60, 80]), 70);\n    }\n}\nEND\n)"
+ ]
+}

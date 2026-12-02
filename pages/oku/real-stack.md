@@ -42,7 +42,7 @@ machine's instructions before it runs, so there is something to look at.
 ```rust
 fn double(n: i32) -> i32 {
     let result = n * 2;
-    return result;
+    result
 }
 
 fn main() {

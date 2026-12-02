@@ -1,0 +1,35 @@
+{
+ "page": "shell/functions",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt'",
+ "goals": [
+  {
+   "say": "Make a command of your own at the prompt, and use it: greet() { ... }",
+   "check": "grep -Eq '^ *(function +)?[A-Za-z_][A-Za-z_0-9]* *\\(\\) *\\{' ~/.bash_history"
+  },
+  {
+   "say": "Write poems.sh, with a function show that prints a file's name and then the file",
+   "check": "[ -x poems.sh ] && grep -Eq '^ *(function +)?[A-Za-z_][A-Za-z_0-9]* *\\(\\)' poems.sh && ./poems.sh 2>/dev/null | grep -q 'frog' && ./poems.sh 2>/dev/null | grep -q 'pond\\.txt'"
+  },
+  {
+   "say": "Have it show every .txt file on the desk, my poem.txt among them",
+   "check": "[ -x poems.sh ] && grep -Eq '^ *(function +)?[A-Za-z_][A-Za-z_0-9]* *\\(\\)' poems.sh && ./poems.sh 2>/dev/null | grep -q daffodil && ./poems.sh 2>/dev/null | grep -q 'my poem\\.txt' && ! ./poems.sh 2>&1 | grep -q 'No such'"
+  }
+ ],
+ "walk": [
+  "greet() { echo \"Good morning, $1.\"; }; greet hana; greet ken; type greet",
+  "cat > poems.sh <<'END'\n#!/bin/bash\nshow() {\n    echo \"== $1 ==\"\n    cat \"$1\"\n    echo\n}\n\nshow pond.txt\nshow crow.txt\nEND",
+  "chmod +x poems.sh",
+  "./poems.sh",
+  "cat > poems.sh <<'END'\n#!/bin/bash\nshow() {\n    echo \"== $1 ==\"\n    cat \"$1\"\n    echo\n}\n\nfor f in *.txt; do\n    show \"$f\"\ndone\nEND",
+  "./poems.sh",
+  "cat > early.sh <<'END'\n#!/bin/bash\ngreet hana\ngreet() {\n    echo \"Good morning, $1.\"\n}\nEND",
+  "bash early.sh",
+  "cat > leak.sh <<'END'\n#!/bin/bash\nname=hana\nrename() {\n    name=ken\n}\nrename\necho \"$name\"\nEND",
+  "bash leak.sh",
+  "cat > kept.sh <<'END'\n#!/bin/bash\nname=hana\nrename() {\n    local name=ken\n}\nrename\necho \"$name\"\nEND",
+  "bash kept.sh",
+  "cat > there.sh <<'END'\n#!/bin/bash\nthere() {\n    [ -f \"$1\" ]\n}\nif there pond.txt; then echo yes; fi\nif there nothing.txt; then echo yes; else echo no; fi\nEND",
+  "bash there.sh"
+ ]
+}

@@ -42,6 +42,8 @@
 // Beside the terminal the element draws the repository's changes as jj has
 // them, redrawn whenever the terminal goes quiet. A desk that says
 // `"picture": false` has no such picture: it is a terminal and its goals.
+// `"pod": "cargo"` asks for the pod that holds the Rust toolchain in place
+// of the one that holds jj (the last pages of the sabi branch).
 // `"page"` names the page a desk is on, where that is not the jj page of
 // the desk's own name ("shell/real-prompt"); only the tests read it.
 //
@@ -51,7 +53,12 @@
 
 import { makeTerminal } from "../editor/terminal.js";
 
-const API = new URL("../../api/term/", import.meta.url);
+// Two kinds of pod hold a terminal: the jj pod, and the cargo pod, which a
+// desk asks for with `"pod": "cargo"`. Each answers at its own address.
+const APIS = {
+  jj: new URL("../../api/term/", import.meta.url),
+  cargo: new URL("../../api/cargo/", import.meta.url),
+};
 
 // One line per change, fields parted by tabs: see parse() below.
 const STATE =
@@ -69,8 +76,8 @@ const STUDENT = "A Student";
 const escapeHtml = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-async function ask(what, body, query = "") {
-  const response = await fetch(new URL(what + query, API), {
+async function askAt(api, what, body, query = "") {
+  const response = await fetch(new URL(what + query, api), {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -204,6 +211,8 @@ function draw(changes) {
 
 class TeraTerm extends HTMLElement {
   #spec = null;
+  // Every request goes to the pod of the kind this desk asks for.
+  #ask = (what, body, query) => askAt(this.#spec?.pod === "cargo" ? APIS.cargo : APIS.jj, what, body, query);
   #term = null;
   #session = null;
   #from = 0;
@@ -265,13 +274,13 @@ class TeraTerm extends HTMLElement {
         parent: screen,
         label: "terminal",
         onData: (text) => this.#type(text),
-        onResize: (cols, rows) => this.#session && ask("resize", { session: this.#session, cols, rows }),
+        onResize: (cols, rows) => this.#session && this.#ask("resize", { session: this.#session, cols, rows }),
       });
       this.#term.fit();
     }
     let found;
     try {
-      found = await ask("open", { setup: this.#spec.setup || "", cols: this.#term.cols, rows: this.#term.rows });
+      found = await this.#ask("open", { setup: this.#spec.setup || "", cols: this.#term.cols, rows: this.#term.rows });
     } catch {
       found = { status: 0 };
     }
@@ -307,7 +316,7 @@ class TeraTerm extends HTMLElement {
     while (this.#session === session) {
       let found;
       try {
-        found = await ask("output", undefined, `?session=${session}&from=${this.#from}`);
+        found = await this.#ask("output", undefined, `?session=${session}&from=${this.#from}`);
       } catch {
         found = { status: 0 };
       }
@@ -346,7 +355,7 @@ class TeraTerm extends HTMLElement {
       const data = this.#typed;
       this.#typed = "";
       try {
-        await ask("input", { session: this.#session, data });
+        await this.#ask("input", { session: this.#session, data });
       } catch {
         break;
       }
@@ -371,7 +380,7 @@ class TeraTerm extends HTMLElement {
     ].join("\n");
     let found;
     try {
-      found = await ask("check", { script });
+      found = await this.#ask("check", { script });
     } catch {
       return;
     }

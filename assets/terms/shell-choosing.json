@@ -1,0 +1,40 @@
+{
+ "page": "shell/choosing",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt' && mkdir notes",
+ "goals": [
+  {
+   "say": "Write check.sh. Given a file that is there, it says how many lines it has, and answers 0",
+   "check": "[ -x check.sh ] && ./check.sh pond.txt 2>/dev/null | grep -q 3"
+  },
+  {
+   "say": "Given a name that is not there, it complains on the second way out, and answers 1",
+   "check": "[ -x check.sh ] && [ -z \"$(./check.sh zz-nothing 2>/dev/null)\" ] && [ -n \"$(./check.sh zz-nothing 2>&1)\" ] && { ./check.sh zz-nothing >/dev/null 2>&1; [ $? -eq 1 ]; }"
+  },
+  {
+   "say": "Given nothing at all, it says how it is used, on the second way out, and answers 2",
+   "check": "[ -x check.sh ] && [ -z \"$(./check.sh 2>/dev/null)\" ] && [ -n \"$(./check.sh 2>&1)\" ] && { ./check.sh >/dev/null 2>&1; [ $? -eq 2 ]; }"
+  }
+ ],
+ "walk": [
+  "if grep -q frog pond.txt; then echo there is a frog; fi",
+  "if grep -q toad pond.txt; then echo a toad; else echo no toad; fi",
+  "type [",
+  "[ -f pond.txt ]; echo $?",
+  "[ -f nothing.txt ]; echo $?",
+  "[ -d notes ]; echo $?",
+  "[ 3 -gt 2 ]; echo $?",
+  "[ hana = ken ]; echo $?",
+  "[ -f pond.txt]; echo $?",
+  "[-f pond.txt ]; echo $?",
+  "cat > check.sh <<'END'\n#!/bin/bash\nif [ $# -eq 0 ]; then\n    echo \"usage: check.sh FILE\" >&2\n    exit 2\nfi\nif [ -f \"$1\" ]; then\n    echo \"$1 has $(wc -l < \"$1\") lines\"\nelse\n    echo \"check.sh: $1 is not here\" >&2\n    exit 1\nfi\nEND",
+  "chmod +x check.sh",
+  "./check.sh pond.txt; echo $?",
+  "./check.sh nothing.txt; echo $?",
+  "./check.sh; echo $?",
+  "./check.sh \"my poem.txt\"",
+  "./check.sh nothing.txt 2> /dev/null",
+  "./check.sh pond.txt && echo all is well",
+  "./check.sh notes; echo $?"
+ ]
+}

@@ -9,12 +9,16 @@
 //!
 //! One student's work never runs in another student's pod.
 //!
-//! There are two kinds of pod, and a student may have one of each:
+//! There are three kinds of pod, and a student may have one of each:
 //!
 //! ```text
 //! rust   POST /api/run       a Rust program, for the runner (runner/)
 //! jj     /api/term/...       a terminal with jj in it (terminal/)
+//! cargo  /api/cargo/...      a terminal with cargo in it (terminal/)
 //! ```
+//!
+//! The two terminals are the same program in different images. It answers
+//! to either path, so a request is passed on as it came.
 //!
 //! Every request carries the header `X-Terakoya-Student: <who>`. A Rust
 //! program, or opening a terminal, starts the pod if need be. The other
@@ -45,7 +49,9 @@
 //! TERAKOYA_KEEPER_NAMESPACE  where students' pods live          (terakoya-students)
 //! TERAKOYA_KEEPER_POD_FILE   the Rust pod's template, as JSON   (student-pod.json)
 //! TERAKOYA_KEEPER_JJ_POD_FILE  the jj pod's template; with none,
-//!                            there are no terminals             (none)
+//!                            there are no jj terminals          (none)
+//! TERAKOYA_KEEPER_CARGO_POD_FILE  the cargo pod's template; with none,
+//!                            there are no cargo terminals       (none)
 //! TERAKOYA_KEEPER_MAX_PODS   most pods at once                  (20)
 //! TERAKOYA_KEEPER_IDLE       seconds idle before a pod is taken (900)
 //! TERAKOYA_KEEPER_PORT       the runner's port in each pod      (8001)
@@ -523,6 +529,9 @@ impl Keeper {
             // A window waiting for output is not the student doing anything.
             ("GET", "/api/term/output") => ("jj", false, false),
             ("POST", "/api/term/input" | "/api/term/resize" | "/api/term/check") => ("jj", false, bare != "/api/term/check"),
+            ("POST", "/api/cargo/open") => ("cargo", true, true),
+            ("GET", "/api/cargo/output") => ("cargo", false, false),
+            ("POST", "/api/cargo/input" | "/api/cargo/resize" | "/api/cargo/check") => ("cargo", false, bare != "/api/cargo/check"),
             _ => return answer(404, "no such endpoint"),
         };
         if !self.templates.contains_key(kind) {
@@ -568,6 +577,9 @@ fn main() {
     templates.insert("rust".to_string(), template(env("TERAKOYA_KEEPER_POD_FILE").unwrap_or_else(|| "student-pod.json".into())));
     if let Some(file) = env("TERAKOYA_KEEPER_JJ_POD_FILE") {
         templates.insert("jj".to_string(), template(file));
+    }
+    if let Some(file) = env("TERAKOYA_KEEPER_CARGO_POD_FILE") {
+        templates.insert("cargo".to_string(), template(file));
     }
     let listen = env("TERAKOYA_KEEPER_LISTEN").unwrap_or_else(|| "127.0.0.1:8002".into());
     let keeper = Arc::new(Keeper {
@@ -719,7 +731,13 @@ mod tests {
             // Which pod was meant: the one of the right kind belonging to
             // the student in the body.
             let student = String::from_utf8_lossy(body).to_string();
-            let kind = if path.starts_with("/api/term/") { "jj" } else { "rust" };
+            let kind = if path.starts_with("/api/term/") {
+                "jj"
+            } else if path.starts_with("/api/cargo/") {
+                "cargo"
+            } else {
+                "rust"
+            };
             let pods = self.pods.lock().unwrap();
             let pod = pods.iter().find(|p| p.student == student && p.kind == kind).ok_or("no pod for them")?;
             if self.broken.lock().unwrap().contains(&pod.name) {
@@ -733,7 +751,7 @@ mod tests {
     fn keeper(cluster: &Arc<Pretend>, max_pods: usize, idle: Duration) -> Keeper {
         Keeper {
             cluster: Box::new(cluster.clone()),
-            templates: ["rust", "jj"]
+            templates: ["rust", "jj", "cargo"]
                 .iter()
                 .map(|kind| {
                     let pod = json!({"kind": "Pod", "metadata": {"namespace": "elsewhere", "labels": {"app": "student"}}, "spec": {}});
@@ -951,6 +969,29 @@ mod tests {
         let first = &got["desks"][0];
         assert!(first["pod"].as_str().unwrap().starts_with("jj-"));
         assert_eq!((first["busy"].as_bool(), first["idle"].as_u64().map(|s| s < 5)), (Some(false), Some(true)));
+    }
+
+    #[test]
+    fn a_cargo_terminal_is_a_third_pod_and_is_not_the_jj_one() {
+        let cluster = Pretend::new(10);
+        let mut k = keeper(&cluster, 10, Duration::from_secs(600));
+        let cargo = |k: &Keeper, method: &str, what: &str| {
+            let (status, body) = k.handle(method, &format!("/api/cargo/{what}"), Some("hana"), b"hana");
+            (status, String::from_utf8(body).unwrap())
+        };
+        assert_eq!(cargo(&k, "POST", "input").0, 410, "typing does not start a pod");
+        let jj = term(&k, "POST", "open", "hana").1;
+        let (status, own) = cargo(&k, "POST", "open");
+        assert_eq!(status, 200);
+        assert!(jj.contains("jj-") && own.contains("cargo-"), "{jj} {own}");
+        assert_eq!(cargo(&k, "POST", "input").1, own, "typing goes to the cargo pod");
+        assert_eq!(term(&k, "POST", "input", "hana").1, jj, "and the jj terminal is still its own");
+        assert!(cluster.log().iter().any(|l| l.starts_with("GET /api/cargo/output?session=1&from=0 -> cargo-") || l.starts_with("POST /api/cargo/input -> cargo-")), "the path is passed on as it came");
+        assert_eq!(cluster.names().len(), 2);
+        assert_eq!(cargo(&k, "GET", "nothing").0, 404);
+        k.templates.remove("cargo");
+        assert_eq!(cargo(&k, "POST", "open").0, 404, "no template, no cargo terminal");
+        assert_eq!(term(&k, "POST", "input", "hana").0, 200);
     }
 
     #[test]

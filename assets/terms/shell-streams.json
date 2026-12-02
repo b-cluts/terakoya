@@ -1,0 +1,36 @@
+{
+ "page": "shell/two-streams",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt",
+ "goals": [
+  {
+   "say": "Put only what ls found into found.txt",
+   "check": "grep -q 'pond.txt' found.txt 2>/dev/null && ! grep -q 'No such' found.txt"
+  },
+  {
+   "say": "Put only the complaint into errors.txt",
+   "check": "grep -q 'No such file' errors.txt 2>/dev/null && ! grep -qx 'pond.txt' errors.txt"
+  },
+  {
+   "say": "Put both into all.txt, with 2>&1",
+   "check": "grep -qx 'pond.txt' all.txt 2>/dev/null && grep -q 'No such file' all.txt"
+  },
+  {
+   "say": "Run it once more with the complaint thrown away",
+   "check": "grep -Eq '2> */dev/null' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "ls pond.txt nothing.txt",
+  "ls pond.txt nothing.txt > found.txt",
+  "cat found.txt",
+  "ls pond.txt nothing.txt 2> errors.txt",
+  "cat errors.txt",
+  "ls pond.txt nothing.txt > all.txt 2>&1",
+  "cat all.txt",
+  "ls pond.txt nothing.txt | wc -l",
+  "ls pond.txt nothing.txt 2>&1 | wc -l",
+  "ls pond.txt nothing.txt 2> /dev/null",
+  "ls pond.txt nothing.txt 2>&1 > order.txt; echo ---; cat order.txt"
+ ]
+}

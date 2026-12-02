@@ -1,0 +1,40 @@
+{
+ "page": "shell/names",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'the first snow\\nthe leaves of the daffodil\\nbending together\\n' > 'my poem.txt'",
+ "goals": [
+  {
+   "say": "Give a name a value, and print it: name=..., then echo \"$name\"",
+   "check": "grep -Eq '^ *[A-Za-z_][A-Za-z_0-9]*=' ~/.bash_history && grep -Eq 'echo +.*\\$\\{?[A-Za-z_]' ~/.bash_history"
+  },
+  {
+   "say": "Keep the name my poem.txt in a variable, and read the file through it, with quotes",
+   "check": "grep -Eq '(cat|head|tail|less) +\"\\$\\{?[A-Za-z_][A-Za-z_0-9]*\\}?\"' ~/.bash_history"
+  },
+  {
+   "say": "Write the line pond.txt has 3 lines into report.txt, with the 3 counted by $( )",
+   "check": "grep -qx 'pond.txt has 3 lines' report.txt 2>/dev/null && grep -Eq '\\$\\(.*wc' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "name=hana; echo $name",
+  "name=hana; echo \"Good morning, $name\"",
+  "name=hana; echo 'Good morning, $name'",
+  "name = hana",
+  "poem=\"my poem.txt\"; cat $poem",
+  "poem=\"my poem.txt\"; cat \"$poem\"",
+  "wc -l < pond.txt",
+  "count=$(wc -l < pond.txt); echo $count",
+  "echo \"pond.txt has $(wc -l < pond.txt) lines\" > report.txt",
+  "cat report.txt",
+  "echo $HOME",
+  "echo $PATH",
+  "type ls",
+  "date +%A",
+  "echo \"Today is $(date +%A)\"",
+  "name=hana; echo \"${name}_poems\"; echo \"$name_poems\"",
+  "echo $nothing_here",
+  "wc -l pond.txt",
+  "name=hana; bash -c 'echo \"[$name]\"'; export name; bash -c 'echo \"[$name]\"'"
+ ]
+}

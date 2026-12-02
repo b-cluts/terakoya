@@ -33,6 +33,38 @@ summary = "Bash at a real terminal: commands, pipes, the tools that work on text
 assumes = "The desk, the last subject of the first path."
 leads = "The shell dojo."
 note = "Its pages need a terminal of your own, which the school gives where it has a sign-in door."
+letter_to = "To the master of the shell dojo, further up the path."
+letter = """
+They came to learn to work at a real prompt. Every page gave them a task
+at a terminal of their own, with bash and the tools you drill, and this is
+what they practised there, each task by their own hand.
+
+- **How the shell reads a line.** They learned that the shell cuts a line
+  into words before any program sees it, and that quotes say where the
+  cuts go. They met the star, names with spaces in them, and the habit of
+  quoting.
+- **The two ways out.** They parted a program's answer from its
+  complaints, sent each where they chose, and saw that a pipe carries
+  only the answer.
+- **Filters and patterns.** They joined cut, sort, uniq and tr, and
+  counted and ranked with them. They wrote patterns for grep, searched
+  folders with find, and had a first look at sed, awk and jq.
+- **The answer is a number.** They read exit statuses, told "nothing
+  found" from "could not look", and joined commands with && and ||.
+- **Scripts.** They kept names and used them in quotes. They wrote
+  scripts with an honest first line and leave to run, handed them
+  arguments, chose with if and [ ], went through files and lines with
+  for and while read, and made functions of their own.
+- **Processes.** They ran a program in the background, found it with
+  jobs and ps, asked it to stop with kill, and saw what kill -9 costs.
+- **A second reader.** They read ShellCheck's findings and mended a
+  script until it was silent, and wrote one of their own that ranks what
+  it is given, says how it is used, and answers with its exit status.
+
+They have had a first look only at sed, awk and jq, and have not met
+strict mode, traps or getopts. They are ready to be asked more, and to
+prove at your door what they practised here.
+"""
 
 [[path]]
 id = "changes"
@@ -68,6 +100,49 @@ there, each task by their own hand.
 
 They are ready to be asked more, and to prove at your door what they
 practised here.
+"""
+
+[[path]]
+id = "sabi"
+kanji = "錆"
+name = "sabi"
+title = "Sabi: Rust, as far as the dojo's door"
+summary = "Sabi is the word for rust. Reading what the compiler says, values of your own design, things that may be missing or may fail, and at the end a project kept with cargo."
+assumes = "The first path, written with the Rust brush, as far as lending."
+leads = "The Rust dojo."
+note = "Its last four pages need a terminal of your own, which the school gives where it has a sign-in door."
+letter_to = "To the master of the Rust dojo, further up the path."
+letter = """
+They came having met one owner and lending, and wanting to go on. Nine
+pages gave them programs to read, run and mend in the page, and the last
+four a project of their own at a real terminal, with cargo. This is what
+they practised, each task by their own hand.
+
+- **Reading the compiler.** They learned the parts of a message: the kind
+  of fault and its number, the place, the marks, the help. They mended
+  the first message first, and read before they changed anything.
+- **The three refusals.** They met use after move, change while lent, and
+  a loan of a local, each from the compiler's own words, and mended each
+  without clone: own what you make, borrow what you only read.
+- **Kinds of their own.** They made structs with methods that borrow
+  self, and enums whose cases carry values, and answered for every case
+  with match.
+- **Nothing, and failure.** They used Option for what may be missing and
+  Result for what may fail, passed failures along with the question mark,
+  and learned what unwrap costs.
+- **Collections, traits and iterators.** They took slices, took text
+  apart, counted with a HashMap and its entry, wrote a trait and gave it
+  to two kinds, and turned loops into chains of map and filter.
+- **Cargo.** They made a project, read a failing test and mended the
+  function and not the test, and left their work silent under cargo fmt
+  and cargo clippy with warnings denied.
+- **A first kata.** They mended a small broken project of the three
+  refusals and a failing test, with the tests untouched, and were asked
+  how few changes it could have taken.
+
+They have not written lifetimes out, nor met generics beyond impl Trait,
+trait objects, Rc and RefCell, threads, unsafe or macros. They are ready
+to be asked more, and to prove at your door what they practised here.
 """
 
 [[path]]
@@ -136,4 +211,12 @@ path = "shell"
 kanji = "殻"
 name = "the shell"
 title = "The shell: working at a real prompt"
-summary = "Bash at a real terminal: how the shell reads a line, and what the programs it starts can do."
+summary = "Bash at a real terminal: how the shell reads a line, the tools that work on text, and scripts of your own."
+
+[[subject]]
+dir = "08-sabi"
+path = "sabi"
+kanji = "錆"
+name = "sabi"
+title = "Sabi: Rust, as far as the dojo's door"
+summary = "What the compiler says and how to answer it, values of your own design, and the kinds the dojo expects you to know by sight."

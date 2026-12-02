@@ -172,7 +172,11 @@ fn surroundings(command: &mut Command, work: &Path) {
         // jj asks who you are before it will describe a change. A student
         // is not asked to configure anything before their first page.
         .env("JJ_USER", "A Student")
-        .env("JJ_EMAIL", "student@terakoya.example");
+        .env("JJ_EMAIL", "student@terakoya.example")
+        // Where there is cargo, it is never to go looking for the network:
+        // a student's pod has none, and a project with no outside crates
+        // needs none.
+        .env("CARGO_NET_OFFLINE", "true");
 }
 
 impl Term {
@@ -432,6 +436,10 @@ impl Term {
             query.split('&').filter_map(|pair| pair.split_once('=')).find(|(k, _)| *k == name).and_then(|(_, v)| v.parse().ok())
         };
         let done = |r: Result<Answer, Answer>| r.unwrap_or_else(|e| e);
+        // The same program serves the jj pod and the cargo pod, and the
+        // keeper tells the two apart by the path. Here they are one.
+        let renamed = path.strip_prefix("/api/cargo/").map(|rest| format!("/api/term/{rest}"));
+        let path = renamed.as_deref().unwrap_or(path);
         match (method, path) {
             ("GET", "/healthz") => (200, json!("ok")),
             ("POST", "/api/term/open") => done(read(body).map(|ask| self.open(ask))),

@@ -1,0 +1,38 @@
+{
+ "page": "shell/script",
+ "picture": false,
+ "setup": "printf 'an old pond\\na frog jumps in\\nthe sound of water\\n' > pond.txt && printf 'on a bare branch\\na crow has settled\\nautumn evening\\n' > crow.txt && printf 'mon hana\\nmon ken\\nmon yuki\\ntue hana\\ntue sora\\nwed hana\\nwed ken\\nwed yuki\\nwed sora\\nwed riku\\nthu ken\\nthu hana\\nfri yuki\\nfri hana\\nfri ken\\n' > visits.txt",
+ "goals": [
+  {
+   "say": "Write hello.sh, with #!/bin/bash as its first line",
+   "check": "head -n 1 hello.sh 2>/dev/null | grep -Eq '^#! ?(/usr)?/bin/(env +)?bash'"
+  },
+  {
+   "say": "Give it leave to run: chmod +x hello.sh",
+   "check": "[ -x hello.sh ]"
+  },
+  {
+   "say": "Run it by its path: ./hello.sh",
+   "check": "[ -x hello.sh ] && grep -Eq '^ *\\./hello\\.sh' ~/.bash_history && ./hello.sh | grep -q ."
+  },
+  {
+   "say": "Write top.sh, which prints the three who came most, and make it run",
+   "check": "[ -x top.sh ] && [ \"$(./top.sh 2>/dev/null | awk '{print $2 \"=\" $1}' | tr '\\n' ' ')\" = \"hana=5 ken=4 yuki=3 \" ]"
+  }
+ ],
+ "walk": [
+  "cat > hello.sh <<'END'\n#!/bin/bash\necho \"Good morning.\"\necho \"There are $(ls | wc -l) things on the desk.\"\nEND",
+  "bash hello.sh",
+  "./hello.sh",
+  "ls -l hello.sh",
+  "chmod +x hello.sh",
+  "ls -l hello.sh",
+  "./hello.sh",
+  "hello.sh",
+  "cat > top.sh <<'END'\n#!/bin/bash\ncut -d' ' -f2 visits.txt | sort | uniq -c | sort -rn | head -n 3\nEND",
+  "chmod +x top.sh",
+  "./top.sh",
+  "ls -l",
+  "head -n 1 /usr/bin/shellcheck | cut -c1-20 | od -c | head -n 2"
+ ]
+}
