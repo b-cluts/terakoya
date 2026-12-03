@@ -227,6 +227,10 @@ hears of it and writes in a node. Then the node's side hears of that and
 writes `Running`. Each line is one program changing the record and every
 other program being told.
 
+::: oku same-wish
+What does the server do when two people change the same thing at once?
+:::
+
 ## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - Every `kubectl` command is a request to an address on the API server.

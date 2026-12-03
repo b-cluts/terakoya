@@ -220,6 +220,10 @@ It reads the table that came with the item, finds the address there, and
 jumps to it. The one function serves every kind because every item brings
 its own directions.
 
+::: oku real-stack
+A call jumps to a function's address. What does the machine put down so that it can find its way back?
+:::
+
 ## Which to use
 
 | | `<T: Summary>` or `impl Summary` | `dyn Summary` |

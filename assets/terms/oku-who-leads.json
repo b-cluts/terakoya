@@ -1,0 +1,50 @@
+{
+ "page": "oku/who-leads",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > lone.yaml <<'END'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: lone\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/terakoya:0.1.0\nEND\ncat > second.sh <<'END'\n# A second scheduler, the same program as the first, started by hand.\nK=\"$HOME/.kwok\"/clusters/kwok\nexec \"$K/bin/kube-scheduler\" --kubeconfig=\"$K/kubeconfig.yaml\" --secure-port=32000 > second.log 2>&1\nEND\n",
+ "goals": [
+  {
+   "say": "Find the leases, and read the scheduler's: kubectl get lease kube-scheduler -n kube-system -o yaml",
+   "check": "grep -Eq 'kubectl +get +leases? .*kube-scheduler' ~/.bash_history"
+  },
+  {
+   "say": "Start a second scheduler with sh second.sh & and see in second.log that it is waiting",
+   "check": "grep -q 'Attempting to acquire leader lease' second.log 2>/dev/null"
+  },
+  {
+   "say": "Freeze the one in charge, then apply lone.yaml: a pod with no node",
+   "check": "grep -Eq 'kill +-STOP' ~/.bash_history && kubectl get pod lone >/dev/null 2>&1"
+  },
+  {
+   "say": "Wait about twenty seconds: the second takes the lease, and lone is given a node",
+   "check": "grep -q 'Successfully acquired lease' second.log 2>/dev/null && kubectl get pod lone -o jsonpath='{.spec.nodeName}' 2>/dev/null | grep -q node"
+  }
+ ],
+ "walk": [
+  "kubectl get leases -A",
+  "kubectl get lease kube-scheduler -n kube-system -o yaml",
+  "sleep 3",
+  "kubectl get lease kube-scheduler -n kube-system -o yaml",
+  "cat second.sh",
+  "sh second.sh &\nsleep 4",
+  "ps -o pid,stat,comm",
+  "tail -n 1 second.log",
+  "kubectl get lease kube-scheduler -n kube-system",
+  "kill -STOP $(pgrep -f 'bin/kube-schedule[r] .*bind-address')",
+  "ps -o pid,stat,comm",
+  "kubectl apply -f lone.yaml",
+  "sleep 3",
+  "kubectl get pods -o wide",
+  "sleep 24",
+  "kubectl get pods -o wide",
+  "kubectl get lease kube-scheduler -n kube-system -o yaml",
+  "tail -n 1 second.log",
+  "kubectl get events -n kube-system",
+  "kill -CONT $(pgrep -f 'bin/kube-schedule[r] .*bind-address')",
+  "sleep 14",
+  "ps -o pid,stat,comm",
+  "tail -n 5 ~/.kwok/clusters/kwok/logs/kube-scheduler.log",
+  "kubectl get lease kube-scheduler -n kube-system"
+ ]
+}

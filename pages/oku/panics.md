@@ -134,6 +134,10 @@ worker's stack was unwound to its top, and that was the end of the
 worker. This is how a program that serves many people at once can lose
 one piece of work to a mistake and keep serving the rest.
 
+::: oku overflow
+A panic leaves tidily. What about a program whose stack runs out of room?
+:::
+
 ## What the caller is told
 
 A program that ends by panic tells whoever started it that it failed. In

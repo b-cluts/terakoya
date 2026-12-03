@@ -969,6 +969,35 @@ def rooms(b, rust):
             check(f"oku {source.stem}: box {index + 1} ({lang}) {kind} /{pattern}/", good or result, True)
 
 
+def headings(b):
+    """A path whose only subject shares its character and title says them once, on its own
+    page and in the copybook; a path of several subjects still heads each."""
+    b.go("/index.html")
+    ways = b.js("return [...new Set([...document.querySelectorAll('a[href^=\"path-\"]')].map(a => a.getAttribute('href')))]")
+    check("the front page leads to every path", len(ways) >= 5, True)
+    most = 0
+    for way in ways:
+        b.go("/" + way)
+        got = b.js("""
+            const text = (e) => e.textContent.replace(/\\s+/g, ' ').trim();
+            const page = document.querySelector('.way-page');
+            return { head: text(page.querySelector('h1')), lede: text(page.querySelector('.lede')),
+                     subjects: [...page.querySelectorAll('.subject > h2')].map(text),
+                     said: [...page.querySelectorAll('.subject > p')].map(text) };
+        """)
+        most = max(most, len(got["subjects"]))
+        check(f"{way}: no subject repeats the path's heading", got["head"] in got["subjects"], False)
+        check(f"{way}: no subject repeats the path's summary", got["lede"] in got["said"], False)
+    check("a path of several subjects still heads each of them", most > 1, True)
+    b.go("/copybook.html")
+    echoes = b.js("""
+        const text = (e) => e.textContent.replace(/\\s+/g, ' ').trim();
+        return [...document.querySelectorAll('.book-way')].filter((way) =>
+            [...way.querySelectorAll('.subject > h3')].map(text).includes(text(way.querySelector('h2')))).length;
+    """)
+    check("copybook: no subject repeats its path's heading", echoes, 0)
+
+
 def core(b):
     """The patch of core memory: half a pulse turns nothing, two halves turn one ring, and reading wipes."""
     b.go("/oku/core-memory.html")
@@ -1128,6 +1157,7 @@ def main():
                 print("skip the ledger: this server keeps none (use server/, see README.md)")
             pager(browser)
             oku(browser)
+            headings(browser)
             core(browser)
             beadwork(browser)
             utf8(browser)

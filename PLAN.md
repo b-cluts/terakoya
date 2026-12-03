@@ -325,8 +325,8 @@ through a door marked with the 奥 seal, each with a way back to where the
 reader left (README.md, "Oku"). The core path to the dojo always comes
 first; the rooms are for what is well worth knowing besides.
 
-Twenty-two rooms are written (`pages/oku/`), each with something to do. Every
-program in their boxes is run by `tools/check-rooms.py`, and the three that
+Twenty-four rooms are written (`pages/oku/`), each with something to do. Every
+program in their boxes is run by `tools/check-rooms.py`, and the five that
 have a terminal have a desk walked by `tools/check-terms.py`:
 
 | room | the question | doors on |
@@ -353,11 +353,13 @@ have a terminal have a desk walked by `tools/check-terms.py`:
 | `chain-cost` | Is a chain slower than the loop it replaces? (cargo terminal) | sabi: iterators, cargo |
 | `under-kubectl` | What does kubectl really say to the API server? (kube terminal) | kubernetes: deployments |
 | `pretending` | What does the practice cluster do with its pretender asleep? (kube terminal) | kubernetes: reach |
+| `same-wish` | What does the server do when two people change the same thing? (kube terminal) | the under-kubectl and who-leads rooms |
+| `who-leads` | How do spare schedulers agree which one acts? (kube terminal) | the pretending room |
 
 Still open:
 
 - **Most rooms have not been read by their master.** They were written in
-  one sitting, like the jj pages; the seven off the branches on 2026-12-03. `python3 tools/signoff.py` lists them.
+  one sitting, like the jj pages; the nine off the branches on 2026-12-03. `python3 tools/signoff.py` lists them.
 - **On the Pi** since 2026-11-29, and every Rust box in the rooms has been
   run there, in a student's pod, on arm64.
 - **Is a room the right home for all of this?** (Asked 2026-11-29, not
@@ -401,9 +403,7 @@ good room: a real question, answered truly, with something to do.
     (a tar of tars; needs a small image carried into a terminal image).
     Where your own wall is: the pod's memory limit read from inside it
     (depends on what the pod lets a student read).
-  - Kubernetes, in the kube terminal: what happens when two people
-    change the same wish (resource versions). How the controllers agree
-    who is in charge (leases). (Two more are written: see the table.)
+  - Kubernetes: all four thought of are written (see the table).
 - *Belonging to no page.* The people: Hopper and the first compiler, the
   loom cards, why a bug is called a bug. The same small program in five
   languages. Compiler and interpreter: why there are two brushes at all.

@@ -195,6 +195,10 @@ are `Ready` again.
 </details>
 :::
 
+::: oku who-leads
+A real cluster runs spare schedulers. How do they agree which one acts?
+:::
+
 ## <span lang="ja">心得</span> kokoroe · to carry with you
 
 - The practice cluster is five programs beside your shell: etcd, the

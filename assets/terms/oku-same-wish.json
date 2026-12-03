@@ -1,0 +1,62 @@
+{
+ "page": "oku/same-wish",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > web.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/terakoya:0.1.0\nEND\ncat > shop.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: shop\nspec:\n  selector:\n    matchLabels:\n      app: shop\n  template:\n    metadata:\n      labels:\n        app: shop\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/terakoya:0.1.0\nEND\ncat > count.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: shop\nspec:\n  replicas: 3\nEND\nkubectl apply -f web.yaml >/dev/null\n",
+ "goals": [
+  {
+   "say": "As Hana, read the Deployment web into a file: kubectl get deployment web -o yaml > hana.yaml",
+   "check": "[ -s hana.yaml ] && grep -q 'kind: Deployment' hana.yaml"
+  },
+  {
+   "say": "As Taro, scale web to 5. Then as Hana, change the image in hana.yaml and try to put it back with kubectl replace",
+   "check": "grep -Eq 'kubectl +scale ' ~/.bash_history && grep -Eq 'kubectl +replace ' ~/.bash_history"
+  },
+  {
+   "say": "Take the resourceVersion line out of hana.yaml and replace again: Taro's five are lost",
+   "check": "[ -s hana.yaml ] && ! grep -q resourceVersion hana.yaml && grep -Eq 'kubectl +replace ' ~/.bash_history && [ \"$(kubectl get deployment web -o jsonpath='{.spec.replicas}' 2>/dev/null)\" = 2 ]"
+  },
+  {
+   "say": "Share shop: Hana applies shop.yaml and Taro applies count.yaml, each with --server-side and their own --field-manager",
+   "check": "[ \"$(kubectl get deployment shop -o jsonpath='{.spec.replicas}' 2>/dev/null)\" = 3 ]"
+  },
+  {
+   "say": "As Taro, apply a copy of shop.yaml (taro.yaml) with the image changed, and be told whose field that is",
+   "check": "[ -s taro.yaml ] && grep -Eq 'field-manager=taro .*taro\\.yaml|taro\\.yaml .*field-manager=taro' ~/.bash_history"
+  }
+ ],
+ "walk": [
+  "kubectl get deployment web -o yaml | grep resourceVersion",
+  "kubectl get deployment web -o yaml > hana.yaml",
+  "grep -n 'resourceVersion\\|replicas:\\|image:' hana.yaml",
+  "kubectl scale deployment web --replicas=5",
+  "kubectl get deployment web -o yaml | grep resourceVersion",
+  "sed -i 's/terakoya:0.1.0/terakoya:0.2.0/' hana.yaml",
+  "kubectl replace -f hana.yaml",
+  "kubectl replace -f hana.yaml -v=6",
+  "kubectl get deployment web -o wide",
+  "sed -i '/resourceVersion/d' hana.yaml",
+  "kubectl replace -f hana.yaml",
+  "kubectl get deployment web -o wide",
+  "kubectl scale deployment web --replicas=5",
+  "sleep 3",
+  "kubectl get deployment web -o yaml > hana.yaml",
+  "sed -i 's/terakoya:0.2.0/terakoya:0.3.0/' hana.yaml",
+  "kubectl replace -f hana.yaml",
+  "kubectl get deployment web -o wide",
+  "kubectl apply -f web.yaml",
+  "kubectl get deployment web -o wide",
+  "cat shop.yaml count.yaml",
+  "kubectl apply --server-side --field-manager=hana -f shop.yaml",
+  "kubectl apply --server-side --field-manager=taro -f count.yaml",
+  "sleep 2",
+  "kubectl get deployment shop -o wide",
+  "kubectl apply --server-side --field-manager=hana -f shop.yaml",
+  "kubectl get deployment shop",
+  "sed 's/terakoya:0.1.0/terakoya:0.9.0/' shop.yaml > taro.yaml",
+  "kubectl apply --server-side --field-manager=taro -f taro.yaml",
+  "kubectl get deployment shop -o yaml --show-managed-fields",
+  "kubectl apply --server-side --field-manager=taro --force-conflicts -f taro.yaml",
+  "kubectl apply --server-side --field-manager=hana -f shop.yaml"
+ ]
+}
