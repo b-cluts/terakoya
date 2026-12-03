@@ -324,7 +324,7 @@ impl App {
             ("POST", "/api/copybook/events") => self.events(req),
             ("GET", "/api/copybook/letter") => self.letter(req),
             ("POST", "/api/run") if self.runner.is_some() => self.run(req),
-            ("GET" | "POST", p) if (p.starts_with("/api/term/") || p.starts_with("/api/cargo/")) && self.runner.is_some() => {
+            ("GET" | "POST", p) if (p.starts_with("/api/term/") || p.starts_with("/api/cargo/") || p.starts_with("/api/kube/")) && self.runner.is_some() => {
                 self.term(req)
             }
             (_, p) if p.starts_with("/api/") => Resp::json(404, serde_json::json!({"error": "no such endpoint"})),
@@ -709,7 +709,7 @@ impl App {
                 let mut html = format!(
                     "<section class=\"desks\"><h2>Desks in use now</h2>\n\
                      <p class=\"desk-count\">{} of {max} taken. A desk is a pod of the student's own: one for Rust, \
-                     one for the jj terminal, one for the cargo terminal. It is put away after {} without use.</p>\n",
+                     one for each of the jj, cargo and kube terminals. It is put away after {} without use.</p>\n",
                     list.len(),
                     span(*idle_after)
                 );
@@ -884,6 +884,7 @@ fn desk_name(kind: &str) -> String {
         "rust" => "Rust".to_string(),
         "jj" => "jj terminal".to_string(),
         "cargo" => "cargo terminal".to_string(),
+        "kube" => "kube terminal".to_string(),
         other => esc(other),
     }
 }
@@ -1566,6 +1567,10 @@ mod tests {
         assert_eq!(app.handle(&req("GET", "/api/cargo/output?session=1&from=0", &[], "")).status, 401);
         assert_eq!(open.handle(&req("GET", "/api/cargo/output?session=1&from=0", &[], "")).status, 404);
         assert_eq!(app.handle(&req("GET", "/api/cargo/output?session=1&from=0", &who, "")).status, 503);
+        // And the kube terminal.
+        assert_eq!(app.handle(&req("GET", "/api/kube/output?session=1&from=0", &[], "")).status, 401);
+        assert_eq!(open.handle(&req("GET", "/api/kube/output?session=1&from=0", &[], "")).status, 404);
+        assert_eq!(app.handle(&req("GET", "/api/kube/output?session=1&from=0", &who, "")).status, 503);
         let got = stand_in.join().unwrap();
         assert!(got.starts_with("GET /api/term/output?session=1&from=0 HTTP/1.0\r\n"), "{got}");
         assert!(got.contains("\r\nX-Terakoya-Student: hana\r\n"), "{got}");

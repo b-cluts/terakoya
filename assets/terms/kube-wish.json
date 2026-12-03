@@ -1,0 +1,45 @@
+{
+ "page": "kubernetes/wish",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > hello.yaml <<'END'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\n  labels:\n    app: hello\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/terakoya:0.1.0\nEND\n",
+ "goals": [
+  {
+   "say": "Hand the cluster the wish in hello.yaml, and see its pod Running",
+   "check": "kubectl get pod hello -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running"
+  },
+  {
+   "say": "Read what the cluster has recorded about it: kubectl describe pod hello",
+   "check": "grep -Eq 'kubectl +describe +pods? +hello' ~/.bash_history"
+  },
+  {
+   "say": "Write second.yaml, a pod called second, and apply it",
+   "check": "[ -f second.yaml ] && kubectl get pod second -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running"
+  },
+  {
+   "say": "Take hello away again: kubectl delete -f hello.yaml",
+   "check": "grep -Eq 'kubectl +delete ' ~/.bash_history && ! kubectl get pod hello >/dev/null 2>&1"
+  }
+ ],
+ "walk": [
+  "cat hello.yaml",
+  "kubectl apply -f hello.yaml",
+  "kubectl get pods",
+  "sleep 2",
+  "kubectl get pods",
+  "kubectl get pods -o wide",
+  "kubectl describe pod hello",
+  "kubectl apply -f hello.yaml",
+  "sed 's/name: hello/name: second/; s/app: hello/app: second/' hello.yaml > second.yaml",
+  "kubectl apply -f second.yaml",
+  "sleep 2",
+  "kubectl get pods",
+  "kubectl delete -f hello.yaml",
+  "kubectl get pods",
+  "sed 's/image:/imige:/; s/name: hello/name: third/' hello.yaml > third.yaml; kubectl apply -f third.yaml",
+  "sed 's/kind: Pod/kind: Pud/' hello.yaml > third.yaml; kubectl apply -f third.yaml",
+  "sed 's/name: hello/name: Hello World/' hello.yaml > third.yaml; kubectl apply -f third.yaml",
+  "kubectl get pod second -o yaml",
+  "kubectl explain pod.spec.containers.image"
+ ]
+}

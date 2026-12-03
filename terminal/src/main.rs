@@ -56,7 +56,10 @@ const MAX_BODY: usize = 256 * 1024;
 /// How much of the shell's output is kept for a window that has fallen behind.
 const KEEP: usize = 512 * 1024;
 const WAIT: Duration = Duration::from_secs(20);
-const SCRIPT_TIME: Duration = Duration::from_secs(10);
+/// How long a desk's setup, or a check, may take. Most take a moment. The
+/// kube pod's setup starts a practice cluster and waits for it to answer,
+/// which on a small machine is the greater part of this.
+const SCRIPT_TIME: Duration = Duration::from_secs(40);
 const MAX_SCRIPT_OUTPUT: usize = 64 * 1024;
 
 /// What the shell has written, as a window onto a stream: the bytes from
@@ -436,9 +439,13 @@ impl Term {
             query.split('&').filter_map(|pair| pair.split_once('=')).find(|(k, _)| *k == name).and_then(|(_, v)| v.parse().ok())
         };
         let done = |r: Result<Answer, Answer>| r.unwrap_or_else(|e| e);
-        // The same program serves the jj pod and the cargo pod, and the
-        // keeper tells the two apart by the path. Here they are one.
-        let renamed = path.strip_prefix("/api/cargo/").map(|rest| format!("/api/term/{rest}"));
+        // The same program serves the jj pod, the cargo pod and the kube
+        // pod, and the keeper tells them apart by the path. Here they are
+        // one.
+        let renamed = path
+            .strip_prefix("/api/cargo/")
+            .or_else(|| path.strip_prefix("/api/kube/"))
+            .map(|rest| format!("/api/term/{rest}"));
         let path = renamed.as_deref().unwrap_or(path);
         match (method, path) {
             ("GET", "/healthz") => (200, json!("ok")),

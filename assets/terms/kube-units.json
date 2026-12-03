@@ -1,0 +1,39 @@
+{
+ "page": "kubernetes/units",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > cook.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: cook\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: cook\n  template:\n    metadata:\n      labels:\n        app: cook\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/cook:1.0\n          resources:\n            requests:\n              cpu: 500m\n              memory: 256Mi\n            limits:\n              cpu: \"1\"\n              memory: 512Mi\nEND\n",
+ "goals": [
+  {
+   "say": "Apply cook.yaml, then read what a node has room for: kubectl describe node node-000000",
+   "check": "kubectl get deployment cook >/dev/null 2>&1 && grep -Eq 'kubectl +describe +nodes? ' ~/.bash_history"
+  },
+  {
+   "say": "Ask for ten: kubectl scale deployment cook --replicas 10",
+   "check": "[ \"$(kubectl get deployment cook -o jsonpath='{.spec.replicas}' 2>/dev/null)\" = 10 ]"
+  },
+  {
+   "say": "Read why one of the waiting pods waits: kubectl describe pod",
+   "check": "grep -Eq 'kubectl +describe +pods? ' ~/.bash_history"
+  },
+  {
+   "say": "Bring cook down to eight, which is all there is room for",
+   "check": "grep -Eq 'replicas' ~/.bash_history && [ \"$(kubectl get deployment cook  -o jsonpath='{.status.readyReplicas}' 2>/dev/null)\" = 8 ] && [ \"$(kubectl get deployment cook -o jsonpath='{.spec.replicas}')\" = 8 ]"
+  }
+ ],
+ "walk": [
+  "cat cook.yaml",
+  "kubectl apply -f cook.yaml",
+  "sleep 2",
+  "kubectl get pods -o wide",
+  "kubectl describe node node-000000",
+  "kubectl scale deployment cook --replicas 10",
+  "sleep 3",
+  "kubectl get pods",
+  "kubectl describe pod \"$(kubectl get pods --field-selector status.phase=Pending -o name | head -n 1 | cut -d/ -f2)\"",
+  "kubectl scale deployment cook --replicas 8",
+  "sleep 3",
+  "kubectl get pods",
+  "kubectl describe node node-000001"
+ ]
+}

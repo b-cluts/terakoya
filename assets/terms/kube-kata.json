@@ -1,0 +1,34 @@
+{
+ "page": "kubernetes/kata",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise",
+ "goals": [
+  {
+   "say": "A namespace called kata",
+   "check": "kubectl get namespace kata >/dev/null 2>&1"
+  },
+  {
+   "say": "In it, a Deployment called notes: three pods labelled app=notes, from the image registry.example.org/school/notes:1.0, all Running",
+   "check": "[ \"$(kubectl get deployment notes -n kata -o jsonpath='{.status.readyReplicas}' 2>/dev/null)\" = 3 ] && [ \"$(kubectl get pods -n kata -l app=notes --no-headers 2>/dev/null | wc -l)\" = 3 ] && kubectl get deployment notes -n kata -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -qx registry.example.org/school/notes:1.0"
+  },
+  {
+   "say": "Each pod asking for 250m of CPU and 128Mi of memory",
+   "check": "kubectl get deployment notes -n kata -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}/{.spec.template.spec.containers[0].resources.requests.memory}' 2>/dev/null | grep -qx 250m/128Mi"
+  },
+  {
+   "say": "A Service called notes on port 80, with all three pods behind it",
+   "check": "[ \"$(kubectl get service notes -n kata -o jsonpath='{.spec.ports[0].port}' 2>/dev/null)\" = 80 ] && [ \"$(kubectl get endpointslices -n kata -l kubernetes.io/service-name=notes -o jsonpath='{.items[*].endpoints[*].addresses[0]}' 2>/dev/null | wc -w)\" -ge 3 ]"
+  }
+ ],
+ "walk": [
+  "kubectl create namespace kata",
+  "cat > notes.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: notes\n  namespace: kata\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: notes\n  template:\n    metadata:\n      labels:\n        app: notes\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/notes:1.0\n          ports:\n            - containerPort: 8080\n          resources:\n            requests:\n              cpu: 250m\n              memory: 128Mi\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: notes\n  namespace: kata\nspec:\n  selector:\n    app: notes\n  ports:\n    - port: 80\n      targetPort: 8080\nEND",
+  "kubectl apply -f notes.yaml",
+  "sleep 3",
+  "kubectl get all -n kata",
+  "kubectl get endpointslices -n kata",
+  "kubectl describe deployment notes -n kata",
+  "kubectl get events -n kata"
+ ]
+}

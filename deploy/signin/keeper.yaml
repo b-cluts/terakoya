@@ -50,8 +50,14 @@ spec:
             # The pod for the sabi path's last pages: a terminal with cargo.
             # Take this line out and there are none.
             - {name: TERAKOYA_KEEPER_CARGO_POD_FILE, value: /etc/keeper/cargo-pod.json}
+            # The pod for the cluster half of the helm path: a terminal with
+            # kubectl and a practice cluster. It is the heaviest of the four
+            # (about half a gigabyte of memory once its cluster is up). Take
+            # this line out and there are none, and the rest of the school
+            # is whole.
+            - {name: TERAKOYA_KEEPER_KUBE_POD_FILE, value: /etc/keeper/kube-pod.json}
             # Pods at one time, of every kind together; a student in the
-            # middle of several subjects may have three. The next to ask is told every
+            # middle of several subjects may have four. The next to ask is told every
             # desk is taken until somebody's pod is removed.
             - {name: TERAKOYA_KEEPER_MAX_PODS, value: "30"}
             # Seconds without running anything before a pod is removed.

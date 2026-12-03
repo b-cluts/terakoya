@@ -26,6 +26,12 @@ walked only inside the cargo pod's image, named with `--cargo-in`. Given
 that alone, only those desks are walked:
 
     python3 tools/check-terms.py --cargo-in localhost/terakoya-cargo:0.1.0-amd64
+
+The desks of the cluster pages (`"pod": "kube"`) are likewise walked only
+inside the kube pod's image, named with `--kube-in`. Their setups start
+the practice cluster, so they take a few seconds each:
+
+    python3 tools/check-terms.py --kube-in localhost/terakoya-kube:0.1.0-amd64
 """
 
 import json
@@ -74,11 +80,14 @@ class Pod:
 def main():
     args = [a for a in sys.argv[1:] if a != "-v"]
     loud = "-v" in sys.argv
-    pod = cargo_pod = None
-    if "--cargo-in" in args:
-        at = args.index("--cargo-in")
-        cargo_pod = Pod(args[at + 1])
-        del args[at:at + 2]
+    pod = None
+    # The pods a desk may ask for by name, each walked only in its own image.
+    own = {}
+    for kind in ("cargo", "kube"):
+        if f"--{kind}-in" in args:
+            at = args.index(f"--{kind}-in")
+            own[kind] = Pod(args[at + 1])
+            del args[at:at + 2]
     if "--in" in args:
         at = args.index("--in")
         pod = Pod(args[at + 1])
@@ -90,26 +99,26 @@ def main():
         print(f"checking with {version}")
     if WANTED not in version:
         print(f"  note: the pages are written for jj {WANTED}")
-    # Given only --cargo-in, only the cargo desks are walked.
-    everything = pod is not None or cargo_pod is None
+    # Given only --cargo-in or --kube-in, only those desks are walked.
+    everything = pod is not None or not own
     missing = [] if pod else [tool for tool in SHELL_WANTS if not shutil.which(tool)]
     failures = 0
     for file in sorted((ROOT / "assets/terms").glob("*.json")):
         if args and file.stem not in args:
             continue
         spec = json.loads(file.read_text())
-        # A desk in the cargo pod is walked only in that pod's image: the
-        # pages quote what its compiler and clippy say.
-        wants_cargo = spec.get("pod") == "cargo"
-        if wants_cargo and not cargo_pod:
-            print(f"skip {file.stem}: a cargo desk (check it with --cargo-in IMAGE)")
+        # A desk in the cargo or kube pod is walked only in that pod's
+        # image: the pages quote what the tools there say.
+        wants = spec.get("pod")
+        if wants and wants not in own:
+            print(f"skip {file.stem}: a {wants} desk (check it with --{wants}-in IMAGE)")
             continue
-        if not wants_cargo and cargo_pod and not pod and not everything:
+        if not wants and not everything:
             continue
         if missing and spec.get("page", "").startswith("shell/"):
             print(f"skip {file.stem}: this machine has no {', '.join(missing)} (check it with --in IMAGE)")
             continue
-        the_pod = cargo_pod if wants_cargo else pod
+        the_pod = own[wants] if wants else pod
         # The walk, and any other ways through the page that `also` gives.
         walks = ([spec["walk"]] if "walk" in spec else [None]) + spec.get("also", [])
         for n, walk in enumerate(walks):
@@ -173,7 +182,7 @@ def main():
                   problem(f"not met at the end of the walk: {[g['say'] for g, m in zip(goals, met) if not m]}")
               else:
                   print(f"ok   {name}: {len(goals)} goal(s), {len(walk)} step(s)")
-    for started in (pod, cargo_pod):
+    for started in (pod, *own.values()):
         if started:
             started.stop()
     print(f"\n{failures} failure(s)" if failures else "\nall desks hold")

@@ -43,7 +43,9 @@
 // them, redrawn whenever the terminal goes quiet. A desk that says
 // `"picture": false` has no such picture: it is a terminal and its goals.
 // `"pod": "cargo"` asks for the pod that holds the Rust toolchain in place
-// of the one that holds jj (the last pages of the sabi branch).
+// of the one that holds jj (the last pages of the sabi branch), and
+// `"pod": "kube"` for the one that holds kubectl and a practice cluster
+// (the cluster half of the helm branch).
 // `"page"` names the page a desk is on, where that is not the jj page of
 // the desk's own name ("shell/real-prompt"); only the tests read it.
 //
@@ -53,11 +55,16 @@
 
 import { makeTerminal } from "../editor/terminal.js";
 
-// Two kinds of pod hold a terminal: the jj pod, and the cargo pod, which a
-// desk asks for with `"pod": "cargo"`. Each answers at its own address.
+// Three kinds of pod hold a terminal: the jj pod, and the cargo and kube
+// pods, which a desk asks for with `"pod"`. Each answers at its own address.
+// What the keeper answers when the school runs without this kind of pod
+// (keeper/src/main.rs has the same words).
+const NO_SUCH_DESK = "no desk of this kind in this school";
+
 const APIS = {
   jj: new URL("../../api/term/", import.meta.url),
   cargo: new URL("../../api/cargo/", import.meta.url),
+  kube: new URL("../../api/kube/", import.meta.url),
 };
 
 // One line per change, fields parted by tabs: see parse() below.
@@ -212,7 +219,7 @@ function draw(changes) {
 class TeraTerm extends HTMLElement {
   #spec = null;
   // Every request goes to the pod of the kind this desk asks for.
-  #ask = (what, body, query) => askAt(this.#spec?.pod === "cargo" ? APIS.cargo : APIS.jj, what, body, query);
+  #ask = (what, body, query) => askAt(APIS[this.#spec?.pod] || APIS.jj, what, body, query);
   #term = null;
   #session = null;
   #from = 0;
@@ -292,7 +299,9 @@ class TeraTerm extends HTMLElement {
           ? "Every desk in the school is taken just now. Try again in a little while."
           : found.status === 500
             ? "Your desk could not be set out. Try once more; if it fails again, tell the shihan."
-            : "This terminal needs the school's own server, and a student who has signed in. " +
+            : found.status === 404 && found.answer?.error === NO_SUCH_DESK
+              ? "This school does not set out this desk. The page can still be read."
+              : "This terminal needs the school's own server, and a student who has signed in. " +
               "This copy of the school is running without one, so the terminal stays shut. " +
               "The page can still be read.",
       );

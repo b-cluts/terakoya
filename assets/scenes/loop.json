@@ -1,0 +1,190 @@
+{
+ "boxes": [
+  {
+   "id": "etcd",
+   "label": "the record",
+   "kind": "store",
+   "boxes": [
+    {
+     "id": "wish",
+     "label": "wanted: 3 pods labelled `app=web`",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "id": "ctl",
+   "label": "a controller",
+   "kind": "proc"
+  },
+  {
+   "id": "world",
+   "label": "what there is",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "p1",
+     "label": "web pod",
+     "kind": "proc"
+    },
+    {
+     "id": "p2",
+     "label": "web pod",
+     "kind": "proc"
+    },
+    {
+     "id": "p3",
+     "label": "web pod",
+     "kind": "proc"
+    },
+    {
+     "id": "p4",
+     "label": "web pod",
+     "kind": "proc"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "A wish is in the record: three pods labelled `app=web`. A controller has been given this wish to look after. It counts the pods that carry the label, and finds none.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "marked",
+    "world": ""
+   },
+   "text": {
+    "ctl": "wanted 3 · found 0"
+   }
+  },
+  {
+   "say": "Three are wanted and none are there, so it has three made. It does this by writing three pods into the record. The scheduler and the kubelets do the rest, as on the first page.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "",
+    "world": "",
+    "p1": "new",
+    "p2": "new",
+    "p3": "new"
+   },
+   "text": {
+    "ctl": "wanted 3 · found 0 · make 3"
+   }
+  },
+  {
+   "say": "It counts again. Three wanted, three found. It does nothing. This is how a controller spends nearly all of its time: counting, finding nothing to do, and counting again.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "marked",
+    "world": "",
+    "p1": "",
+    "p2": "",
+    "p3": ""
+   },
+   "text": {
+    "ctl": "wanted 3 · found 3"
+   }
+  },
+  {
+   "say": "A pod is lost. Its node may have failed, or somebody may have deleted it. The controller is not told. Nobody tells a controller anything. It finds out by counting.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "",
+    "world": "",
+    "p1": "",
+    "p2": "gone",
+    "p3": ""
+   },
+   "text": {
+    "ctl": "wanted 3 · found 3"
+   }
+  },
+  {
+   "say": "The controller. Nothing else in the picture acts. The record only holds what is written in it, and the pods that are left know nothing of the one that went.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "marked",
+    "world": "",
+    "p1": "",
+    "p2": "gone",
+    "p3": ""
+   },
+   "text": {
+    "ctl": "wanted 3 · found 2"
+   },
+   "pick": "ctl",
+   "ask": "Three are wanted, and now there are two. What will notice? Click it.",
+   "hint": "That only sits where it is. What keeps counting the pods against the wish?"
+  },
+  {
+   "say": "It has one made. Look at which: a new pod, with a new name and a new address. The lost pod was not mended or brought back. The count was put right.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "",
+    "world": "",
+    "p1": "",
+    "p3": "",
+    "p4": "new"
+   },
+   "text": {
+    "ctl": "wanted 3 · found 2 · make 1"
+   }
+  },
+  {
+   "say": "The wish in the record. If you delete a pod, the controller counts two against a wish for three, and makes another. As long as the wish says three there will be three. To have two, change the wish.",
+   "is": {
+    "etcd": "",
+    "wish": "marked",
+    "ctl": "",
+    "world": "",
+    "p1": "",
+    "p3": "",
+    "p4": ""
+   },
+   "text": {
+    "ctl": "wanted 3 · found 3"
+   },
+   "pick": "wish",
+   "ask": "You decide that two pods are enough, for good. What must you change? Click it.",
+   "hint": "Take that away, and the controller will only make another. What tells the controller how many there should be?"
+  },
+  {
+   "say": "You change the wish to two. Now the controller counts three against a wish for two, and has one taken away. You did not say which, and it did not ask.",
+   "is": {
+    "etcd": "",
+    "wish": "marked",
+    "ctl": "",
+    "world": "",
+    "p1": "",
+    "p3": "",
+    "p4": "gone"
+   },
+   "text": {
+    "ctl": "wanted 2 · found 3 · remove 1",
+    "wish": "changed by you: now 2"
+   }
+  },
+  {
+   "say": "Read the wish, look at what there is, act on the difference, and begin again, for ever. Every controller in a cluster is this loop. The work of the loop has a name you will hear often: reconciling.",
+   "is": {
+    "etcd": "",
+    "wish": "",
+    "ctl": "marked",
+    "world": "",
+    "p1": "",
+    "p3": ""
+   },
+   "text": {
+    "ctl": "wanted 2 · found 2",
+    "wish": "now 2"
+   }
+  }
+ ]
+}

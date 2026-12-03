@@ -9,16 +9,18 @@
 //!
 //! One student's work never runs in another student's pod.
 //!
-//! There are three kinds of pod, and a student may have one of each:
+//! There are four kinds of pod, and a student may have one of each:
 //!
 //! ```text
 //! rust   POST /api/run       a Rust program, for the runner (runner/)
 //! jj     /api/term/...       a terminal with jj in it (terminal/)
 //! cargo  /api/cargo/...      a terminal with cargo in it (terminal/)
+//! kube   /api/kube/...       a terminal with kubectl and a practice
+//!                            cluster in it (terminal/)
 //! ```
 //!
-//! The two terminals are the same program in different images. It answers
-//! to either path, so a request is passed on as it came.
+//! The three terminals are the same program in different images. It answers
+//! to any of the paths, so a request is passed on as it came.
 //!
 //! Every request carries the header `X-Terakoya-Student: <who>`. A Rust
 //! program, or opening a terminal, starts the pod if need be. The other
@@ -52,6 +54,8 @@
 //!                            there are no jj terminals          (none)
 //! TERAKOYA_KEEPER_CARGO_POD_FILE  the cargo pod's template; with none,
 //!                            there are no cargo terminals       (none)
+//! TERAKOYA_KEEPER_KUBE_POD_FILE  the kube pod's template; with none,
+//!                            there are no kube terminals        (none)
 //! TERAKOYA_KEEPER_MAX_PODS   most pods at once                  (20)
 //! TERAKOYA_KEEPER_IDLE       seconds idle before a pod is taken (900)
 //! TERAKOYA_KEEPER_PORT       the runner's port in each pod      (8001)
@@ -275,6 +279,10 @@ struct Keeper {
 fn tag(student: &str) -> String {
     Sha256::digest(student.as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
+
+/// What is answered for a kind of pod this school was given no template
+/// for. The pages look for these words (assets/js/term.js).
+const NO_SUCH_DESK: &str = "no desk of this kind in this school";
 
 fn answer(status: u16, error: &str) -> (u16, Vec<u8>) {
     (status, json!({ "error": error }).to_string().into_bytes())
@@ -532,10 +540,15 @@ impl Keeper {
             ("POST", "/api/cargo/open") => ("cargo", true, true),
             ("GET", "/api/cargo/output") => ("cargo", false, false),
             ("POST", "/api/cargo/input" | "/api/cargo/resize" | "/api/cargo/check") => ("cargo", false, bare != "/api/cargo/check"),
+            ("POST", "/api/kube/open") => ("kube", true, true),
+            ("GET", "/api/kube/output") => ("kube", false, false),
+            ("POST", "/api/kube/input" | "/api/kube/resize" | "/api/kube/check") => ("kube", false, bare != "/api/kube/check"),
             _ => return answer(404, "no such endpoint"),
         };
+        // A school may leave a kind of desk out. That is said in words a
+        // page can tell from an address that does not exist at all.
         if !self.templates.contains_key(kind) {
-            return answer(404, "no such endpoint");
+            return answer(404, NO_SUCH_DESK);
         }
         match student {
             Some(student) => self.pass(kind, student, start, counts, method, path, body),
@@ -580,6 +593,9 @@ fn main() {
     }
     if let Some(file) = env("TERAKOYA_KEEPER_CARGO_POD_FILE") {
         templates.insert("cargo".to_string(), template(file));
+    }
+    if let Some(file) = env("TERAKOYA_KEEPER_KUBE_POD_FILE") {
+        templates.insert("kube".to_string(), template(file));
     }
     let listen = env("TERAKOYA_KEEPER_LISTEN").unwrap_or_else(|| "127.0.0.1:8002".into());
     let keeper = Arc::new(Keeper {
@@ -735,6 +751,8 @@ mod tests {
                 "jj"
             } else if path.starts_with("/api/cargo/") {
                 "cargo"
+            } else if path.starts_with("/api/kube/") {
+                "kube"
             } else {
                 "rust"
             };
@@ -751,7 +769,7 @@ mod tests {
     fn keeper(cluster: &Arc<Pretend>, max_pods: usize, idle: Duration) -> Keeper {
         Keeper {
             cluster: Box::new(cluster.clone()),
-            templates: ["rust", "jj", "cargo"]
+            templates: ["rust", "jj", "cargo", "kube"]
                 .iter()
                 .map(|kind| {
                     let pod = json!({"kind": "Pod", "metadata": {"namespace": "elsewhere", "labels": {"app": "student"}}, "spec": {}});
@@ -992,6 +1010,35 @@ mod tests {
         k.templates.remove("cargo");
         assert_eq!(cargo(&k, "POST", "open").0, 404, "no template, no cargo terminal");
         assert_eq!(term(&k, "POST", "input", "hana").0, 200);
+    }
+
+    #[test]
+    fn a_kube_terminal_is_a_fourth_pod_and_a_school_without_one_says_so() {
+        let cluster = Pretend::new(10);
+        let mut k = keeper(&cluster, 10, Duration::from_secs(600));
+        let kube = |k: &Keeper, method: &str, what: &str| {
+            let (status, body) = k.handle(method, &format!("/api/kube/{what}"), Some("hana"), b"hana");
+            (status, String::from_utf8(body).unwrap())
+        };
+        assert_eq!(kube(&k, "POST", "input").0, 410, "typing does not start a pod");
+        let jj = term(&k, "POST", "open", "hana").1;
+        let (status, own) = kube(&k, "POST", "open");
+        assert_eq!(status, 200);
+        assert!(own.contains("kube-"), "{own}");
+        assert_eq!(kube(&k, "POST", "input").1, own, "typing goes to the kube pod");
+        assert_eq!(term(&k, "POST", "input", "hana").1, jj, "and the jj terminal is still its own");
+        assert_eq!(cluster.names().len(), 2);
+
+        // An address that was never there, and a desk this school leaves
+        // out, are both 404, and are told apart by what is said.
+        let (status, said) = kube(&k, "GET", "nothing");
+        assert_eq!(status, 404);
+        assert!(!said.contains(NO_SUCH_DESK), "{said}");
+        k.templates.remove("kube");
+        let (status, said) = kube(&k, "POST", "open");
+        assert_eq!(status, 404, "no template, no kube terminal");
+        assert!(said.contains(NO_SUCH_DESK), "{said}");
+        assert_eq!(term(&k, "POST", "input", "hana").0, 200, "and the rest of the school is whole");
     }
 
     #[test]

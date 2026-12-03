@@ -31,7 +31,7 @@ out to the address, not to a `.local` name):
 |---|---|---|
 | `site` | `terakoya` | The pages, the copybook ledger, the shihan pages |
 | `runner` | `terakoya-runner` | Compiles and runs students' Rust programs |
-| (with sign-in) a pod per student | `terakoya-runner`, `terakoya-jj`, `terakoya-cargo` | The same for one student alone; a terminal with jj; a terminal with cargo |
+| (with sign-in) a pod per student | `terakoya-runner`, `terakoya-jj`, `terakoya-cargo`, `terakoya-kube` | The same for one student alone; a terminal with jj; a terminal with cargo; a terminal with kubectl and a practice cluster |
 
 Students reach `site` through Traefik. Only `site` can reach `runner`, and
 `runner` can reach nothing. The ledger is kept on a volume. The shihan's key
@@ -118,9 +118,10 @@ environment:
 |---|---|---|
 | `BUILDER` | An image with Rust and cargo, which already has the Rust target for the cluster's machines (`aarch64-` or `x86_64-unknown-linux-musl`). For the jj image it must be Alpine. | all three |
 | `RUNNER_BASE` | An image with `rustc` and a C compiler (`cc`). This is what students' Rust is built and run in, so its Rust should be the version the pages were checked with (1.100). | runner |
-| `ALPINE_MIRROR`, `ALPINE_BRANCH` | A mirror of Alpine's packages, and which branch. | jj |
+| `ALPINE_MIRROR`, `ALPINE_BRANCH` | A mirror of Alpine's packages, and which branch. | jj, cargo, kube |
 | `JJ_SOURCE` | Somewhere holding jj's published release archive. It is checked against a pinned checksum wherever it comes from. | jj |
 | `RUST_SOURCE` | Somewhere holding Rust's published release archive for musl (`rust-<version>-<arch>-unknown-linux-musl.tar.xz`, about 300 MB for each kind of machine). It is checked against a pinned checksum wherever it comes from. | cargo |
+| `KWOK_SOURCE`, `K8S_SOURCE`, `ETCD_SOURCE` | Somewhere holding the published release files of kwok (`v<version>/kwok-linux-<arch>` and `kwokctl-linux-<arch>`), of Kubernetes (`v<version>/bin/linux/<arch>/` with `kube-apiserver`, `kube-controller-manager`, `kube-scheduler` and `kubectl`) and of etcd (`v<version>/etcd-v<version>-linux-<arch>.tar.gz`). Seven files for each kind of machine, about 450 MB together. Each is checked against a pinned checksum wherever it comes from. `Containerfile.kube` gives the versions. | kube |
 | `OAUTH2_PROXY_IMAGE`, `KUBECTL_IMAGE`, `DEX_IMAGE` | These three are other projects' images, fetched whole and not built. Each setting is a full image reference to fetch in place of the public one. | `signin` |
 
 For example, with a registry inside at `registry.inside`:
@@ -185,7 +186,9 @@ through it.
    beside the keeper. `tools/build-image.sh jj` builds a fourth: the small
    image with jj for the terminal pages. `tools/build-image.sh cargo`
    builds a fifth: the Rust toolchain behind a terminal, for the last
-   pages of the sabi branch. Load them all on each Pi as in
+   pages of the sabi branch. `tools/build-image.sh kube` builds a sixth:
+   kubectl and a practice cluster behind a terminal, for the second
+   subject of the helm branch. Load them all on each Pi as in
    step 2 above.
 2. Put the school's name in `signin-stand-in/settings.env` and
    `signin-stand-in/dex.yaml` (both say where) as well as in
@@ -311,7 +314,7 @@ What holds it together:
   on; nobody loses theirs. If a pod dies or is deleted, the student's next
   run gets a new one.
 
-**Three kinds of pod.** Besides the Rust pod, a student on the jj pages or
+**Four kinds of pod.** Besides the Rust pod, a student on the jj pages or
 the shell pages gets a second, small one (`signin/jj-pod.json`, image
 `terakoya-jj`): a real terminal with jj 0.47.1, git, bash, the GNU
 command-line tools, jq, shellcheck, nano and vim, and no compiler. A
@@ -320,7 +323,21 @@ student on the last pages of the sabi branch gets a third
 with the Rust toolchain in it (rustc, cargo, clippy and rustfmt, from
 Rust's own pinned release, the same version as runs the code boxes), and neither jj nor a network: cargo is told to stay
 offline, and a project with no outside crates needs nothing fetched.
-Both terminals are locked down as the Rust pod is. Each is started when
+A student on the Kubernetes pages gets a fourth
+(`signin/kube-pod.json`, image `terakoya-kube`): the same terminal with
+kubectl, and a practice cluster that the pages' desks start inside the
+pod. The cluster is kwok's: a real Kubernetes control plane (etcd, the
+API server, the controller manager and the scheduler) run as ordinary
+processes, with kwok standing in for the nodes, so that pods are
+recorded as running and nothing is run. It needs no privilege, no
+containers within the pod and no network: everything is on 127.0.0.1.
+It is the heaviest kind, at about half a gigabyte of memory once its
+cluster is up, and its volume is 512 MiB where the others' are 256.
+`Containerfile.kube` says what is and is not true at such a cluster.
+A school may leave any kind of terminal out by taking its line out of
+`signin/keeper.yaml`: the pages of that kind then say that this school
+does not set out that desk, and the rest of the school is whole.
+All the terminals are locked down as the Rust pod is. Each is started when
 the student opens the terminal on a page and removed after 15 minutes
 without a keystroke; a
 browser window left open does not keep it. All kinds count toward the cap

@@ -1,0 +1,334 @@
+{
+ "boxes": [
+  {
+   "id": "wait",
+   "label": "pods with no node yet",
+   "kind": "store",
+   "row": true,
+   "boxes": [
+    {
+     "id": "p",
+     "label": "a new pod",
+     "kind": "plain"
+    },
+    {
+     "id": "q",
+     "label": "another new pod",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "id": "nodes",
+   "label": "",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "n1",
+     "label": "node-000000",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "x1",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "x2",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "x3",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "x4",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "x5",
+       "label": "pod",
+       "kind": "proc"
+      }
+     ]
+    },
+    {
+     "id": "n2",
+     "label": "node-000001",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "y1",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "y2",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "y3",
+       "label": "pod",
+       "kind": "proc"
+      },
+      {
+       "id": "y4",
+       "label": "pod",
+       "kind": "proc"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "Two nodes. Each says how much it has to give: here, 2 CPUs and 4Gi of memory. A pod may say how much it asks for. That is its request, and the scheduler places pods by requests alone.",
+   "is": {
+    "nodes": "",
+    "n1": "",
+    "n2": ""
+   },
+   "text": {
+    "n1": "room: 2 CPU · 4Gi",
+    "n2": "room: 2 CPU · 4Gi"
+   }
+  },
+  {
+   "say": "The first node holds four pods, each of which asked for 500m of CPU: half a CPU. Four halves are two. All of this node's CPU is promised.",
+   "is": {
+    "nodes": "",
+    "n1": "marked",
+    "n2": "",
+    "x1": "new",
+    "x2": "new",
+    "x3": "new",
+    "x4": "new"
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · 4Gi",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m"
+   }
+  },
+  {
+   "say": "The second node holds three such pods. One and a half of its two CPUs are promised.",
+   "is": {
+    "nodes": "",
+    "n1": "",
+    "n2": "marked",
+    "x1": "",
+    "x2": "",
+    "x3": "",
+    "x4": "",
+    "y1": "new",
+    "y2": "new",
+    "y3": "new"
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · promised: 1.5",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m"
+   }
+  },
+  {
+   "say": "node-000001. The first node has promised all it has. The second has half a CPU not yet promised, and half a CPU is what the pod asks for.",
+   "is": {
+    "nodes": "",
+    "n1": "",
+    "n2": "marked",
+    "x1": "",
+    "x2": "",
+    "x3": "",
+    "x4": "",
+    "y1": "",
+    "y2": "",
+    "y3": "",
+    "wait": "new",
+    "p": "new"
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · promised: 1.5",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m",
+    "p": "asks 500m"
+   },
+   "pick": "n2",
+   "ask": "A new pod arrives, asking for 500m of CPU. On which node will the scheduler place it? Click the node.",
+   "hint": "Add up what that node has already promised, and add 500m more. Does it fit within 2?"
+  },
+  {
+   "say": "It is placed there, and now both nodes have promised everything.",
+   "is": {
+    "nodes": "",
+    "n1": "",
+    "n2": "",
+    "x1": "",
+    "x2": "",
+    "x3": "",
+    "x4": "",
+    "y1": "",
+    "y2": "",
+    "y3": "",
+    "wait": "",
+    "y4": "new"
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · promised: 2",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m",
+    "y4": "asked 500m"
+   }
+  },
+  {
+   "say": "Another pod arrives, asking for the same. No node has room. The pod is not refused. It waits, in the state called Pending, and the scheduler records the reason on it: `0/2 nodes are available: 2 Insufficient cpu`.",
+   "is": {
+    "nodes": "",
+    "n1": "",
+    "n2": "",
+    "x1": "",
+    "x2": "",
+    "x3": "",
+    "x4": "",
+    "y1": "",
+    "y2": "",
+    "y3": "",
+    "wait": "",
+    "y4": "",
+    "q": "new"
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · promised: 2",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m",
+    "y4": "asked 500m",
+    "q": "asks 500m · Pending"
+   }
+  },
+  {
+   "say": "Notice what was counted. Nobody measured how hard the eight pods are working. They may all be idle. The scheduler adds up what was asked for, and a node whose promises come to its whole room is full, whatever is happening on it.",
+   "is": {
+    "nodes": "",
+    "n1": "marked",
+    "n2": "marked",
+    "x1": "",
+    "x2": "",
+    "x3": "",
+    "x4": "",
+    "y1": "",
+    "y2": "",
+    "y3": "",
+    "wait": "",
+    "y4": "",
+    "q": ""
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · promised: 2",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m",
+    "y4": "asked 500m",
+    "q": "asks 500m · Pending"
+   }
+  },
+  {
+   "say": "node-000000. With one pod gone it has promised one and a half CPUs, and has room for 500m more. The scheduler tries waiting pods again whenever something changes.",
+   "is": {
+    "nodes": "",
+    "n1": "marked",
+    "n2": "",
+    "x1": "",
+    "x2": "",
+    "x3": "gone",
+    "x4": "",
+    "y1": "",
+    "y2": "",
+    "y3": "",
+    "wait": "",
+    "y4": "",
+    "q": ""
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 1.5",
+    "n2": "room: 2 CPU · promised: 2",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x3": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m",
+    "y4": "asked 500m",
+    "q": "asks 500m · Pending"
+   },
+   "pick": "n1",
+   "ask": "One pod on the first node is removed. Where will the waiting pod go? Click the node.",
+   "hint": "That node is still full. Which one has just had room made on it?"
+  },
+  {
+   "say": "Placed, with nobody asking. A request is for this one purpose: finding a node with room. A pod may also be given a limit, which is a different thing. A limit is a ceiling on what the container may use once it is running, and it is the node that holds the container to it.",
+   "is": {
+    "nodes": "",
+    "n1": "",
+    "n2": "",
+    "x1": "",
+    "x2": "",
+    "x4": "",
+    "y1": "",
+    "y2": "",
+    "y3": "",
+    "y4": "",
+    "x5": "new"
+   },
+   "text": {
+    "n1": "room: 2 CPU · promised: 2",
+    "n2": "room: 2 CPU · promised: 2",
+    "x1": "asked 500m",
+    "x2": "asked 500m",
+    "x4": "asked 500m",
+    "y1": "asked 500m",
+    "y2": "asked 500m",
+    "y3": "asked 500m",
+    "y4": "asked 500m",
+    "x5": "asked 500m"
+   }
+  }
+ ]
+}

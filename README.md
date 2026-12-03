@@ -48,6 +48,8 @@ every goal ends up met. The pages are written for jj 0.47.1, and it says
 which jj it ran. Given `--in IMAGE` it does so inside the pod's own image,
 which is the check to trust for the shell pages, and given `--cargo-in
 IMAGE` it walks the cargo pages' desks inside the cargo pod's image.
+Given `--kube-in IMAGE` it walks the Kubernetes pages' desks inside the
+kube pod's image, each on a practice cluster started for it.
 
 `python3 tools/signoff.py` shows which pages their master has read and
 signed off, which have been changed since they were signed, and which are
@@ -72,7 +74,8 @@ The record is `signed-off.toml`; the top of the script says the rest.
 | `BILL-OF-MATERIALS.md` | Every outside thing the school is made of: version, source, licence |
 | `vendor/`, `.cargo/` | The Rust libraries' source, so that nothing is fetched to build |
 | `deploy/` | Putting it all on a k3s cluster |
-| `Containerfile`, `Containerfile.runner`, `Containerfile.jj`, `Containerfile.cargo` | The container images |
+| `Containerfile`, `Containerfile.runner`, `Containerfile.jj`, `Containerfile.cargo`, `Containerfile.kube` | The container images |
+| `kube/` | What the kube pod's image is given besides programs: kwokctl's settings, and the script that sets a desk's practice cluster |
 | `editor/` | The source of the code editor's bundle, built only when it changes |
 | `master/` | The model's standing orders and its certification battery |
 | `tools/` | Fetching Pyodide, the development server, the tests |

@@ -212,6 +212,28 @@ cargo pod's image. One archive for each kind of machine.
 Rust is itself built from many libraries, LLVM among them, which its own
 project accounts for.
 
+### kwok, Kubernetes and etcd, in the kube pod's image
+
+The practice cluster of the helm branch's second subject: kubectl, the
+three programs of a Kubernetes control plane, etcd, and kwok, which
+stands in for the nodes. Each is its makers' own published program, one
+file for each kind of machine (etcd's comes in an archive). The three
+versions go together: Kubernetes is the newest that this kwok is tested
+with, and etcd the one this kwok pairs with it.
+
+| What | Version | Licence | From | sha256 (arm64, amd64) |
+|---|---|---|---|---|
+| kwok | 0.8.0 | Apache-2.0 | github.com/kubernetes-sigs/kwok, release file (setting: `KWOK_SOURCE`) | `628f7d277860f524a2a775c217adcc58828e7b59ab0933680315784f1b8b0e37`<br>`f5a4385a2ae1b9dd7f8acae18e002a75c0ebba124ae9d7259aa8dadb50711f46` |
+| kwokctl | 0.8.0 | Apache-2.0 | the same | `5a642b27d3e975f36040d215640cd90fb4a63cb6fca0ad5865a61bcd9c81051b`<br>`d5743166c657283d6e827c7c4c20cacfd9009fd94830f06718ca7b2c7099461f` |
+| kube-apiserver | 1.36.1 | Apache-2.0 | dl.k8s.io, release file (setting: `K8S_SOURCE`) | `4652cb7637891e9ca1c639802a3a4e7c658c6291fdaa8bcbd173b0d610a7b290`<br>`9b4dba0a5b945f1fe0ce18f47535c5ff0c46ae384f9222047bce39fe91b6023e` |
+| kube-controller-manager | 1.36.1 | Apache-2.0 | the same | `100b2da64ff32467334eab1c9c17eeab16588b7b7de30a3d4c5d8375c43634e4`<br>`41a41cd08f8035661848e883479816d5e65f832a461c004840eb2cd54998af08` |
+| kube-scheduler | 1.36.1 | Apache-2.0 | the same | `0598118032b5b5780fb1c0f3b79f295ac706dcd4294d2963ca1ea9f388b50b73`<br>`37729fdcd47c791cbebe413951150f58d36e05cbc759ad77e5cf66196fccbec8` |
+| kubectl | 1.36.1 | Apache-2.0 | the same | `59f7ee8e477fae658447607dc3c8790ac17a1b016c01c622c12070e969e2d4e7`<br>`629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7` |
+| etcd | 3.6.10 | Apache-2.0 | github.com/etcd-io/etcd, release archive (setting: `ETCD_SOURCE`) | `e40dc34b7a512b99c651f7700c1014e9b76e02415e2e24365b248966b173524c`<br>`ed579fafab5701e3aaa95509969e7bc74776a4ae5269d32e3928408b406456ec` |
+
+Each is itself built from many Go libraries, which its own project
+accounts for.
+
 ### Alpine packages, in the jj pod's image
 
 Fetched from Alpine's package mirror (setting: `ALPINE_MIRROR`) and **not
@@ -341,6 +363,48 @@ packages; written by `tools/build-image.sh cargo` into
 | `xxd-9.2.1352-r0` | Vim |
 | `zlib-1.4-r0` | Zlib |
 | `zstd-libs-1.6.0-r1` | BSD-3-Clause OR GPL-2.0-or-later |
+
+
+### Alpine packages, in the kube pod's image
+
+A shell, the GNU tools, jq and the editors. From the same mirror, and
+**not pinned** either. This is what the last build recorded here took
+(31 packages; written by `tools/build-image.sh kube` into
+`tools/kube-image-packages.tsv`).
+
+| Package and version | Licence |
+|---|---|
+| `acl-libs-2.3.2-r1` | LGPL-2.1-or-later AND GPL-2.0-or-later |
+| `alpine-baselayout-3.7.2-r1` | GPL-2.0-only |
+| `alpine-baselayout-data-3.7.2-r1` | GPL-2.0-only |
+| `bash-5.3.9-r1` | GPL-3.0-or-later |
+| `busybox-1.37.0-r32` | GPL-2.0-only |
+| `busybox-binsh-1.37.0-r32` | GPL-2.0-only |
+| `coreutils-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-env-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-fmt-9.11-r0` | GPL-3.0-or-later |
+| `coreutils-sha512sum-9.11-r0` | GPL-3.0-or-later |
+| `diffutils-3.12-r0` | GPL-3.0-or-later |
+| `findutils-4.10.0-r1` | GPL-3.0-or-later |
+| `grep-3.12-r0` | GPL-3.0-or-later |
+| `jq-1.8.2-r0` | MIT |
+| `less-702-r0` | GPL-3.0-or-later OR BSD-2-Clause |
+| `libattr-2.5.2-r2` | LGPL-2.1-or-later |
+| `libcrypto3-3.5.10-r0` | Apache-2.0 |
+| `libncursesw-6.6_p20260516-r0` | X11 |
+| `musl-1.2.6-r3` | MIT |
+| `nano-9.3-r0` | GPL-3.0-or-later |
+| `ncurses-terminfo-base-6.6_p20260516-r0` | X11 |
+| `oniguruma-6.9.10-r0` | BSD-2-Clause |
+| `pcre2-10.49-r0` | BSD-3-Clause |
+| `pixman-0.46.4-r0` | MIT |
+| `readline-8.3.3-r1` | GPL-3.0-or-later |
+| `sed-4.9-r2` | GPL-3.0-or-later |
+| `skalibs-libs-2.15.0.0-r0` | ISC |
+| `utmps-libs-0.1.3.3-r0` | ISC |
+| `vim-9.2.1352-r0` | Vim |
+| `vim-common-9.2.1352-r0` | Vim |
+| `xxd-9.2.1352-r0` | Vim |
 
 ## 3. Expected of the cluster
 

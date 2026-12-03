@@ -99,10 +99,12 @@ def main():
     fetch = read("tools/fetch-vendor.sh")
     jj = read("Containerfile.jj")
     cargo_file = read("Containerfile.cargo")
+    kube_file = read("Containerfile.kube")
     bundled, tools = npm()
     rust = crates()
     alpine = [line.split("\t") for line in read("tools/jj-image-packages.tsv").splitlines() if line]
     cargo = [line.split("\t") for line in read("tools/cargo-image-packages.tsv").splitlines() if line]
+    kube = [line.split("\t") for line in read("tools/kube-image-packages.tsv").splitlines() if line]
     photos = tomllib.loads(read("credits.toml"))
     text = f"""# Bill of materials
 
@@ -205,6 +207,31 @@ cargo pod's image. One archive for each kind of machine.
 Rust is itself built from many libraries, LLVM among them, which its own
 project accounts for.
 
+### kwok, Kubernetes and etcd, in the kube pod's image
+
+The practice cluster of the helm branch's second subject: kubectl, the
+three programs of a Kubernetes control plane, etcd, and kwok, which
+stands in for the nodes. Each is its makers' own published program, one
+file for each kind of machine (etcd's comes in an archive). The three
+versions go together: Kubernetes is the newest that this kwok is tested
+with, and etcd the one this kwok pairs with it.
+
+{table(["What", "Version", "Licence", "From", "sha256 (arm64, amd64)"], [
+    [what, find(rf"ARG {version}_VERSION=(\S+)", kube_file, f"{what}'s version"), "Apache-2.0", source,
+     "`" + find(rf"ARG {name}_SHA256_ARM64=(\S+)", kube_file, f"{what}'s arm64 checksum") + "`<br>`"
+     + find(rf"ARG {name}_SHA256_AMD64=(\S+)", kube_file, f"{what}'s amd64 checksum") + "`"]
+    for what, version, name, source in [
+        ("kwok", "KWOK", "KWOK", "github.com/kubernetes-sigs/kwok, release file (setting: `KWOK_SOURCE`)"),
+        ("kwokctl", "KWOK", "KWOKCTL", "the same"),
+        ("kube-apiserver", "K8S", "APISERVER", "dl.k8s.io, release file (setting: `K8S_SOURCE`)"),
+        ("kube-controller-manager", "K8S", "CONTROLLER_MANAGER", "the same"),
+        ("kube-scheduler", "K8S", "SCHEDULER", "the same"),
+        ("kubectl", "K8S", "KUBECTL", "the same"),
+        ("etcd", "ETCD", "ETCD", "github.com/etcd-io/etcd, release archive (setting: `ETCD_SOURCE`)"),
+    ]])}
+Each is itself built from many Go libraries, which its own project
+accounts for.
+
 ### Alpine packages, in the jj pod's image
 
 Fetched from Alpine's package mirror (setting: `ALPINE_MIRROR`) and **not
@@ -224,6 +251,15 @@ packages; written by `tools/build-image.sh cargo` into
 `tools/cargo-image-packages.tsv`).
 
 {table(["Package and version", "Licence"], [[f"`{name}`", licence] for name, licence in cargo])}
+
+### Alpine packages, in the kube pod's image
+
+A shell, the GNU tools, jq and the editors. From the same mirror, and
+**not pinned** either. This is what the last build recorded here took
+({len(kube)} packages; written by `tools/build-image.sh kube` into
+`tools/kube-image-packages.tsv`).
+
+{table(["Package and version", "Licence"], [[f"`{name}`", licence] for name, licence in kube])}
 ## 3. Expected of the cluster
 
 Not supplied by this repository:

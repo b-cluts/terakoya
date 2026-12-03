@@ -331,6 +331,11 @@ SCENES = {
     "/containers/layers.html": (11, 2),
     "/containers/names.html": (7, 2),
     "/containers/running.html": (10, 2),
+    "/kubernetes/control-plane.html": (9, 2),
+    "/kubernetes/loop.html": (9, 2),
+    "/kubernetes/finding.html": (9, 2),
+    "/kubernetes/placing.html": (9, 2),
+    "/kubernetes/reach.html": (9, 2),
 }
 
 SCENE = """

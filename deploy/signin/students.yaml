@@ -1,6 +1,7 @@
 # A namespace that holds nothing but students' pods, started and removed by
 # the keeper. The pods themselves are described in student-pod.json (Rust)
-# jj-pod.json (the jj terminal) and cargo-pod.json (the cargo terminal).
+# jj-pod.json (the jj terminal), cargo-pod.json (the cargo terminal) and
+# kube-pod.json (the kube terminal).
 apiVersion: v1
 kind: Namespace
 metadata:

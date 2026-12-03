@@ -152,8 +152,48 @@ name = "the helm"
 title = "The helm: containers and Kubernetes"
 summary = "What a container is, what an image is made of and where it comes from, and working with a Kubernetes cluster."
 assumes = "The shell path."
-note = "Its first subject, on containers, is written. The subject on the cluster itself is still to come."
+note = "The pages of its second subject need a terminal of your own, which the school gives where it has a sign-in door."
 leads = "The Kubernetes dojo."
+letter_to = "To the master of the Kubernetes dojo, further up the path."
+letter = """
+They came from the shell path, wanting to know what a container is and
+how a cluster is worked. The first subject gave them pictures to step
+through. The second gave them a practice cluster of their own, with a
+real control plane and pretended nodes (kwok), and kubectl at a real
+terminal. This is what they practised, each task by their own hand.
+
+- **Containers.** They learned that a container is a process with walls,
+  that an image is layers which cannot be changed, how an image is named
+  and fetched, and how a cluster comes to run one from a wish written
+  down.
+- **The control plane.** They can say what the API server, the record,
+  the scheduler, the controllers and the kubelet each do, and that none
+  gives another orders.
+- **Manifests.** They read and wrote YAML for a Pod, a Deployment and a
+  Service, applied it, applied it again, and read the API server's
+  refusals of a wish badly made.
+- **Labels and namespaces.** They selected by label, set labels, and
+  worked in a namespace other than the default.
+- **Wishes kept.** They deleted a Deployment's pod and watched another
+  take its place, changed how many by changing the file, moved to a new
+  image, and read the rolling update in the events.
+- **Services.** They put a Service before a Deployment, read the
+  addresses behind it, and found a selector that matched nothing.
+- **Room.** They wrote requests and limits in their units, read what a
+  node had promised, filled a cluster until pods were left Pending, and
+  read the scheduler's reason.
+- **Finding out why.** They mended three faults they had not been told
+  of, from status, describe and events, reading before they changed
+  anything.
+- **A first kata.** From an empty cluster they made a namespace, a
+  Deployment with requests and a Service, from manifests of their own.
+
+On their practice cluster no container ran. So they know logs, exec,
+image pulls, probes and real traffic from pictures and from words only,
+and have typed none of them to any effect. They have not met ConfigMaps,
+Secrets, volumes, Jobs, Ingress, RBAC or Helm. They are ready to be
+asked more, and to prove at your door what they practised here.
+"""
 
 # The subjects, in the order they are taught within their path.
 # `dir` is the folder under pages/ that holds the subject's pages.
@@ -229,3 +269,11 @@ kanji = "箱"
 name = "containers"
 title = "Containers: a process with walls"
 summary = "What a container is, what an image is made of, how an image is named and fetched, and how a cluster comes to run one. Pictures to step through, and no terminal."
+
+[[subject]]
+dir = "10-kubernetes"
+path = "helm"
+kanji = "舵"
+name = "kubernetes"
+title = "Kubernetes: a cluster that keeps your wishes"
+summary = "Who keeps the cluster's record, writing wishes as manifests, labels, Deployments, Services, room on a node, and finding out why something is not so. A practice cluster of your own at a real terminal, with pictures between."

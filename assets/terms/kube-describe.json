@@ -1,0 +1,46 @@
+{
+ "page": "kubernetes/describe",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > web.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/web:1.0\n          ports:\n            - containerPort: 8080\nEND\ncat > web-service.yaml <<'END'\napiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  selector:\n    app: wbe\n  ports:\n    - port: 80\n      targetPort: 8080\nEND\ncat > ledger.yaml <<'END'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: ledger\n  labels:\n    app: ledger\nspec:\n  nodeSelector:\n    disk: ssd\n  containers:\n    - name: server\n      image: registry.example.org/school/ledger:2.3\nEND\ncat > cook.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: cook\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: cook\n  template:\n    metadata:\n      labels:\n        app: cook\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/cook:1.0\n          resources:\n            requests:\n              cpu: \"3\"\n              memory: 256Mi\nEND\nkubectl apply -f web.yaml -f web-service.yaml -f ledger.yaml -f cook.yaml >/dev/null\n",
+ "goals": [
+  {
+   "say": "See everything that has gone wrong in one list: kubectl get events",
+   "check": "grep -Eq 'kubectl +get +events?' ~/.bash_history"
+  },
+  {
+   "say": "Find why the pod ledger is waiting, and get it Running",
+   "check": "kubectl get pod ledger -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running"
+  },
+  {
+   "say": "Find why the Service web has no pods behind it, and mend it",
+   "check": "[ \"$(kubectl get endpointslices  -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].addresses[0]}' 2>/dev/null | wc -w)\" -ge 3 ]"
+  },
+  {
+   "say": "Find why cook's pods are waiting, and mend it",
+   "check": "[ \"$(kubectl get deployment cook  -o jsonpath='{.status.readyReplicas}' 2>/dev/null)\" = 2 ]"
+  }
+ ],
+ "walk": [
+  "kubectl get pods",
+  "kubectl get events",
+  "kubectl describe pod ledger",
+  "kubectl get nodes --show-labels",
+  "kubectl label node node-000001 disk=ssd",
+  "sleep 3",
+  "kubectl get pod ledger -o wide",
+  "kubectl describe service web",
+  "kubectl get pods --show-labels",
+  "sed -i 's/app: wbe/app: web/' web-service.yaml",
+  "kubectl apply -f web-service.yaml",
+  "sleep 1",
+  "kubectl get endpointslices",
+  "kubectl describe pod \"$(kubectl get pods -l app=cook -o name | head -n 1 | cut -d/ -f2)\"",
+  "kubectl describe node node-000000",
+  "sed -i 's/cpu: \"3\"/cpu: 500m/' cook.yaml",
+  "kubectl apply -f cook.yaml",
+  "sleep 3",
+  "kubectl get pods",
+  "kubectl get events --field-selector type=Warning"
+ ]
+}

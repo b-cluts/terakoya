@@ -1,0 +1,22 @@
+# What kwokctl is told when it makes the practice cluster in a student's
+# pod. It is copied to ~/.kwok/kwok.yaml, where kwokctl looks for it.
+#
+# Every program is named by its path in the image. One left unnamed,
+# kwokctl would try to fetch from the internet, and the pod has none.
+kind: KwokctlConfiguration
+apiVersion: config.kwok.x-k8s.io/v1alpha1
+options:
+  runtime: binary
+  kubeApiserverBinary: /usr/local/lib/kwok/kube-apiserver
+  kubeControllerManagerBinary: /usr/local/lib/kwok/kube-controller-manager
+  kubeSchedulerBinary: /usr/local/lib/kwok/kube-scheduler
+  etcdBinary: /usr/local/lib/kwok/etcd
+  kwokControllerBinary: /usr/local/lib/kwok/kwok
+  kubectlBinary: /usr/local/bin/kubectl
+componentsPatches:
+  # The pod has no network, so the API server cannot work out an address
+  # of its own to give out, and will not start without one.
+  - name: kube-apiserver
+    extraArgs:
+      - key: advertise-address
+        value: 127.0.0.1

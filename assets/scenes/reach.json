@@ -1,0 +1,258 @@
+{
+ "boxes": [
+  {
+   "id": "you",
+   "label": "you",
+   "kind": "plain"
+  },
+  {
+   "id": "cp",
+   "label": "the control plane",
+   "kind": "machine",
+   "row": true,
+   "boxes": [
+    {
+     "id": "api",
+     "label": "the API server",
+     "kind": "proc"
+    },
+    {
+     "id": "etcd",
+     "label": "the record",
+     "kind": "store"
+    }
+   ]
+  },
+  {
+   "id": "nodes",
+   "label": "",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "real",
+     "label": "a node on a real cluster",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "kubelet",
+       "label": "the kubelet",
+       "kind": "proc"
+      },
+      {
+       "id": "pod",
+       "label": "a pod",
+       "kind": "slot",
+       "boxes": [
+        {
+         "id": "c",
+         "label": "server",
+         "kind": "proc"
+        },
+        {
+         "id": "out",
+         "label": "what the server has printed",
+         "kind": "files"
+        },
+        {
+         "id": "sh",
+         "label": "`ls`, started for you",
+         "kind": "proc"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fake",
+     "label": "a node on the practice cluster",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "none",
+       "label": "no kubelet, no container",
+       "kind": "plain"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "Most of what you have typed asks about the record: `get`, `describe`, `apply`, `delete`. The API server answers from the record and goes nowhere else. That is the same on every cluster, and it was all true on yours.",
+   "is": {
+    "you": "marked",
+    "cp": "",
+    "api": "marked",
+    "etcd": "marked",
+    "nodes": "",
+    "real": "",
+    "kubelet": "",
+    "pod": "wall",
+    "c": "",
+    "out": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "`kubectl logs` asks for something else: what the program in a container has printed. That is not in the record. It is on the node, where the container is.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "nodes": "",
+    "real": "",
+    "kubelet": "",
+    "pod": "wall",
+    "c": "",
+    "out": "marked"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "So the API server looks in the record for which node the pod is on, and asks that node's kubelet.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "marked",
+    "etcd": "",
+    "nodes": "",
+    "real": "",
+    "kubelet": "marked",
+    "pod": "wall",
+    "c": "",
+    "out": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "The kubelet has the output read from the container, and hands it back the way the question came. The lines you see have travelled from the node, through the API server, to your terminal.",
+   "is": {
+    "you": "marked",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "nodes": "",
+    "real": "",
+    "kubelet": "marked",
+    "pod": "wall",
+    "c": "",
+    "out": "marked"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "The kubelet. Anything that must happen on a node, the kubelet of that node sees to. The API server only passes the request on.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "nodes": "",
+    "real": "",
+    "kubelet": "marked",
+    "pod": "wall",
+    "c": "",
+    "out": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   },
+   "pick": "kubelet",
+   "ask": "`kubectl exec` runs a command inside a running container. Which program on the node must see to it? Click it.",
+   "hint": "That is not a program that takes requests. What on the node does the API server speak to?"
+  },
+  {
+   "say": "The kubelet has the command started inside the container's walls, beside the server, and what you type and what it prints are carried between you for as long as it runs.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "nodes": "",
+    "real": "",
+    "kubelet": "marked",
+    "pod": "wall",
+    "c": "",
+    "out": "",
+    "sh": "new"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "Now the practice cluster. Its record says the pod is Running, on a node. The API server goes to ask that node, and there is nobody to ask. kwok wrote Running into the record, and started nothing. The answer is `no logs found`, and it is a true one.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "marked",
+    "etcd": "",
+    "nodes": "",
+    "real": "dim",
+    "kubelet": "dim",
+    "pod": "dim",
+    "c": "dim",
+    "out": "dim",
+    "fake": "new",
+    "none": "new"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "The API server, and the record behind it. They are the same programs that a real cluster runs, doing the same work. That is why everything you learned at them will hold.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "marked",
+    "etcd": "marked",
+    "nodes": "",
+    "real": "dim",
+    "kubelet": "dim",
+    "pod": "dim",
+    "c": "dim",
+    "out": "dim",
+    "fake": "",
+    "none": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   },
+   "pick": "api",
+   "ask": "Which program in this picture is as real on the practice cluster as on any other? Click it.",
+   "hint": "On the practice cluster nothing stands there at all. Which program did every one of your commands speak to?"
+  },
+  {
+   "say": "The rule to carry: a command that reads or writes the record works wherever there is a control plane. A command that reaches into a running container needs a running container. `logs`, `exec` and `port-forward` are of the second kind.",
+   "is": {
+    "you": "",
+    "cp": "marked",
+    "api": "",
+    "etcd": "",
+    "nodes": "",
+    "real": "dim",
+    "kubelet": "dim",
+    "pod": "dim",
+    "c": "dim",
+    "out": "dim",
+    "fake": "",
+    "none": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  }
+ ]
+}

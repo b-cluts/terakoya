@@ -1,0 +1,230 @@
+{
+ "boxes": [
+  {
+   "id": "svc",
+   "label": "the Service `web`",
+   "kind": "plain"
+  },
+  {
+   "id": "pods",
+   "label": "",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "a",
+     "label": "a pod",
+     "kind": "proc"
+    },
+    {
+     "id": "b",
+     "label": "a pod",
+     "kind": "proc"
+    },
+    {
+     "id": "c",
+     "label": "a pod",
+     "kind": "proc"
+    },
+    {
+     "id": "d",
+     "label": "a pod",
+     "kind": "proc"
+    }
+   ]
+  },
+  {
+   "id": "list",
+   "label": "the addresses behind `web`",
+   "kind": "store",
+   "row": true,
+   "boxes": [
+    {
+     "id": "ea",
+     "label": "10.0.0.1",
+     "kind": "layer"
+    },
+    {
+     "id": "eb",
+     "label": "10.0.1.2",
+     "kind": "layer"
+    },
+    {
+     "id": "ed",
+     "label": "10.0.1.4",
+     "kind": "layer"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "Three pods. Each has an address of its own. A program that wants to speak to the web servers could be given those addresses, and would be wrong within the day: pods are replaced, and each new pod has a new address.",
+   "is": {
+    "pods": "",
+    "a": "",
+    "b": "",
+    "c": ""
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "b": "`app=web` · 10.0.1.2",
+    "c": "`app=db` · 10.0.0.3"
+   }
+  },
+  {
+   "say": "A Service is a name and an address that stay the same, however the pods behind them change. It is told which pods are its own in one way only: a selector, which is a label to look for.",
+   "is": {
+    "pods": "",
+    "a": "",
+    "b": "",
+    "c": "",
+    "svc": "new",
+    "list": "new"
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "b": "`app=web` · 10.0.1.2",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204"
+   }
+  },
+  {
+   "say": "The selector is held against each pod's labels. This pod carries `app=web`. Its address goes on the list.",
+   "is": {
+    "pods": "",
+    "a": "marked",
+    "b": "",
+    "c": "",
+    "svc": "",
+    "list": "",
+    "ea": "new"
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "b": "`app=web` · 10.0.1.2",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204"
+   }
+  },
+  {
+   "say": "So does this one.",
+   "is": {
+    "pods": "",
+    "a": "",
+    "b": "marked",
+    "c": "",
+    "svc": "",
+    "list": "",
+    "ea": "",
+    "eb": "new"
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "b": "`app=web` · 10.0.1.2",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204"
+   }
+  },
+  {
+   "say": "The third pod carries `app=db`. The selector asks for `app=web`, and this is not it.",
+   "is": {
+    "pods": "",
+    "a": "",
+    "b": "",
+    "c": "marked",
+    "svc": "",
+    "list": "",
+    "ea": "",
+    "eb": ""
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "b": "`app=web` · 10.0.1.2",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204"
+   },
+   "pick": "c",
+   "ask": "One of the three pods will be passed over. Click it.",
+   "hint": "Read that pod's label, and read the selector. Do they agree?"
+  },
+  {
+   "say": "It is passed over, and nothing else about it was looked at: not its name, not its image, not who made it. Labels are the only thread between a Service and its pods.",
+   "is": {
+    "pods": "",
+    "a": "",
+    "b": "",
+    "c": "dim",
+    "svc": "",
+    "list": "",
+    "ea": "",
+    "eb": ""
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "b": "`app=web` · 10.0.1.2",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204"
+   }
+  },
+  {
+   "say": "A pod is replaced, as pods are. The new one has a new name and a new address, and the same label. The old address leaves the list and the new one joins it. Nobody edited the Service.",
+   "is": {
+    "pods": "",
+    "a": "",
+    "c": "dim",
+    "svc": "",
+    "list": "",
+    "ea": "",
+    "d": "new",
+    "ed": "new"
+   },
+   "text": {
+    "a": "`app=web` · 10.0.0.1",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204",
+    "d": "`app=web` · 10.0.1.4"
+   }
+  },
+  {
+   "say": "10.0.0.1. That pod no longer carries what the selector asks for, so its address leaves the list. The pod itself is untouched. It goes on running, and nothing is sent to it.",
+   "is": {
+    "pods": "",
+    "a": "dim",
+    "c": "dim",
+    "svc": "",
+    "list": "",
+    "ea": "gone",
+    "d": "",
+    "ed": ""
+   },
+   "text": {
+    "a": "`app=wbe` · 10.0.0.1",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204",
+    "d": "`app=web` · 10.0.1.4"
+   },
+   "pick": "ea",
+   "ask": "Somebody changes the first pod's label to `app=wbe`, by a slip of the fingers. Which address will leave the list? Click it.",
+   "hint": "Whose label changed? Find that pod's address on the list."
+  },
+  {
+   "say": "A Service, then, is three things: a name and address that stay, a selector, and a list of the addresses of whichever pods match just now, kept up to date by a controller. On a real cluster, whatever is sent to the Service's address is passed on to one of the addresses on the list.",
+   "is": {
+    "pods": "",
+    "a": "dim",
+    "c": "dim",
+    "svc": "marked",
+    "list": "marked",
+    "d": "",
+    "ed": ""
+   },
+   "text": {
+    "a": "`app=wbe` · 10.0.0.1",
+    "c": "`app=db` · 10.0.0.3",
+    "svc": "selector: `app=web` · address 10.0.0.204",
+    "d": "`app=web` · 10.0.1.4"
+   }
+  }
+ ]
+}

@@ -1,0 +1,290 @@
+{
+ "boxes": [
+  {
+   "id": "you",
+   "label": "you",
+   "kind": "plain"
+  },
+  {
+   "id": "cp",
+   "label": "the control plane",
+   "kind": "machine",
+   "boxes": [
+    {
+     "id": "api",
+     "label": "the API server",
+     "kind": "proc"
+    },
+    {
+     "id": "etcd",
+     "label": "the record (etcd)",
+     "kind": "store",
+     "boxes": [
+      {
+       "id": "want",
+       "label": "wanted: one pod from `school/terakoya:0.1.0`",
+       "kind": "plain"
+      }
+     ]
+    },
+    {
+     "id": "sched",
+     "label": "the scheduler",
+     "kind": "proc"
+    },
+    {
+     "id": "cm",
+     "label": "the controller manager",
+     "kind": "proc"
+    }
+   ]
+  },
+  {
+   "id": "nodes",
+   "label": "",
+   "kind": "slot",
+   "row": true,
+   "boxes": [
+    {
+     "id": "n1",
+     "label": "node-000000",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "k1",
+       "label": "the kubelet",
+       "kind": "proc"
+      },
+      {
+       "id": "pod",
+       "label": "a pod",
+       "kind": "slot",
+       "boxes": [
+        {
+         "id": "c",
+         "label": "server",
+         "kind": "proc"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n2",
+     "label": "node-000001",
+     "kind": "machine",
+     "boxes": [
+      {
+       "id": "k2",
+       "label": "the kubelet",
+       "kind": "proc"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "say": "On the last page of the containers subject you met the cluster's record and the kubelet that reads it. The record does not stand alone. It is kept by a small group of programs called the control plane, and this picture opens that group up.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "",
+    "n2": "",
+    "k2": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "You speak to one program only: the API server. Every `kubectl` command is a message to it. Nothing else in the cluster listens to you, and you never go to a node.",
+   "is": {
+    "you": "marked",
+    "cp": "",
+    "api": "marked",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "",
+    "n2": "",
+    "k2": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "You hand it a wish. The API server checks that the wish is well formed, and that you are allowed to make it, and writes it into the record. The record is a store called etcd. The API server alone reads and writes it. Every other program asks the API server.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "marked",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "",
+    "n2": "",
+    "k2": "",
+    "want": "new"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`"
+   }
+  },
+  {
+   "say": "The wish is for a pod, and the pod has no node yet. The scheduler watches for pods in that state. It looks at what each node has room for, chooses one, and has its choice written on the pod in the record. It starts nothing.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "sched": "marked",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "",
+    "n2": "",
+    "k2": "",
+    "want": "marked"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`",
+    "want": "to run on node-000000"
+   }
+  },
+  {
+   "say": "The kubelet on node-000000. Each kubelet watches for pods that the record places on its own node. The other kubelet sees nothing that concerns it.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "marked",
+    "n2": "",
+    "k2": "",
+    "want": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`",
+    "want": "to run on node-000000"
+   },
+   "pick": "k1",
+   "ask": "The record now says: this pod, on node-000000. Which program will notice, and do something about it? Click it.",
+   "hint": "That one has done its part, or has no part here. Which program watches for pods placed on node-000000?"
+  },
+  {
+   "say": "The kubelet has the node's runtime fetch the image and start the container, as the containers subject showed. Then it reports back to the API server, and the record says of the pod: Running.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "marked",
+    "n2": "",
+    "k2": "",
+    "want": "",
+    "pod": "wall",
+    "c": "new"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`",
+    "want": "on node-000000 · Running"
+   }
+  },
+  {
+   "say": "The fourth program is the controller manager. It holds a set of loops, each looking after one kind of wish that is larger than a single pod: three of these, always. A later page is about them.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "",
+    "etcd": "",
+    "sched": "",
+    "cm": "marked",
+    "nodes": "",
+    "n1": "",
+    "k1": "",
+    "n2": "",
+    "k2": "",
+    "want": "",
+    "pod": "wall",
+    "c": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`",
+    "want": "on node-000000 · Running"
+   }
+  },
+  {
+   "say": "The API server. The answer is read from the record, and nothing but the API server reads the record. `kubectl get` never goes to a node, which is why it answers as quickly for a thousand pods as for one.",
+   "is": {
+    "you": "",
+    "cp": "",
+    "api": "marked",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "",
+    "k1": "",
+    "n2": "",
+    "k2": "",
+    "want": "",
+    "pod": "wall",
+    "c": ""
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`",
+    "want": "on node-000000 · Running"
+   },
+   "pick": "api",
+   "ask": "You type `kubectl get pods`. Which program answers you? Click it.",
+   "hint": "You never speak to that one. Which program is the only one `kubectl` talks to?"
+  },
+  {
+   "say": "On the next page you start a cluster of your own, inside your pod. Its control plane is real: the same four programs any cluster runs. Its nodes are not. One program, called kwok, plays the part of every kubelet. It writes Running into the record, and runs nothing. What the record says, and what the control plane does about it, is all true there. Only the containers are missing.",
+   "is": {
+    "you": "",
+    "cp": "marked",
+    "api": "",
+    "etcd": "",
+    "sched": "",
+    "cm": "",
+    "nodes": "",
+    "n1": "dim",
+    "k1": "dim",
+    "n2": "dim",
+    "k2": "dim",
+    "want": "",
+    "pod": "dim",
+    "c": "dim"
+   },
+   "text": {
+    "you": "at a terminal, with `kubectl`",
+    "want": "on node-000000 · Running",
+    "n1": "played by kwok",
+    "n2": "played by kwok",
+    "c": "nothing is run"
+   }
+  }
+ ]
+}

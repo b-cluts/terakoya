@@ -1,0 +1,42 @@
+#!/bin/sh
+# Sets a kube desk for a page. Run by a desk's setup, never by the student.
+#
+#   floor clear          no cluster, and kwokctl's settings in their place:
+#                        the state in which a student makes one by hand
+#   floor raise [N]      a cluster that answers, with N nodes (default 2)
+#
+# A desk is cleared between pages, and the cluster's files go with it, so
+# every page starts from one of these two.
+set -eu
+
+clear() {
+    # Whatever an earlier page's cluster left running.
+    pkill -9 -f '/\.kwok/clusters/' 2>/dev/null || true
+    rm -rf "$HOME/.kwok" "$HOME/.kube"
+    mkdir -p "$HOME/.kwok"
+    cp /usr/local/share/kwok/kwok.yaml "$HOME/.kwok/kwok.yaml"
+}
+
+case "${1:-}" in
+    clear) clear ;;
+    raise)
+        clear
+        kwokctl create cluster >"$HOME/.kwok/rise.log" 2>&1 \
+            || { cat "$HOME/.kwok/rise.log" >&2; exit 1; }
+        nodes="${2:-2}"
+        if [ "$nodes" -gt 0 ]; then
+            kwokctl scale node --replicas "$nodes" \
+                --param '.allocatable.cpu="2"' --param '.allocatable.memory="4Gi"' >>"$HOME/.kwok/rise.log" 2>&1 \
+                || { cat "$HOME/.kwok/rise.log" >&2; exit 1; }
+        fi
+        # The account every pod is given is made a moment after the
+        # namespace: wait for it, or the first pod of a page is refused.
+        tries=0
+        until kubectl get serviceaccount default >/dev/null 2>&1; do
+            tries=$((tries + 1))
+            [ "$tries" -lt 100 ] || { echo "the cluster did not come up" >&2; exit 1; }
+            sleep 0.1
+        done
+        ;;
+    *) echo "usage: floor clear | floor raise [NODES]" >&2; exit 2 ;;
+esac

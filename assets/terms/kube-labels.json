@@ -1,0 +1,48 @@
+{
+ "page": "kubernetes/labels",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\nkubectl apply -f - >/dev/null <<'END'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: web-a\n  labels:\n    app: web\n    tier: front\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/web:1.0\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: web-b\n  labels:\n    app: web\n    tier: front\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/web:1.0\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: api-a\n  labels:\n    app: api\n    tier: back\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/api:1.0\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: db-a\n  labels:\n    app: db\n    tier: back\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/db:1.0\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: lost\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/lost:1.0\n---\nEND\ncat > hello.yaml <<'END'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\n  labels:\n    app: hello\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/terakoya:0.1.0\nEND\n",
+ "goals": [
+  {
+   "say": "Show every pod with its labels: kubectl get pods --show-labels",
+   "check": "grep -Eq 'kubectl +get +pods? .*--show-labels' ~/.bash_history"
+  },
+  {
+   "say": "List only the pods of the back tier: -l tier=back",
+   "check": "grep -Eq 'kubectl +get +pods? .*(-l *|--selector[= ]).?tier=back' ~/.bash_history"
+  },
+  {
+   "say": "Give the pod called lost the labels app=web and tier=front",
+   "check": "kubectl get pod lost -o jsonpath='{.metadata.labels.app}/{.metadata.labels.tier}' 2>/dev/null | grep -qx web/front"
+  },
+  {
+   "say": "Make a namespace called practice, and put the pod of hello.yaml in it",
+   "check": "kubectl get pod hello -n practice >/dev/null 2>&1"
+  }
+ ],
+ "walk": [
+  "kubectl get pods",
+  "kubectl get pods --show-labels",
+  "kubectl get pods -l app=web",
+  "kubectl get pods -l tier=back",
+  "kubectl get pods -l app=web,tier=front",
+  "kubectl get pods -l app=mail",
+  "kubectl get pods -L app,tier",
+  "kubectl label pod lost app=web",
+  "kubectl label pod lost tier=back",
+  "kubectl label pod lost tier=front",
+  "kubectl label pod lost tier=front --overwrite",
+  "kubectl get pods -l app=web",
+  "kubectl get namespaces",
+  "kubectl create namespace practice",
+  "kubectl get pods -n practice",
+  "kubectl apply -f hello.yaml -n practice",
+  "sleep 2",
+  "kubectl get pods -n practice",
+  "kubectl get pods",
+  "kubectl get pods -A",
+  "kubectl delete pods -l tier=back",
+  "kubectl get pods"
+ ]
+}

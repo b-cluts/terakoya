@@ -1,0 +1,53 @@
+{
+ "page": "kubernetes/deployments",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > web.yaml <<'END'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: server\n          image: registry.example.org/school/web:1.0\n          ports:\n            - containerPort: 8080\nEND\n",
+ "goals": [
+  {
+   "say": "Apply web.yaml, and see three pods Running",
+   "check": "[ \"$(kubectl get deployment web  -o jsonpath='{.status.readyReplicas}' 2>/dev/null)\" = 3 ]"
+  },
+  {
+   "say": "Delete one of the three pods, and list them again",
+   "check": "[ \"$(kubectl get deployment web  -o jsonpath='{.status.readyReplicas}' 2>/dev/null)\" = 3 ] && grep -Eq 'kubectl +delete +pods? ' ~/.bash_history"
+  },
+  {
+   "say": "Change replicas to 5 in web.yaml, and apply it",
+   "check": "grep -Eq 'replicas: *5' web.yaml && [ \"$(kubectl get deployment web  -o jsonpath='{.status.readyReplicas}' 2>/dev/null)\" = 5 ]"
+  },
+  {
+   "say": "Change the image to web:1.1 in web.yaml, and apply it",
+   "check": "kubectl get deployment web -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | grep -q ':1\\.1$'"
+  }
+ ],
+ "walk": [
+  "cat web.yaml",
+  "kubectl apply -f web.yaml",
+  "sleep 2",
+  "kubectl get deployments",
+  "kubectl get replicasets",
+  "kubectl get pods",
+  "kubectl delete pod \"$(kubectl get pods -o name | head -n 1 | cut -d/ -f2)\"",
+  "kubectl get pods",
+  "sleep 2",
+  "kubectl get pods",
+  "sed -i 's/replicas: 3/replicas: 5/' web.yaml",
+  "kubectl apply -f web.yaml",
+  "sleep 2",
+  "kubectl get pods",
+  "kubectl scale deployment web --replicas 2",
+  "sleep 1",
+  "kubectl get pods",
+  "kubectl apply -f web.yaml",
+  "sleep 2",
+  "sed -i 's/web:1.0/web:1.1/' web.yaml",
+  "kubectl apply -f web.yaml",
+  "kubectl rollout status deployment web",
+  "kubectl get replicasets",
+  "kubectl describe deployment web",
+  "kubectl label pod \"$(kubectl get pods -o name | head -n 1 | cut -d/ -f2)\" app=other --overwrite",
+  "sleep 2",
+  "kubectl get pods --show-labels"
+ ]
+}

@@ -1,0 +1,184 @@
+# The image for a student's kube pod, used by the cluster half of the helm
+# branch: a small Linux with kubectl, bash, the GNU command-line tools and
+# two editors, a practice cluster to point kubectl at, and the program
+# (terminal/) that holds the shell for the terminal window in the page.
+#
+# Build it with tools/build-image.sh kube.
+#
+# It is made the way the jj pod's image is (Containerfile.jj says how, and
+# why no emulator is needed): Alpine's package tool unpacks packages for
+# the target machine into a folder, and that folder becomes the image.
+#
+# THE PRACTICE CLUSTER is kwok's. kwokctl starts the real parts of a
+# Kubernetes control plane (etcd, the API server, the controller manager
+# and the scheduler) as ordinary processes inside the pod, and beside them
+# kwok's own controller, which plays the part of every node: it marks pods
+# as running, and runs nothing. So the pod needs no privilege, no
+# containers inside it and no network. Everything is on 127.0.0.1.
+#
+# What is true at the terminal is whatever the API server and the
+# controllers do: apply, get, describe, delete, refusals of bad YAML,
+# Deployments putting pods back, labels, Services and their endpoints,
+# the scheduler placing pods. What is not: logs, exec, port-forward,
+# traffic, images being fetched. The pages are held to that.
+#
+# kube/kwok.yaml is what kwokctl is told (it names every program by its
+# path here, so that nothing is fetched). kube/floor sets a desk for a
+# page: it is run by a desk's setup.
+#
+# VERSIONS. kwok is tested against a list of Kubernetes versions
+# (supported_releases.txt in its repository). Kubernetes here is the newest
+# on that list for this kwok, and etcd is the one this kwokctl would have
+# fetched for it (kwokctl config view says). Move the three together.
+# kubectl is the same version as the API server it speaks to.
+#
+# Every program is pinned by version and checked against the checksums
+# below, as jj is in its image. They are plain files, one for each kind of
+# machine, but for etcd, which comes in an archive.
+#
+# What is NOT pinned: the Alpine packages.
+#
+# SETTINGS, as in the Containerfile (--build-arg, or the environment of
+# tools/build-image.sh):
+#
+# BUILDER        an image with Rust, to compile the terminal program with.
+#                It must be Alpine, because Alpine's package tool (apk)
+#                does the unpacking.
+# ALPINE_MIRROR  where Alpine's packages are fetched from.
+# ALPINE_BRANCH  which Alpine. Left unset, the builder's own.
+# KWOK_SOURCE    where kwok's releases are fetched from. The files asked
+#                for are
+#                $KWOK_SOURCE/v$KWOK_VERSION/kwok-linux-<arch>
+#                $KWOK_SOURCE/v$KWOK_VERSION/kwokctl-linux-<arch>
+# K8S_SOURCE     where Kubernetes's releases are fetched from. The files
+#                asked for are
+#                $K8S_SOURCE/v$K8S_VERSION/bin/linux/<arch>/<program>
+#                for kube-apiserver, kube-controller-manager,
+#                kube-scheduler and kubectl.
+# ETCD_SOURCE    where etcd's releases are fetched from. The file asked
+#                for is
+#                $ETCD_SOURCE/v$ETCD_VERSION/etcd-v$ETCD_VERSION-linux-<arch>.tar.gz
+#                (<arch> is arm64 or amd64 in all of these.) Each file is
+#                checked against the checksums below wherever it comes
+#                from.
+ARG BUILDER=docker.io/library/rust@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33
+
+FROM --platform=$BUILDPLATFORM $BUILDER AS build
+ARG TARGETARCH
+WORKDIR /src
+
+# To move to newer ones, change the three versions together (see VERSIONS
+# above) and every checksum. Kubernetes publishes each beside its file,
+# with .sha256 after the name; etcd publishes a SHA256SUMS file with each
+# release; kwok publishes none, so its four were taken from the files as
+# fetched from its release page.
+ARG KWOK_VERSION=0.8.0
+ARG KWOK_SOURCE=https://github.com/kubernetes-sigs/kwok/releases/download
+ARG KWOK_SHA256_ARM64=628f7d277860f524a2a775c217adcc58828e7b59ab0933680315784f1b8b0e37
+ARG KWOK_SHA256_AMD64=f5a4385a2ae1b9dd7f8acae18e002a75c0ebba124ae9d7259aa8dadb50711f46
+ARG KWOKCTL_SHA256_ARM64=5a642b27d3e975f36040d215640cd90fb4a63cb6fca0ad5865a61bcd9c81051b
+ARG KWOKCTL_SHA256_AMD64=d5743166c657283d6e827c7c4c20cacfd9009fd94830f06718ca7b2c7099461f
+
+ARG K8S_VERSION=1.36.1
+ARG K8S_SOURCE=https://dl.k8s.io/release
+ARG APISERVER_SHA256_ARM64=4652cb7637891e9ca1c639802a3a4e7c658c6291fdaa8bcbd173b0d610a7b290
+ARG APISERVER_SHA256_AMD64=9b4dba0a5b945f1fe0ce18f47535c5ff0c46ae384f9222047bce39fe91b6023e
+ARG CONTROLLER_MANAGER_SHA256_ARM64=100b2da64ff32467334eab1c9c17eeab16588b7b7de30a3d4c5d8375c43634e4
+ARG CONTROLLER_MANAGER_SHA256_AMD64=41a41cd08f8035661848e883479816d5e65f832a461c004840eb2cd54998af08
+ARG SCHEDULER_SHA256_ARM64=0598118032b5b5780fb1c0f3b79f295ac706dcd4294d2963ca1ea9f388b50b73
+ARG SCHEDULER_SHA256_AMD64=37729fdcd47c791cbebe413951150f58d36e05cbc759ad77e5cf66196fccbec8
+ARG KUBECTL_SHA256_ARM64=59f7ee8e477fae658447607dc3c8790ac17a1b016c01c622c12070e969e2d4e7
+ARG KUBECTL_SHA256_AMD64=629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7
+
+ARG ETCD_VERSION=3.6.10
+ARG ETCD_SOURCE=https://github.com/etcd-io/etcd/releases/download
+ARG ETCD_SHA256_ARM64=e40dc34b7a512b99c651f7700c1014e9b76e02415e2e24365b248966b173524c
+ARG ETCD_SHA256_AMD64=ed579fafab5701e3aaa95509969e7bc74776a4ae5269d32e3928408b406456ec
+
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      arm64) arch=aarch64; \
+             kwok="$KWOK_SHA256_ARM64"; kwokctl="$KWOKCTL_SHA256_ARM64"; \
+             apiserver="$APISERVER_SHA256_ARM64"; manager="$CONTROLLER_MANAGER_SHA256_ARM64"; \
+             scheduler="$SCHEDULER_SHA256_ARM64"; kubectl="$KUBECTL_SHA256_ARM64"; etcd="$ETCD_SHA256_ARM64" ;; \
+      amd64) arch=x86_64; \
+             kwok="$KWOK_SHA256_AMD64"; kwokctl="$KWOKCTL_SHA256_AMD64"; \
+             apiserver="$APISERVER_SHA256_AMD64"; manager="$CONTROLLER_MANAGER_SHA256_AMD64"; \
+             scheduler="$SCHEDULER_SHA256_AMD64"; kubectl="$KUBECTL_SHA256_AMD64"; etcd="$ETCD_SHA256_AMD64" ;; \
+      *) echo "no build for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    echo "$arch" > /arch; \
+    mkdir -p /got /rootfs/usr/local/bin /rootfs/usr/local/lib/kwok; \
+    get() { wget -q -O "/got/$1" "$2"; echo "$3  /got/$1" | sha256sum -c -; }; \
+    get kwok    "$KWOK_SOURCE/v$KWOK_VERSION/kwok-linux-$TARGETARCH"    "$kwok"; \
+    get kwokctl "$KWOK_SOURCE/v$KWOK_VERSION/kwokctl-linux-$TARGETARCH" "$kwokctl"; \
+    k8s="$K8S_SOURCE/v$K8S_VERSION/bin/linux/$TARGETARCH"; \
+    get kube-apiserver          "$k8s/kube-apiserver"          "$apiserver"; \
+    get kube-controller-manager "$k8s/kube-controller-manager" "$manager"; \
+    get kube-scheduler          "$k8s/kube-scheduler"          "$scheduler"; \
+    get kubectl                 "$k8s/kubectl"                 "$kubectl"; \
+    name="etcd-v$ETCD_VERSION-linux-$TARGETARCH"; \
+    get etcd.tar.gz "$ETCD_SOURCE/v$ETCD_VERSION/$name.tar.gz" "$etcd"; \
+    tar -xzf /got/etcd.tar.gz -C /got --strip-components=1 "$name/etcd"; rm /got/etcd.tar.gz; \
+    # The two a student types are on the path. The rest are kwokctl's to
+    # start, and are kept out of the way.
+    install -m 0755 /got/kubectl /got/kwokctl /rootfs/usr/local/bin/; \
+    install -m 0755 /got/kwok /got/etcd /got/kube-apiserver /got/kube-controller-manager /got/kube-scheduler \
+        /rootfs/usr/local/lib/kwok/; \
+    rm -rf /got
+
+# The small Linux, unpacked for the target machine.
+ARG ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+ARG ALPINE_BRANCH=
+RUN set -eu; arch="$(cat /arch)"; \
+    branch="${ALPINE_BRANCH:-v$(cut -d. -f1,2 /etc/alpine-release)}"; \
+    apk add --no-cache --root /rootfs --arch "$arch" --initdb --no-scripts \
+        --keys-dir "/usr/share/apk/keys/$arch" \
+        -X "$ALPINE_MIRROR/$branch/main" \
+        -X "$ALPINE_MIRROR/$branch/community" \
+        alpine-baselayout busybox bash nano vim less ncurses-terminfo-base \
+        coreutils findutils grep sed diffutils jq; \
+    # busybox is one program answering to many names; make the names.
+    for name in $(busybox --list-full); do \
+        [ -e "/rootfs/$name" ] || { mkdir -p "/rootfs/$(dirname "$name")"; ln -s /bin/busybox "/rootfs/$name"; }; \
+    done; \
+    # A record of exactly what was unpacked, with each package's licence,
+    # kept in the image (and copied out by tools/build-image.sh for the bill
+    # of materials): the packages are not pinned, so this is the only place
+    # that says which ones a given image holds.
+    mkdir -p /rootfs/usr/share/terakoya; \
+    apk list --root /rootfs --installed 2>/dev/null \
+        | sed -n 's/^\([^ ]*\) [^ ]* {[^}]*} (\(.*\)) \[installed\]$/\1\t\2/p' | sort \
+        > /rootfs/usr/share/terakoya/alpine-packages.tsv; \
+    test -s /rootfs/usr/share/terakoya/alpine-packages.tsv; \
+    # The package tool's own records are of no use in the pod.
+    rm -rf /rootfs/lib/apk /rootfs/var/cache/apk /rootfs/etc/apk; \
+    mkdir -p /rootfs/work /rootfs/usr/local/share/kwok /rootfs/usr/local/lib/terakoya
+
+COPY kube/kwok.yaml /rootfs/usr/local/share/kwok/kwok.yaml
+COPY --chmod=0755 kube/floor /rootfs/usr/local/lib/terakoya/floor
+
+COPY .cargo .cargo
+COPY vendor vendor
+COPY terminal terminal
+RUN set -eu; target="$(cat /arch)-unknown-linux-musl"; \
+    rustup target list --installed | grep -qx "$target" || rustup target add "$target"; \
+    RUSTFLAGS="-C linker=rust-lld" \
+      cargo build --release --locked --offline --manifest-path terminal/Cargo.toml --target "$target"; \
+    install -m 0755 "terminal/target/$target/release/terakoya-terminal" /rootfs/usr/local/bin/terakoya-terminal
+
+
+FROM scratch
+COPY --from=build /rootfs /
+
+# /work is the student's: their desk and their home folder, and under the
+# home folder the practice cluster's own files. Mount an empty,
+# size-limited volume over it; the rest can then be read-only.
+ENV TERAKOYA_TERM_LISTEN=0.0.0.0:8001 \
+    TERAKOYA_TERM_WORK=/work \
+    TERAKOYA_TERM_SHELL=/bin/bash
+
+# The same number as the Rust runner's pods, and for the same reason.
+USER 61234:61234
+EXPOSE 8001
+ENTRYPOINT ["/usr/local/bin/terakoya-terminal"]

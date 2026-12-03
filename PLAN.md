@@ -96,8 +96,7 @@ it changed:
 
 Order of work, ruled 2026-12-02: the shell branch (written), then the
 rust branch (written), then the thin containers half of the helm branch
-(written). The
-cluster half of the helm is to be thought through together after that.
+(written), then the cluster half of the helm (written 2026-12-03).
 
 ### The shell branch (written 2026-12-02: sixteen pages, unread)
 
@@ -277,23 +276,47 @@ Still open on this half:
   `ImagePullBackOff`, that a bare image name means a public registry.
   They are common knowledge of the trade and believed right; nothing
   historical or numerical is asserted.
-- **The helm branch has no letter**, having half its pages.
 
-**The cluster half is not designed.** The dojo's white belt assumes
-`kubectl apply`, `get` and `describe`, Deployments, Services and labels,
-so the school should teach what stands under those: YAML; pods,
-namespaces and labels; why a Deployment exists; ports and addresses;
-the units of CPU and memory; reading `describe` and events. The school
-could also teach logs and exec, which the dojo cannot.
+**The cluster half**, ruled 2026-12-03 and built the same day: a fourth
+kind of student pod, `kube`, holding a practice cluster behind the same
+terminal program, with pictures woven between the terminal pages for
+what a terminal shows poorly. A namespace each on a real cluster was
+weighed and rejected: it would hand beginners credentials to shared
+machines, for the sake of `logs` and `exec` alone.
 
-How students are given a cluster to practise on is the open question,
-and the owner is not sure a real one can be offered (2026-12-02). Ways
-to weigh when the time comes: a namespace each on a real cluster, with
-an account that can touch nothing else (most real; needs the estate to
-allow it); kwok beside `kubectl` in the student's pod, as the dojo does
-(needs an API server and etcd in the pod: size and memory untried);
-or a pretend cluster drawn in the page (always possible; teaches the
-ideas and not the hands).
+- **The cluster is kwok's**, as the dojo's is: etcd, the API server, the
+  controller manager and the scheduler run as plain processes in the
+  pod, and kwok plays every node. No privilege, no network. Versions
+  are pinned together (kwok 0.8.0, Kubernetes 1.36.1, etcd 3.6.10);
+  `Containerfile.kube` says how they are chosen.
+- **A desk is cleared between pages**, and the cluster's files with it,
+  so each page's desk starts its own cluster in its setup
+  (`kube/floor raise`, about six seconds on a desk machine). The second
+  page alone leaves it down, for the student to raise by hand.
+- **Thirteen pages** in `pages/10-kubernetes/`, eight at the terminal
+  (desks `assets/terms/kube-*.json`) and five pictures: who keeps the
+  record; raising a cluster; a wish in a file; labels and namespaces;
+  the control loop; Deployments; how a Service finds pods; Services;
+  how the scheduler places; units, requests and limits; describe and
+  events; where logs and exec reach; a kata.
+- **The pages say only what the practice cluster shows.** Real there:
+  apply, get, describe, delete, the API server's refusals, Deployments
+  and ReplicaSets, labels, namespaces, Services and EndpointSlices,
+  scheduling by requests, events. Not there: logs, exec, port-forward,
+  images fetched, probes, traffic. Those are a picture page and plain
+  caveats. Every command and quoted answer was taken from the pod's
+  image, and `tools/check-terms.py --kube-in IMAGE` walks every desk in
+  it.
+- **A school without the kube pod is whole.** The keeper answers a kind
+  it was given no template for in words the page can tell from a
+  missing server, and the page says the school does not set out that
+  desk.
+- **The helm branch has its letter**, to the Kubernetes dojo.
+- Not looked up, and believed right as common knowledge of the trade:
+  that events are kept about an hour, the status words of a real
+  cluster (`ContainerCreating`, `CrashLoopBackOff`), `logs -f` and
+  `--previous`, and that a Service's name resolves within its
+  namespace.
 
 ## Oku: the inner rooms
 
