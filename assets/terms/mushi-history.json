@@ -1,0 +1,51 @@
+{
+ "page": "mushitori/history.rust",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "cargo new -q --vcs none marks 2>/dev/null\ncd marks\ncat > src/main.rs <<'END'\n// Questions asked of a class's marks.\n\npub fn total(marks: &[i32]) -> i32 {\n    marks.iter().sum()\n}\n\npub fn passed(marks: &[i32]) -> usize {\n    marks.iter().filter(|mark| **mark >= 60).count()\n}\n\nfn main() {\n    let marks = [70, 85, 60, 40];\n    println!(\"total {}\", total(&marks));\n    println!(\"passed {}\", passed(&marks));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn total_of_four() {\n        assert_eq!(total(&[70, 85, 60, 40]), 255);\n    }\n\n    #[test]\n    fn sixty_is_a_pass() {\n        assert_eq!(passed(&[70, 85, 60, 40]), 3);\n    }\n}\nEND\ncat > .gitignore <<'END'\n/target\nEND\ncargo generate-lockfile 2>/dev/null\njj git init --quiet . 2>/dev/null\njj describe --quiet -m 'Begin: total and passed, with tests' 2>/dev/null\njj bookmark create --quiet begin -r @ 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i '1s/.*/\\/\\/ Questions asked of the marks of one class./' src/main.rs\njj describe --quiet -m 'Say what the program is for' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^fn main() {$/pub fn highest(marks: \\&[i32]) -> Option<i32> {\\n    marks.iter().copied().max()\\n}\\n\\nfn main() {/' src/main.rs\njj describe --quiet -m 'Add the highest mark' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^    println!(\"passed {}\", passed(&marks));$/    println!(\"passed {}\", passed(\\&marks));\\n    println!(\"highest {:?}\", highest(\\&marks));/' src/main.rs\njj describe --quiet -m 'Print the highest mark' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^fn main() {$/pub fn lowest(marks: \\&[i32]) -> Option<i32> {\\n    marks.iter().copied().min()\\n}\\n\\nfn main() {/' src/main.rs\njj describe --quiet -m 'Add the lowest mark' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^    println!(\"highest {:?}\", highest(&marks));$/    println!(\"highest {:?}\", highest(\\&marks));\\n    println!(\"lowest {:?}\", lowest(\\&marks));/' src/main.rs\njj describe --quiet -m 'Print the lowest mark' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^pub fn total/const PASS: i32 = 60;\\n\\npub fn total/; s/\\*\\*mark >= 60/**mark >= PASS/' src/main.rs\njj describe --quiet -m 'Name the pass mark' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/let marks = \\[70, 85, 60, 40\\];/let marks = [70, 85, 60, 40, 95];/' src/main.rs\njj describe --quiet -m 'Add a fifth mark to the class' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/|mark| \\*\\*mark >= PASS/|m| **m > PASS/' src/main.rs\njj describe --quiet -m 'Tidy the pass rule' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^fn main() {$/pub fn spread(marks: \\&[i32]) -> Option<i32> {\\n    Some(highest(marks)? - lowest(marks)?)\\n}\\n\\nfn main() {/' src/main.rs\njj describe --quiet -m 'Add the spread of marks' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/^    println!(\"lowest {:?}\", lowest(&marks));$/    println!(\"lowest {:?}\", lowest(\\&marks));\\n    println!(\"spread {:?}\", spread(\\&marks));/' src/main.rs\njj describe --quiet -m 'Print the spread' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i 's/println!(\"total {}\"/println!(\"total of all marks {}\"/' src/main.rs\njj describe --quiet -m 'Say total in full' 2>/dev/null\njj new --quiet 2>/dev/null\nsed -i '2s/^$/\\/\\/ Every question takes a loan of the marks and changes nothing.\\n/' src/main.rs\njj describe --quiet -m 'Add a note for the next reader' 2>/dev/null\njj new --quiet 2>/dev/null\n",
+ "goals": [
+  {
+   "say": "Go into marks, and see the test that fails: cargo test",
+   "check": "grep -Eq '(^|[;&(] *)cargo +(.* )?test' ~/.bash_history"
+  },
+  {
+   "say": "Read the history: jj log",
+   "check": "grep -Eq '(^|[;&(] *)jj +(log|$)' ~/.bash_history"
+  },
+  {
+   "say": "Have jj find the first change at which the tests fail: jj bisect run",
+   "check": "grep -Eq 'jj +bisect +run' ~/.bash_history"
+  },
+  {
+   "say": "Put the history back as it was before the search, with the jj op restore line that jj gave you",
+   "check": "grep -Eq 'jj +op +restore ' ~/.bash_history"
+  },
+  {
+   "say": "Read what the guilty change did: jj show",
+   "check": "grep -Eq 'jj +(show|diff) ' ~/.bash_history"
+  },
+  {
+   "say": "Mend it where you stand, so that the tests pass",
+   "check": "grep -q 'assert_eq!(passed(&\\[70, 85, 60, 40\\]), 3);' marks/src/main.rs && (cd marks && cargo test 2>&1 | grep -q 'test result: ok. 2 passed')"
+  },
+  {
+   "say": "Fold the mending into the guilty change itself: jj squash --into",
+   "check": "grep -Eq 'jj +squash ' ~/.bash_history && grep -q 'assert_eq!(passed(&\\[70, 85, 60, 40\\]), 3);' marks/src/main.rs && (cd marks && ! jj log --no-graph -r 'description(substring:\"Tidy the pass rule\")' -p --git 2>/dev/null | grep -q '^+.*> PASS' && cargo test 2>&1 | grep -q 'test result: ok. 2 passed')"
+  }
+ ],
+ "walk": [
+  "(cd marks && cargo test; echo \"status $?\"\n)",
+  "(cd marks && jj log\n)",
+  "(cd marks && jj bisect run --range begin..@- -- cargo test 2>&1 | tee ../found.txt | tail -n 6\n)",
+  "(cd marks && jj log\n)",
+  "(cd marks && jj op restore $(grep -o 'jj op restore [0-9a-f]*' ../found.txt | cut -d' ' -f4)\n)",
+  "(cd marks && jj log\n)",
+  "(cd marks && jj show $(grep 'first bad revision' ../found.txt | cut -d' ' -f6)\n)",
+  "(cd marks && sed -i 's/\\*\\*m > PASS/**m >= PASS/' src/main.rs && cargo test\n)",
+  "(cd marks && jj diff\n)",
+  "(cd marks && jj squash --into $(grep 'first bad revision' ../found.txt | cut -d' ' -f6)\n)",
+  "(cd marks && jj log\n)",
+  "(cd marks && jj show $(grep 'first bad revision' ../found.txt | cut -d' ' -f6)\n)",
+  "(cd marks && cargo test\n)"
+ ]
+}

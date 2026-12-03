@@ -55,6 +55,22 @@ that has pages.
 
 Still open:
 
+- **Mushitori (虫), the debugging branch**, ruled and written 2026-12-03.
+  A debugging dojo is planned inside and does not exist yet; the user
+  will build it once this branch does, so the branch is our own proposal
+  of what a student should bring to its door, and its letter is
+  addressed to a master not yet appointed. Rulings: it comes after the
+  branches and assumes sabi; Rust only, with Python debugging to wait for
+  the python branch; no real debugger, which is left to the dojo; jj goes
+  into the cargo image for the page that searches a history. Twelve
+  pages (`pages/11-mushitori/`): seven of faulty programs in the page's
+  boxes, four at the cargo terminal, one with nothing to run. Unread by
+  its master. The name wants a glance from someone who reads Japanese:
+  *mushitori* is bug-catching with a net, and the everyday word for
+  debugging software is the loanword.
+  Rooms off it, liked and not written: why a fault vanishes when a print
+  is added; what a debugger does when it stops a program; what a core
+  dump is.
 - **Paths not yet written are shown apart**, under "Still to come", dimmed
   and with nothing to click (ruled 2026-11-30). The shell and helm
   branches are there now, and move up among the branches by themselves

@@ -1,6 +1,7 @@
 # The image for a student's cargo pod, used by the last pages of the sabi
-# branch: a small Linux with the Rust toolchain (rustc, cargo, clippy,
-# rustfmt), bash, the GNU command-line tools and two editors, and the
+# branch and of the mushitori branch: a small Linux with the Rust toolchain
+# (rustc, cargo, clippy, rustfmt), jj, bash, the GNU command-line tools and
+# two editors, and the
 # program (terminal/) that holds the shell for the terminal window in the
 # page.
 #
@@ -106,6 +107,25 @@ RUN set -eu; arch="$(cat /arch)"; \
     # The package tool's own records are of no use in the pod.
     rm -rf /rootfs/lib/apk /rootfs/var/cache/apk /rootfs/etc/apk; \
     mkdir -p /rootfs/work /rootfs/usr/local/bin
+
+# jj, as its makers publish it, the same one the jj image carries (keep the
+# version and checksums in step with Containerfile.jj). The mushitori path
+# searches a project's history with it, in the pod that holds cargo.
+ARG JJ_VERSION=0.47.1
+ARG JJ_SOURCE=https://github.com/jj-vcs/jj/releases/download
+ARG JJ_SHA256_ARM64=0f300e1576de8dabe0a9dedf0b87ae44f8accea5cf54d9a342a51061c1fb1bcd
+ARG JJ_SHA256_AMD64=d4b657f622ee50929c8916466dfa3d6a6c17a0a32b50e7b2c793707ec9ebcad7
+RUN set -eu; arch="$(cat /arch)"; \
+    case "$arch" in \
+      aarch64) sum="$JJ_SHA256_ARM64" ;; \
+      x86_64)  sum="$JJ_SHA256_AMD64" ;; \
+    esac; \
+    wget -q -O /jj.tar.gz "$JJ_SOURCE/v$JJ_VERSION/jj-v$JJ_VERSION-$arch-unknown-linux-musl.tar.gz"; \
+    echo "$sum  /jj.tar.gz" | sha256sum -c -; \
+    tar -xzf /jj.tar.gz -C / ./jj ./LICENSE; rm /jj.tar.gz; \
+    install -m 0755 /jj /rootfs/usr/local/bin/jj; \
+    install -D -m 0644 /LICENSE /rootfs/usr/share/licenses/jj/LICENSE; \
+    rm /jj /LICENSE
 
 COPY .cargo .cargo
 COPY vendor vendor

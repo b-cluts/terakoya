@@ -188,7 +188,9 @@ Apache-2.0.
 ### jj
 
 The version-control tool the jj pages teach, placed in the jj pod's image as
-its makers publish it: one program, needing no outside libraries.
+its makers publish it: one program, needing no outside libraries. The same
+program, of the same version and checksums, is placed in the cargo pod's
+image too, where the mushitori path searches a project's history with it.
 
 | What | Version | Licence | From | sha256 |
 |---|---|---|---|---|

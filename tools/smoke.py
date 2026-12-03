@@ -282,6 +282,30 @@ RUST.update({
     ],
 })
 
+# The mushitori branch: Rust only. Its boxes hold programs that are wrong
+# on purpose, so what is expected here is the wrong answer each begins with.
+RUST.update({
+    "mushitori/two-stories": ["the average is 58\n", "the average is 58\n", "the highest is 40\n"],
+    "mushitori/again": ["3 passed of 4\n", "5 passed of 8\n", "5 passed of 8\n", "0 passed of 1\n5 passed of 8\n"],
+    "mushitori/read": [
+        has("main.rs:3:21", "the len is 3 but the index is 3"), has("main.rs:5:38", "ParseIntError { kind: InvalidDigit }"),
+        has("main.rs:3:5", "attempt to divide by zero"), has("attempt to divide by zero"),
+    ],
+    "mushitori/expect": [
+        "2\n", "70 1 0\n85 2 0\n40 0 2\n90 1 2\n65 2 2\n75 3 2\n2\n", "2\n2\n",
+        # dbg! writes to the complaints of a program that does not fail.
+        lambda got: "[main.rs:4:19] total = 245" in got and "[main.rs:4:33] marks.len() as i32 = 3" in got and "81" in got,
+    ],
+    "mushitori/halve": ["130\n", '["hana:70", "ken: 85", "yuki:ninety", "sora:60"]\n', "130\n"],
+    "mushitori/one-thing": ["81\n75\n", "81\n75\n"],
+    "mushitori/belief": [
+        "0%\n", "0\n3\n75\n", "45\n", has("end byte index 3 is not a char boundary; it is inside 'ë'"),
+        "false\n0.30000000000000004\n", "0%\n100%\n0%\n",
+    ],
+    # The last five pages are at a real terminal, or have nothing to run.
+    "mushitori/backtrace": [], "mushitori/test": [], "mushitori/history": [], "mushitori/asking": [], "mushitori/kata": [],
+})
+
 PYTHON["shelves/recursion"] = ["6\n5050\n", None, "1101\n", "8\n", None]
 RUST["shelves/recursion"] = ["6\n5050\n", None, "1101\n", "8\n", None]
 
@@ -933,10 +957,35 @@ def oku(b):
           b.js(ways), ["../shelves/stack.python.html#door-real-stack"])
     check("a room is no page of the copybook", b.js("return document.querySelector('article[data-page], .leaf') === null"), True)
     b.go("/oku/real-stack.html")
-    check("a room reached some other way leads back to the page for the reader's brush",
-          b.js(ways), ["../shelves/stack.rust.html#door-real-stack"])
+    # With no door come in by, a room offers every place that holds a door to
+    # it; of a page written per brush, only the one for the reader's brush.
+    every = lambda got: ("../shelves/stack.rust.html#door-real-stack" in got and len(got) > 1
+                         and not any("stack.python" in way for way in got))
+    check("a room reached some other way leads back to every door, by the reader's brush", b.js(ways), every)
     b.go("/oku/real-stack.html?from=https://example.com,nowhere/at-all")
-    check("a trail that names nowhere known changes nothing", b.js(ways), ["../shelves/stack.rust.html#door-real-stack"])
+    check("a trail that names nowhere known changes nothing", b.js(ways), every)
+    # Rooms off rooms: each room down a chain leads back to the one before,
+    # and the first leads back to the page the student left, though every
+    # one of these rooms has other doors to it as well. (A way back that
+    # still has a trail to carry is a whole address; one that has none is
+    # as the page wrote it.)
+    follow = "return document.querySelector(arguments[0]).href"
+    back_to = lambda room, door: (lambda got: len(got) == 1 and got[0].startswith(f"{BASE}/oku/{room}.html?from=")
+                                  and got[0].endswith(f"#door-{door}"))
+    b.go("/kubernetes/reach.html")
+    b.go(b.js(follow, "#door-pretending a").removeprefix(BASE))
+    b.go(b.js(follow, "#door-who-leads a").removeprefix(BASE))
+    b.go(b.js(follow, "#door-same-wish a").removeprefix(BASE))
+    check("three rooms deep, the only way back is the room before", b.js(ways), back_to("who-leads", "same-wish"))
+    b.go(b.js(ways)[0].removeprefix(BASE))
+    check("and from there, the room before that", b.js(ways), back_to("pretending", "who-leads"))
+    b.go(b.js(ways)[0].removeprefix(BASE))
+    check("and from the first room, the page the student left", b.js(ways), ["../kubernetes/reach.html#door-pretending"])
+    b.go("/sabi/traits.rust.html")
+    b.go(b.js(follow, "#door-many-kinds a").removeprefix(BASE))
+    b.go(b.js(follow, "#door-real-stack a").removeprefix(BASE))
+    check("a room with doors on the path too leads back to the room its reader came from",
+          b.js(ways), back_to("many-kinds", "real-stack"))
     b.go("/index.html")
     check("the front page leads to the rooms", b.js("return document.querySelector('.oku-way a').getAttribute('href')"), "oku/index.html")
     check("a path not yet written is shown with nothing to follow",

@@ -318,10 +318,10 @@ What holds it together:
 the shell pages gets a second, small one (`signin/jj-pod.json`, image
 `terakoya-jj`): a real terminal with jj 0.47.1, git, bash, the GNU
 command-line tools, jq, shellcheck, nano and vim, and no compiler. A
-student on the last pages of the sabi branch gets a third
+student on the last pages of the sabi or mushitori branch gets a third
 (`signin/cargo-pod.json`, image `terakoya-cargo`): the same terminal
 with the Rust toolchain in it (rustc, cargo, clippy and rustfmt, from
-Rust's own pinned release, the same version as runs the code boxes), and neither jj nor a network: cargo is told to stay
+Rust's own pinned release, the same version as runs the code boxes), with jj beside it for the mushitori page that searches a history, and no network: cargo is told to stay
 offline, and a project with no outside crates needs nothing fetched.
 A student on the Kubernetes pages gets a fourth
 (`signin/kube-pod.json`, image `terakoya-kube`): the same terminal with

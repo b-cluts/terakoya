@@ -1,0 +1,25 @@
+{
+ "page": "mushitori/test.rust",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "cargo new -q --vcs none middle 2>/dev/null\ncat > middle/src/main.rs <<'END'\n// The middle mark of a class: half the class is at or below it.\n\nfn middle(marks: &[i32]) -> i32 {\n    let mut sorted = marks.to_vec();\n    sorted.sort();\n    sorted[sorted.len() / 2]\n}\n\nfn main() {\n    println!(\"{}\", middle(&[70, 90, 80]));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn middle_of_three() {\n        assert_eq!(middle(&[70, 90, 80]), 80);\n    }\n\n    #[test]\n    fn middle_of_one() {\n        assert_eq!(middle(&[55]), 55);\n    }\n}\nEND\n",
+ "goals": [
+  {
+   "say": "Go into middle and see that its tests pass as they stand: cargo test",
+   "check": "grep -Eq '(^|[;&(] *)cargo +(.* )?test' ~/.bash_history"
+  },
+  {
+   "say": "Write a test called middle_of_four that says what should be so, and watch it fail",
+   "check": "grep -q 'fn middle_of_four' middle/src/main.rs && (cd middle && cargo test 2>&1 | grep -q 'middle_of_four ... FAILED')"
+  },
+  {
+   "say": "Mend middle, and have all three tests pass, the first two untouched",
+   "check": "grep -q 'assert_eq!(middle(&\\[70, 90, 80\\]), 80);' middle/src/main.rs && grep -q 'assert_eq!(middle(&\\[55\\]), 55);' middle/src/main.rs && grep -q 'fn middle_of_four' middle/src/main.rs && (cd middle && cargo test 2>&1 | grep -q 'test result: ok. 3 passed')"
+  }
+ ],
+ "walk": [
+  "(cd middle && cargo test\n)",
+  "(cd middle && cat > src/main.rs <<'END'\n// The middle mark of a class: half the class is at or below it.\n\nfn middle(marks: &[i32]) -> i32 {\n    let mut sorted = marks.to_vec();\n    sorted.sort();\n    sorted[sorted.len() / 2]\n}\n\nfn main() {\n    println!(\"{}\", middle(&[70, 90, 80]));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn middle_of_three() {\n        assert_eq!(middle(&[70, 90, 80]), 80);\n    }\n\n    #[test]\n    fn middle_of_one() {\n        assert_eq!(middle(&[55]), 55);\n    }\n\n    #[test]\n    fn middle_of_four() {\n        assert_eq!(middle(&[60, 90, 70, 80]), 75);\n    }\n}\nEND\ncargo test; echo \"status $?\"\n)",
+  "(cd middle && cat > src/main.rs <<'END'\n// The middle mark of a class: half the class is at or below it.\n\nfn middle(marks: &[i32]) -> i32 {\n    let mut sorted = marks.to_vec();\n    sorted.sort();\n    let half = sorted.len() / 2;\n    if sorted.len() % 2 == 0 {\n        (sorted[half - 1] + sorted[half]) / 2\n    } else {\n        sorted[half]\n    }\n}\n\nfn main() {\n    println!(\"{}\", middle(&[70, 90, 80]));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn middle_of_three() {\n        assert_eq!(middle(&[70, 90, 80]), 80);\n    }\n\n    #[test]\n    fn middle_of_one() {\n        assert_eq!(middle(&[55]), 55);\n    }\n\n    #[test]\n    fn middle_of_four() {\n        assert_eq!(middle(&[60, 90, 70, 80]), 75);\n    }\n}\nEND\ncargo test\n)"
+ ]
+}

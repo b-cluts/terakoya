@@ -195,6 +195,57 @@ Secrets, volumes, Jobs, Ingress, RBAC or Helm. They are ready to be
 asked more, and to prove at your door what they practised here.
 """
 
+[[path]]
+id = "mushitori"
+kanji = "虫"
+name = "mushitori"
+title = "Mushitori: finding the fault"
+summary = "Mushitori is catching insects with a net. Finding out why a Rust program is wrong: making the fault happen, reading what the machine says, looking inside, and halving the search."
+assumes = "Sabi."
+leads = "The debugging dojo."
+note = "Its last pages need a terminal of your own, which the school gives where it has a sign-in door. One of them uses jj."
+letter_to = "To the master of the debugging dojo, further up the path."
+letter = """
+They came able to write Rust as far as the Rust dojo's door, and wanting
+to know what to do when a program is wrong and says nothing. Seven pages
+gave them faulty programs to hunt in the page, and the rest a project at
+a real terminal, with cargo. This is what they practised, each task by
+their own hand.
+
+- **Two stories.** They learned that a fault is where what they believe
+  a program does parts from what it does, that the place it shows is
+  seldom the place it is, and to say what they expected before they
+  change anything.
+- **Making it happen.** They took a report from someone else, got the
+  exact input, and cut it down to the smallest case that still failed.
+- **Reading.** They read a panic for its place and its values, and a
+  backtrace down to the first line that was theirs, and told the place
+  a fault is noticed from the place it is caused.
+- **Looking.** They wrote down what they expected to see, put a print
+  or a dbg! where it could decide something, and took it out again.
+- **Halving.** They found the one step of six at which right became
+  wrong by looking in the middle, had jj search a dozen changes for the
+  one that broke a test, and folded the mending into that change.
+- **One thing at a time.** They undid a fudge laid over a fault, and
+  learned to put back what did not help and to try a second case.
+- **Faults of belief.** They met whole-number division, the end of a
+  range, bytes taken for letters and numbers with a point, each by
+  being wrong about a line small enough to settle it.
+- **Proof.** They wrote a test that failed because of a fault before
+  they mended it, and kept it.
+- **Asking.** They wrote a report in four parts: what I did, what I
+  expected, what happened, what I have ruled out.
+- **A first hunt.** They mended a small project of three faults, one
+  hiding behind another, with its tests untouched, and were asked in
+  what order they had looked.
+
+They have not used a debugger: they have never stopped a program at a
+line nor stepped it. They have not hunted a fault of timing, nor one of
+speed or memory, and every program they met was small enough to read
+whole. All of it was Rust. They are ready to be asked more, and to prove
+at your door what they practised here.
+"""
+
 # The subjects, in the order they are taught within their path.
 # `dir` is the folder under pages/ that holds the subject's pages.
 
@@ -277,3 +328,11 @@ kanji = "舵"
 name = "kubernetes"
 title = "Kubernetes: a cluster that keeps your wishes"
 summary = "Who keeps the cluster's record, writing wishes as manifests, labels, Deployments, Services, room on a node, and finding out why something is not so. A practice cluster of your own at a real terminal, with pictures between."
+
+[[subject]]
+dir = "11-mushitori"
+path = "mushitori"
+kanji = "虫"
+name = "mushitori"
+title = "Mushitori: finding the fault"
+summary = "A method for finding out why a program is wrong, on faulty Rust programs in the page and then a project at a real terminal."

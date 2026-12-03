@@ -99,6 +99,11 @@ def main():
     fetch = read("tools/fetch-vendor.sh")
     jj = read("Containerfile.jj")
     cargo_file = read("Containerfile.cargo")
+    # The cargo image carries the same jj: one thing to bring in, not two.
+    for name in ("JJ_VERSION", "JJ_SHA256_ARM64", "JJ_SHA256_AMD64"):
+        pattern = rf"ARG {name}=(\S+)"
+        if find(pattern, jj, name) != find(pattern, cargo_file, name):
+            sys.exit(f"{name} differs between Containerfile.jj and Containerfile.cargo")
     kube_file = read("Containerfile.kube")
     bundled, tools = npm()
     rust = crates()
@@ -183,7 +188,9 @@ Apache-2.0.
 ### jj
 
 The version-control tool the jj pages teach, placed in the jj pod's image as
-its makers publish it: one program, needing no outside libraries.
+its makers publish it: one program, needing no outside libraries. The same
+program, of the same version and checksums, is placed in the cargo pod's
+image too, where the mushitori path searches a project's history with it.
 
 {table(["What", "Version", "Licence", "From", "sha256"], [
     ["jj, arm64", find(r"ARG JJ_VERSION=(\S+)", jj, "jj's version"), "Apache-2.0", "github.com/jj-vcs/jj, release archive (setting: `JJ_SOURCE`)",

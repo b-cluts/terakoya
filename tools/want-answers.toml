@@ -430,3 +430,192 @@ fn main() {
     println!("{}", letters);
 }
 '''
+
+[[answer]]
+page = "11-mushitori/01-two-stories.rust.md"
+box = 0
+code = '''
+fn average(marks: &[i32]) -> i32 {
+    let mut total = 0;
+    for i in 0..marks.len() {
+        total += marks[i];
+    }
+    total / marks.len() as i32
+}
+
+fn main() {
+    let marks = vec![70, 85, 90];
+    println!("the average is {}", average(&marks));
+}
+'''
+
+[[answer]]
+page = "11-mushitori/01-two-stories.rust.md"
+box = 1
+code = '''
+fn highest(marks: &[i32]) -> i32 {
+    let mut top = marks[0];
+    for mark in marks {
+        if *mark > top {
+            top = *mark;
+        }
+    }
+    top
+}
+
+fn main() {
+    let marks = vec![70, 40, 90, 85];
+    println!("the highest is {}", highest(&marks));
+}
+'''
+
+[[answer]]
+page = "11-mushitori/02-again.rust.md"
+box = 0
+code = '''
+fn passed(marks: &[i32]) -> usize {
+    let mut count = 0;
+    for mark in marks {
+        if *mark > 60 {
+            count += 1;
+        }
+    }
+    count
+}
+
+fn main() {
+    let marks = vec![60];
+    println!("{} passed of {}", passed(&marks), marks.len());
+}
+'''
+
+[[answer]]
+page = "11-mushitori/02-again.rust.md"
+box = 1
+code = '''
+fn passed(marks: &[i32]) -> usize {
+    let mut count = 0;
+    for mark in marks {
+        if *mark >= 60 {
+            count += 1;
+        }
+    }
+    count
+}
+
+fn main() {
+    let small = vec![60];
+    println!("{} passed of {}", passed(&small), small.len());
+
+    let class = vec![72, 58, 91, 60, 66, 45, 88, 79];
+    println!("{} passed of {}", passed(&class), class.len());
+}
+'''
+
+[[answer]]
+page = "11-mushitori/03-read.rust.md"
+box = 0
+code = '''
+fn average(marks: &[i32]) -> Option<i32> {
+    if marks.is_empty() {
+        return None;
+    }
+    let total: i32 = marks.iter().sum();
+    Some(total / marks.len() as i32)
+}
+
+fn say(marks: &[i32]) {
+    match average(marks) {
+        Some(mean) => println!("{}", mean),
+        None => println!("no marks"),
+    }
+}
+
+fn main() {
+    let class = vec![70, 85, 90];
+    let none: Vec<i32> = Vec::new();
+    say(&class);
+    say(&none);
+}
+'''
+
+[[answer]]
+page = "11-mushitori/04-expect.rust.md"
+box = 0
+code = '''
+fn best_streak(marks: &[i32]) -> i32 {
+    let mut best = 0;
+    let mut run = 0;
+    for mark in marks {
+        if *mark >= 60 {
+            run += 1;
+        } else {
+            if run > best {
+                best = run;
+            }
+            run = 0;
+        }
+    }
+    if run > best {
+        best = run;
+    }
+    best
+}
+
+fn main() {
+    println!("{}", best_streak(&[70, 85, 40, 90, 65, 75]));
+    println!("{}", best_streak(&[70, 85, 40, 90, 30]));
+}
+'''
+
+[[answer]]
+page = "11-mushitori/05-halve.rust.md"
+box = 0
+code = '''
+fn main() {
+    let line = "  hana:70, ken: 85, yuki:ninety, sora:60  ";
+
+    let tidy = line.trim();
+    let entries: Vec<&str> = tidy.split(',').collect();
+    let entries: Vec<&str> = entries.iter().map(|entry| entry.trim()).collect();
+    let marks: Vec<&str> = entries.iter().map(|entry| entry.split(':').nth(1).unwrap().trim()).collect();
+    let numbers: Vec<i32> = marks.iter().filter_map(|mark| mark.parse().ok()).collect();
+    let total: i32 = numbers.iter().sum();
+
+    println!("{}", total);
+}
+'''
+
+[[answer]]
+page = "11-mushitori/06-one-thing.rust.md"
+box = 0
+code = '''
+fn average(marks: &[i32]) -> i32 {
+    let mut total = 0;
+    for mark in marks {
+        total += mark;
+    }
+    total / marks.len() as i32
+}
+
+fn main() {
+    println!("{}", average(&[70, 85, 90]));
+    println!("{}", average(&[60, 40]));
+}
+'''
+
+[[answer]]
+page = "11-mushitori/07-belief.rust.md"
+box = 0
+code = '''
+fn percent_passed(marks: &[i32]) -> usize {
+    let passed = marks.iter().filter(|mark| **mark >= 60).count();
+    passed * 100 / marks.len()
+}
+
+fn main() {
+    println!("{}%", percent_passed(&[70, 85, 60, 40]));
+    println!("{}%", percent_passed(&[90, 61]));
+    println!("{}%", percent_passed(&[30, 59, 88]));
+}
+'''

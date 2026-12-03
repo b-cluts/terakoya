@@ -1,0 +1,26 @@
+{
+ "page": "mushitori/backtrace.rust",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "cargo new -q --vcs none report 2>/dev/null\ncat > report/src/main.rs <<'END'\n// The class report. Each line of the roll is a name and that student's marks.\n\nfn parse(line: &str) -> (String, Vec<i32>) {\n    let mut words = line.split_whitespace();\n    let name = words.next().unwrap().to_string();\n    let marks = words.map(|word| word.parse().unwrap()).collect();\n    (name, marks)\n}\n\nfn average(marks: &[i32]) -> i32 {\n    let total: i32 = marks.iter().sum();\n    total / marks.len() as i32\n}\n\nfn line_for(line: &str) -> String {\n    let (name, marks) = parse(line);\n    format!(\"{}: {}\", name, average(&marks))\n}\n\nfn main() {\n    let roll = [\"hana 70 85 90\", \"ken 60 75\", \"yuki\", \"sora 88 92\"];\n    for line in roll {\n        println!(\"{}\", line_for(line));\n    }\n}\nEND\n",
+ "goals": [
+  {
+   "say": "Go into report and run it: cargo run",
+   "check": "[ -x report/target/debug/report ] && grep -Eq '(^|[;&(] *)cargo +(.* )?run' ~/.bash_history"
+  },
+  {
+   "say": "Run it again and ask for the long message: RUST_BACKTRACE=1 cargo run",
+   "check": "grep -Eq 'RUST_BACKTRACE=(1|full) +cargo +(.* )?run' ~/.bash_history"
+  },
+  {
+   "say": "Mend it so that the report is printed whole, with the line yuki: no marks",
+   "check": "(cd report && cargo build -q >/dev/null 2>&1) && report/target/debug/report 2>/dev/null | tr '\\n' ' ' | grep -q 'hana: 81 ken: 67 yuki: no marks sora: 90'"
+  }
+ ],
+ "walk": [
+  "(cd report && cat src/main.rs\n)",
+  "(cd report && cargo run; echo \"status $?\"\n)",
+  "(cd report && RUST_BACKTRACE=1 cargo run\n)",
+  "(cd report && cat > src/main.rs <<'END'\n// The class report. Each line of the roll is a name and that student's marks.\n\nfn parse(line: &str) -> (String, Vec<i32>) {\n    let mut words = line.split_whitespace();\n    let name = words.next().unwrap().to_string();\n    let marks = words.map(|word| word.parse().unwrap()).collect();\n    (name, marks)\n}\n\nfn average(marks: &[i32]) -> Option<i32> {\n    if marks.is_empty() {\n        return None;\n    }\n    let total: i32 = marks.iter().sum();\n    Some(total / marks.len() as i32)\n}\n\nfn line_for(line: &str) -> String {\n    let (name, marks) = parse(line);\n    match average(&marks) {\n        Some(mean) => format!(\"{}: {}\", name, mean),\n        None => format!(\"{}: no marks\", name),\n    }\n}\n\nfn main() {\n    let roll = [\"hana 70 85 90\", \"ken 60 75\", \"yuki\", \"sora 88 92\"];\n    for line in roll {\n        println!(\"{}\", line_for(line));\n    }\n}\nEND\ncargo run\n)"
+ ]
+}
