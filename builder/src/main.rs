@@ -706,15 +706,23 @@ fn page_link(page: &Page, text: &str) -> String {
 
 /// The subjects of one path and their pages, in order, under headings of
 /// the level `h`. A path's own page and the copybook share it.
-fn page_list(way: usize, h: u8, subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
+///
+/// Both print the path's own heading just above this list. A path with one
+/// subject of the same character and title would say it twice, so that
+/// subject goes without a heading; and without its summary too where the
+/// path's own, just printed (`said`), is word for word the same.
+fn page_list(way: usize, h: u8, said: Option<&str>, ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     let mut main = String::new();
+    let alone = subjects.iter().filter(|s| s.way == way).count() == 1;
     for (i, s) in subjects.iter().enumerate().filter(|(_, s)| s.way == way) {
-        main.push_str(&format!(
-            "<section class=\"subject\"><h{h}><span lang=\"ja\">{}</span> {}</h{h}>\n<p>{}</p>\n",
-            esc(&s.kanji),
-            esc(&s.title),
-            esc(&s.summary)
-        ));
+        let echo = alone && s.kanji == ways[way].kanji && s.title == ways[way].title;
+        main.push_str("<section class=\"subject\">");
+        if !echo {
+            main.push_str(&format!("<h{h}><span lang=\"ja\">{}</span> {}</h{h}>\n", esc(&s.kanji), esc(&s.title)));
+        }
+        if !(echo && said == Some(s.summary.as_str())) {
+            main.push_str(&format!("<p>{}</p>\n", esc(&s.summary)));
+        }
         let mine: Vec<&Slot> = slots.iter().filter(|slot| slot.subject == i).collect();
         if mine.is_empty() {
             main.push_str("<p class=\"ahead\">pages not yet written</p>\n");
@@ -854,7 +862,7 @@ fn index_html(ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page]
 /// A path's own page: what it is, and its subjects and pages in order.
 fn way_html(w: usize, ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Page]) -> String {
     let way = &ways[w];
-    let list = page_list(w, 2, subjects, slots, pages);
+    let list = page_list(w, 2, Some(&way.summary), ways, subjects, slots, pages);
     let list = if list.is_empty() {
         "<p class=\"ahead\">This path is not yet written.</p>\n".to_string()
     } else {
@@ -928,7 +936,7 @@ fn copybook_html(ways: &[Way], subjects: &[Subject], slots: &[Slot], pages: &[Pa
                 // A branch is counted by itself; the first path's count is
                 // at the head of the book, once for each brush.
                 if w == 0 { "" } else { "<p class=\"way-count\"><span class=\"count\"></span></p>\n" },
-                page_list(w, 3, subjects, slots, pages)
+                page_list(w, 3, None, ways, subjects, slots, pages)
             )
         })
         .collect();
