@@ -108,6 +108,10 @@ Try to hand it something without the ability: add
 `announce(&String::from("a string"));` to `main`. The message tells you
 exactly which trait is missing from which kind.
 
+::: oku many-kinds
+How can one function call a different summary for each kind?
+:::
+
 ## A method given for nothing
 
 A trait may supply a method's body itself. Every kind that implements

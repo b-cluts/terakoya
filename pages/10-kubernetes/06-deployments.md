@@ -201,6 +201,10 @@ its ReplicaSets go with it, and their pods with them.
 </details>
 :::
 
+::: oku under-kubectl
+What does kubectl really say to the API server, and could you say it yourself?
+:::
+
 ::: master
 Never count on a pod's name, or on its being the same pod tomorrow. A
 Deployment's pods are alike and are replaced freely: for a new image,

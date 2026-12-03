@@ -157,6 +157,10 @@ Cargo writes it, and you never edit it by hand.
 </details>
 :::
 
+::: oku chain-cost
+Is a chain slower than the loop it replaces? Measure it, here in the terminal.
+:::
+
 ::: master
 Check often. After every few lines, not after every fifty. A message
 about the line you have just written is easy to understand, because you

@@ -1,0 +1,40 @@
+{
+ "page": "oku/chain-cost",
+ "pod": "cargo",
+ "picture": false,
+ "setup": "mkdir -p race/src\ncat > race/Cargo.toml <<'END'\n[package]\nname = \"race\"\nversion = \"0.1.0\"\nedition = \"2021\"\nEND\ncat > race/src/main.rs <<'END'\nuse std::hint::black_box;\nuse std::time::Instant;\n\nfn by_loop(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += *mark * 2;\n    }\n    sum\n}\n\nfn by_chain(marks: &[i32]) -> i32 {\n    marks.iter().map(|m| *m * 2).sum()\n}\n\nfn main() {\n    // A million marks from 0 to 99, in a fixed jumble.\n    let marks: Vec<i32> = (0..1_000_000).map(|n| (n * 37 + 11) % 100).collect();\n\n    let start = Instant::now();\n    let mut answer = 0;\n    for _ in 0..20 {\n        answer = by_loop(black_box(&marks));\n    }\n    println!(\"loop:  {} in {:?}\", answer, start.elapsed());\n\n    let start = Instant::now();\n    for _ in 0..20 {\n        answer = by_chain(black_box(&marks));\n    }\n    println!(\"chain: {} in {:?}\", answer, start.elapsed());\n}\nEND\ncat > loop.rs <<'END'\n#[no_mangle]\npub fn total(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        sum += *mark * 2;\n    }\n    sum\n}\nEND\ncat > chain.rs <<'END'\n#[no_mangle]\npub fn total(marks: &[i32]) -> i32 {\n    marks.iter().map(|m| *m * 2).sum()\n}\nEND\n",
+ "goals": [
+  {
+   "say": "Go into race, and build and run it the ordinary way: cargo run",
+   "check": "[ -x race/target/debug/race ]"
+  },
+  {
+   "say": "Run it again with the compiler trying its hardest: cargo run --release",
+   "check": "[ -x race/target/release/race ]"
+  },
+  {
+   "say": "Back on the desk, write out the instructions for chain.rs both ways, as chain-debug.s and chain-fast.s",
+   "check": "[ -s chain-debug.s ] && [ -s chain-fast.s ]"
+  },
+  {
+   "say": "Give both functions the harder job (keep marks of 60 and over, add 5 to each) and race them with --release",
+   "check": "grep -q filter race/src/main.rs && [ -x race/target/release/race ] && race/target/release/race | grep -c 33800000 | grep -qx 2"
+  }
+ ],
+ "walk": [
+  "cat race/src/main.rs",
+  "(cd race && cargo run\n)",
+  "(cd race && cargo run --release\n)",
+  "(cd race && cargo run --release\n)",
+  "cat chain.rs loop.rs",
+  "rustc --crate-type lib --emit asm -o chain-debug.s chain.rs",
+  "rustc --crate-type lib --emit asm -O -o chain-fast.s chain.rs",
+  "wc -l chain-debug.s chain-fast.s",
+  "grep -c map chain-debug.s chain-fast.s",
+  "rustc --crate-type lib --emit asm -O -o loop-fast.s loop.rs",
+  "wc -l loop-fast.s chain-fast.s",
+  "cat > race/src/main.rs <<'END'\nuse std::hint::black_box;\nuse std::time::Instant;\n\nfn by_loop(marks: &[i32]) -> i32 {\n    let mut sum = 0;\n    for mark in marks {\n        if *mark >= 60 {\n            sum += *mark + 5;\n        }\n    }\n    sum\n}\n\nfn by_chain(marks: &[i32]) -> i32 {\n    marks.iter().filter(|m| **m >= 60).map(|m| *m + 5).sum()\n}\n\nfn main() {\n    // A million marks from 0 to 99, in a fixed jumble.\n    let marks: Vec<i32> = (0..1_000_000).map(|n| (n * 37 + 11) % 100).collect();\n\n    let start = Instant::now();\n    let mut answer = 0;\n    for _ in 0..20 {\n        answer = by_loop(black_box(&marks));\n    }\n    println!(\"loop:  {} in {:?}\", answer, start.elapsed());\n\n    let start = Instant::now();\n    for _ in 0..20 {\n        answer = by_chain(black_box(&marks));\n    }\n    println!(\"chain: {} in {:?}\", answer, start.elapsed());\n}\nEND\n",
+  "(cd race && cargo run --release\n)",
+  "(cd race && cargo run --release\n)"
+ ]
+}

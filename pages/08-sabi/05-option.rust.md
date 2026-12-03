@@ -72,6 +72,10 @@ fn main() {
 The forgetting that other languages leave to luck is here a refusal.
 :::
 
+::: oku option-size
+What does it cost in boxes to say that a value may be missing?
+:::
+
 ## Shorter ways
 
 Writing a whole `match` each time grows tiresome, so there are shorter
@@ -187,6 +191,10 @@ of the things that caps your mark. Use `match`, `if let` or `unwrap_or`,
 and let the missing case be handled where it arises.
 
 </details>
+:::
+
+::: oku panics
+What does a panic do between the trouble and the end?
 :::
 
 ::: master

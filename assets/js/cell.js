@@ -249,7 +249,7 @@ function build(block) {
       if (last && last.className === className) last.textContent += text;
       else out.append(el("span", className, text));
     };
-    await brush.run(editor.value, {
+    const ran = await brush.run(editor.value, {
       status: (text) => (status.textContent = text),
       write(stream, text) {
         printed = true;
@@ -267,6 +267,9 @@ function build(block) {
         absent = true;
       },
     });
+    // A Rust program that ended in failure failed, even if it complained
+    // of nothing (the Python brush hands back no such verdict).
+    if (ran === false) failed = true;
     status.textContent = failed
       ? "The machine has something to tell you. Read it slowly."
       : printed

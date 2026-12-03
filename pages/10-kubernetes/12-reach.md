@@ -116,6 +116,10 @@ Look with `exec`. Mend by changing the image or the manifest.
 </details>
 :::
 
+::: oku pretending
+What does your practice cluster do when its pretender is put to sleep?
+:::
+
 ::: master
 Hold the two halves apart. There is what the cluster knows: wishes,
 placement, status, events. And there is what only the program knows.

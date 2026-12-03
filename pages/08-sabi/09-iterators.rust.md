@@ -127,6 +127,10 @@ fn main() {
 }
 ```
 
+::: oku chain-cost
+Is a chain slower than the loop it replaces? (A room for after the next page.)
+:::
+
 ## More ends for a chain
 
 | Ends with | Gives |

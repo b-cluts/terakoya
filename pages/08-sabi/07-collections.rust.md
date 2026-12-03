@@ -94,6 +94,10 @@ fn main() {
 `format!` when you are making a text in one go, and `push_str` when you
 are building one up bit by bit.
 
+::: oku string-parts
+What is a String made of, and what is a &str?
+:::
+
 ## The map
 
 A list finds a value by its place. A **map** finds a value by a **key**

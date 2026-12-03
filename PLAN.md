@@ -325,8 +325,9 @@ through a door marked with the 奥 seal, each with a way back to where the
 reader left (README.md, "Oku"). The core path to the dojo always comes
 first; the rooms are for what is well worth knowing besides.
 
-Fifteen rooms are written (`pages/oku/`), each with something to do, and every
-program in them is run by `tools/check-rooms.py`:
+Twenty-two rooms are written (`pages/oku/`), each with something to do. Every
+program in their boxes is run by `tools/check-rooms.py`, and the three that
+have a terminal have a desk walked by `tools/check-terms.py`:
 
 | room | the question | doors on |
 |---|---|---|
@@ -345,11 +346,18 @@ program in them is run by `tools/check-rooms.py`:
 | `chance` | How does a machine roll a die? | sometimes |
 | `fingerprints` | How can you tell two files are the same without comparing them? | files |
 | `core-memory` | How is one ring among hundreds flipped, and how is it read? | the bit |
+| `option-size` | What does it cost in boxes to say a value may be missing? | sabi: option |
+| `panics` | What does a panic do between the trouble and the end? | sabi: option |
+| `string-parts` | What is a String made of, and what is a &str? | sabi: collections |
+| `many-kinds` | How can one function call a different summary for each kind? | sabi: traits |
+| `chain-cost` | Is a chain slower than the loop it replaces? (cargo terminal) | sabi: iterators, cargo |
+| `under-kubectl` | What does kubectl really say to the API server? (kube terminal) | kubernetes: deployments |
+| `pretending` | What does the practice cluster do with its pretender asleep? (kube terminal) | kubernetes: reach |
 
 Still open:
 
-- **None of the rooms has been read by its master.** They were written in
-  one sitting, like the jj pages. `python3 tools/signoff.py` lists them.
+- **Most rooms have not been read by their master.** They were written in
+  one sitting, like the jj pages; the seven off the branches on 2026-12-03. `python3 tools/signoff.py` lists them.
 - **On the Pi** since 2026-11-29, and every Rust box in the rooms has been
   run there, in a student's pod, on arm64.
 - **Is a room the right home for all of this?** (Asked 2026-11-29, not
@@ -370,7 +378,8 @@ good room: a real question, answered truly, with something to do.
   references). Who hands out heap boxes (Rust can show a freed box being
   used again). How print reaches the screen: asking the operating system
   directly (a deeper room off `by-hand`). How fast is it: timing a loop in
-  each brush, teaching comparison and not the numbers.
+  each brush, teaching comparison and not the numbers (`chain-cost` now
+  does this for Rust, in the cargo terminal).
 - *Needing the real terminal, so only where there are pods.* What happens
   when you press Enter: finding the program, starting it, its exit code.
   What a file is on the disk. Permissions. How jj stores a change. How a
@@ -380,6 +389,21 @@ good room: a real question, answered truly, with something to do.
   more than a room.
 - *Probably for a higher school.* Every program thinks it has all the
   memory (virtual addresses): little a student can do from inside a pod.
+- *Off the branches* (listed 2026-12-03; none is proven until its
+  commands have been run in the pod it needs).
+  - Shell, in the jj terminal: what Ctrl-C actually sends (signals, and a
+    script that catches one). Who stops `yes` when `head` has had enough
+    (what a pipe is). Why a script begins with `#!`. What `/proc` is: the
+    machine describing itself as files.
+  - Sabi: all five thought of are written (see the table).
+  - Containers, which have no pod of their own: why an image's name is a
+    fingerprint (digests, with `sha256sum`). What is inside an image file
+    (a tar of tars; needs a small image carried into a terminal image).
+    Where your own wall is: the pod's memory limit read from inside it
+    (depends on what the pod lets a student read).
+  - Kubernetes, in the kube terminal: what happens when two people
+    change the same wish (resource versions). How the controllers agree
+    who is in charge (leases). (Two more are written: see the table.)
 - *Belonging to no page.* The people: Hopper and the first compiler, the
   loom cards, why a bug is called a bug. The same small program in five
   languages. Compiler and interpreter: why there are two brushes at all.

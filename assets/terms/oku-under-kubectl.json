@@ -1,0 +1,56 @@
+{
+ "page": "oku/under-kubectl",
+ "pod": "kube",
+ "picture": false,
+ "setup": "/usr/local/lib/terakoya/floor raise\ncat > hello.yaml <<'END'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: hello\n  labels:\n    app: hello\nspec:\n  containers:\n    - name: server\n      image: registry.example.org/school/terakoya:0.1.0\nEND\ncat > second.json <<'END'\n{\n  \"apiVersion\": \"v1\",\n  \"kind\": \"Pod\",\n  \"metadata\": {\n    \"name\": \"second\"\n  },\n  \"spec\": {\n    \"containers\": [\n      {\n        \"name\": \"server\",\n        \"image\": \"registry.example.org/school/terakoya:0.1.0\"\n      }\n    ]\n  }\n}\nEND\ncat > listen.sh <<'END'\nkubectl get --raw '/api/v1/namespaces/default/pods?watch=1&timeoutSeconds=15' |\n  jq -c '{type, name: .object.metadata.name, node: .object.spec.nodeName, phase: .object.status.phase}'\nEND\n",
+ "goals": [
+  {
+   "say": "Have kubectl show the request it sends: kubectl get pods -v=6",
+   "check": "grep -Eq 'kubectl +get +pods? .*-v=?[6-9]|kubectl .*-v=?[6-9] .*get +pods?' ~/.bash_history"
+  },
+  {
+   "say": "Ask the API server at the same address yourself, with kubectl get --raw",
+   "check": "grep -Eq 'kubectl +get +--raw +.?/api/v1/namespaces/default/pods' ~/.bash_history"
+  },
+  {
+   "say": "Make the pod second by sending second.json to the address yourself",
+   "check": "grep -Eq 'kubectl +create +--raw' ~/.bash_history && kubectl get pod second >/dev/null 2>&1"
+  },
+  {
+   "say": "Find where Deployments live, and read that address (it begins /apis)",
+   "check": "grep -Eq 'kubectl +get +--raw +.?/apis/apps/v1/namespaces/default/deployments' ~/.bash_history"
+  },
+  {
+   "say": "Take second away again with kubectl delete --raw",
+   "check": "grep -Eq 'kubectl +delete +--raw' ~/.bash_history && ! kubectl get pod second -o jsonpath='{.metadata.name}' 2>/dev/null | grep -q second"
+  }
+ ],
+ "walk": [
+  "kubectl get pods -v=6",
+  "kubectl get --raw /api/v1/namespaces/default/pods",
+  "kubectl apply -f hello.yaml",
+  "sleep 2",
+  "kubectl get --raw /api/v1/namespaces/default/pods | jq .",
+  "kubectl get --raw /api/v1/namespaces/default/pods/hello | jq .status.phase",
+  "kubectl get --raw /api/v1/namespaces/default/pods/nobody",
+  "kubectl get pod nobody -v=6",
+  "kubectl api-resources",
+  "kubectl get --raw /apis/apps/v1/namespaces/default/deployments",
+  "kubectl get --raw /api/v1/nodes | jq '.items[].metadata.name'",
+  "cat second.json",
+  "kubectl create --raw /api/v1/namespaces/default/pods -f second.json",
+  "kubectl get pods",
+  "kubectl create --raw /api/v1/namespaces/default/pods -f hello.yaml",
+  "sed 's/name: hello/name: third/; s/app: hello/app: third/' hello.yaml > third.yaml",
+  "kubectl apply -f third.yaml -v=6",
+  "kubectl apply -f third.yaml -v=6",
+  "kubectl get --raw '/api/v1/namespaces/default/pods?labelSelector=app=hello' | jq '.items[].metadata.name'",
+  "kubectl get pods -l app=hello -v=6",
+  "kubectl delete --raw /api/v1/namespaces/default/pods/second",
+  "sleep 2",
+  "kubectl get pods",
+  "cat listen.sh",
+  "sh listen.sh &\nsleep 1\nkubectl delete -f hello.yaml\nkubectl apply -f hello.yaml\nwait",
+  "kubectl get --raw /version"
+ ]
+}
